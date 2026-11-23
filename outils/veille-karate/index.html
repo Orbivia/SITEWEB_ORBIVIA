@@ -300,6 +300,10 @@ async function showEventDistance(location,meta){
   const a=Math.sin((lat-50.586)*rad/2)**2+Math.cos(50.586*rad)*Math.cos(lat*rad)*Math.sin((lon-3.043)*rad/2)**2;
   const km=Math.round(12742*Math.atan2(Math.sqrt(a),Math.sqrt(1-a)));
   meta.textContent+=" · ≈ "+km+" km à vol d’oiseau de Wattignies";
+  try{
+   const route=await fetch("https://router.project-osrm.org/route/v1/driving/3.043,50.586;"+lon+","+lat+"?overview=false",{signal:AbortSignal.timeout(4000)});
+   if(route.ok){const data=await route.json(),trip=data?.routes?.[0];if(trip&&meta.isConnected)meta.textContent+=" · trajet routier estimé : "+Math.round(trip.distance/1000)+" km / "+Math.round(trip.duration/60)+" min";}
+  }catch{}
  }catch{}
 }
 function renderTracker(){
