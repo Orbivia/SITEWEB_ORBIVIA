@@ -163,8 +163,8 @@
 <div class="extra-block"><p class="extra-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7h18M7 12h10M11 17h2"/></svg> Types de compétitions</p><div id="types" class="pills"></div></div>
 <div class="extra-block"><p class="extra-head"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17h12l-2-3V9a4 4 0 0 0-8 0v5l-2 3Zm4 3h4"/></svg> Alertes à recevoir</p><div id="alerts" class="pills"></div></div>
 <div class="extra-block"><p class="extra-head"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg> Rappels avant clôture</p><div id="reminders" class="pills"></div></div>
-<div class="extra-block"><p class="extra-head"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg> Récapitulatif</p><div id="recap" class="pills" role="radiogroup" aria-label="Fréquence du récapitulatif"></div><p class="extra-note">Veille continue, récapitulatif des 90 jours à venir.</p></div>
-</div>
+<div class="extra-block"><p class="extra-head"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></svg> Récapitulatif</p><div id="recap" class="pills" role="radiogroup" aria-label="Fréquence du récapitulatif"></div><p class="extra-note">Veille continue, récapitulatif des 90 jours à venir.</p><label class="extra-note" style="display:flex;gap:9px;align-items:center;margin-top:12px"><input id="recapNewsOnly" type="checkbox"> Envoyer uniquement s’il y a des nouveautés</label></div>
+<div class="extra-block"><p class="extra-head">Distance depuis Wattignies</p><label for="radiusKm">Rayon pour les alertes (km)</label><select id="radiusKm"><option value="">Sans limite</option><option value="25">25 km</option><option value="50">50 km</option><option value="75">75 km</option><option value="100">100 km</option><option value="150">150 km</option><option value="200">200 km</option><option value="250">250 km</option><option value="300">300 km</option></select><label class="extra-note" style="display:flex;gap:9px;align-items:center;margin-top:12px"><input id="unknownCity" type="checkbox" checked> Inclure les lieux non identifiés</label><p class="extra-note">Les événements hors rayon restent visibles dans le Radar. Distance à vol d’oiseau.</p></div></div>
 <section class="radar-recipient" aria-labelledby="emailTitle">
 <span class="iconbox"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3.5 6 8.5 7 8.5-7"/></svg></span>
 <div><label for="recipientEmails" id="emailTitle">E-mails de réception des notifications</label>
@@ -229,7 +229,7 @@ const defaults={
  zones:["Département du Nord","Région Hauts-de-France"],
  ages:["Pupilles","Benjamins","Minimes","Cadets","Juniors","Seniors"],
  disciplines:["Kumité","Kata"],
- types:["Coupe","Championnat"], alerts:options.alerts.slice(), reminders:options.reminders.slice(), recapDays:"7"
+ types:["Coupe","Championnat"], alerts:options.alerts.slice(), reminders:options.reminders.slice(), recapDays:"7", newsOnly:false, radiusKm:null, unknownCity:true
 };
 let state=JSON.parse(JSON.stringify(defaults));
 let recipientList=[];
@@ -380,7 +380,12 @@ const recap=document.getElementById("recap");
  label.append(input,span);recap.append(label);
 });
 recipientInput.addEventListener("input",markDirty);
+const newsOnlyInput=document.getElementById("recapNewsOnly"), radiusInput=document.getElementById("radiusKm"), unknownCityInput=document.getElementById("unknownCity");
+newsOnlyInput.addEventListener("change",()=>{state.newsOnly=newsOnlyInput.checked;markDirty();});
+radiusInput.addEventListener("change",()=>{state.radiusKm=radiusInput.value?Number(radiusInput.value):null;markDirty();});
+unknownCityInput.addEventListener("change",()=>{state.unknownCity=unknownCityInput.checked;markDirty();});
 function updateInputs(){
+ newsOnlyInput.checked=state.newsOnly;radiusInput.value=state.radiusKm===null?"":String(state.radiusKm);unknownCityInput.checked=state.unknownCity;
  for(const key of Object.keys(options)){
   document.querySelectorAll("#"+key+" input").forEach(input=>{input.checked=state[key].includes(input.value);});
  }
@@ -396,6 +401,9 @@ function unpack(data){
   state[key]=list.filter(v=>incoming.includes(v));
  }
  state.recapDays=String(saved.recap_jours);
+ state.newsOnly=saved.recap_nouveautes_uniquement===true;
+ state.radiusKm=Number.isInteger(saved.rayon_km)?saved.rayon_km:null;
+ state.unknownCity=saved.inclure_lieu_inconnu!==false;
  if(!["0","1","3","7","14","30"].includes(state.recapDays))throw Error("Fréquence enregistrée incorrecte.");
  if(!Array.isArray(data.recipient_emails)||!data.recipient_emails.length)throw Error("Destinataires enregistrés invalides.");
  recipientList=data.recipient_emails.slice();
@@ -435,7 +443,7 @@ async function loadSettings(key,initial=false){
 }
 function buildSettings(){
  return {zones:state.zones,categories:state.ages,disciplines:state.disciplines,types:state.types,
- alerts:state.alerts,rappels:state.reminders,recap_jours:Number(state.recapDays)};
+ alerts:state.alerts,rappels:state.reminders,recap_jours:Number(state.recapDays),recap_nouveautes_uniquement:state.newsOnly,rayon_km:state.radiusKm,inclure_lieu_inconnu:state.unknownCity};
 }
 function lock(){
  clearStoredKey();loaded=false;apply.disabled=true;reportButton.disabled=true;reportReady=false;
