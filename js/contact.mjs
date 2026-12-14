@@ -1,10 +1,6 @@
-import { readQuote, clearQuote } from './quote-transfer.mjs?v=20261021-devis';
-import { ENDPOINT, cleanContext, buildPayload, submissionState } from './contact-core.mjs?v=20261021-devis';
+import { readQuote } from './quote-transfer.mjs?v=20261021-devis';
+import { cleanContext } from './contact-core.mjs?v=20261214';
 const form = document.querySelector('#contact-form');
-const feedback = document.querySelector('#contact-feedback');
-const submit = document.querySelector('#contact-submit');
-const confirmation = document.querySelector('#contact-confirmation');
-let sending = false;
 const params = new URLSearchParams(location.search);
 const project = cleanContext(params.get('projet'));
 if (project) {
@@ -41,36 +37,63 @@ function callbackUI() {
 }
 form.addEventListener('change', callbackUI);
 callbackUI();
-function showConfirmation(callback) {
-  form.hidden = true;
-  confirmation.hidden = false;
-  document.querySelector('#callback-confirmation').hidden = !callback;
-  confirmation.focus({ preventScroll: true });
-  confirmation.scrollIntoView({ behavior: 'smooth', block: 'start' });
+
+const draft=document.querySelector('#contact-draft');
+const draftText=document.querySelector('#contact-draft-text');
+const openMail=document.querySelector('#contact-open-mail');
+const copyStatus=document.querySelector('#contact-copy-status');
+const download=document.querySelector('#download-mail');
+const guide=document.querySelector('#draft-guide');
+function invalidateDraft(){
+ draft.hidden=true;
+ if(download.hasAttribute('href'))URL.revokeObjectURL(download.href);
+ download.removeAttribute('href');
+ openMail.removeAttribute('href');
+ draftText.value='';
+ copyStatus.textContent='';
+ document.querySelector('#contact-message').setCustomValidity('');
 }
-form.addEventListener('submit', async event => {
-  event.preventDefault();
-  if (sending || !form.reportValidity()) return;
-  const values = Object.fromEntries(new FormData(form));
-  if (values._honey) return;
-  sending = true; submit.disabled = true;
-  feedback.removeAttribute('data-error'); feedback.textContent = 'Envoi en cours…';
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 20000);
-  try {
-    const response = await fetch(ENDPOINT, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(buildPayload(values)), signal: controller.signal });
-    const result = await response.json();
-    const state = submissionState(response, result);
-    if (state !== 'success') throw new Error(state);
-    try { clearQuote(sessionStorage); } catch {}
-    showConfirmation(values.retour === 'rappel');
-  } catch (error) {
-    feedback.setAttribute('data-error', 'true');
-    feedback.textContent = error.message === 'activation'
-      ? 'L’envoi par formulaire n’est pas encore activé. Votre demande n’a pas été confirmée : utilisez le lien « Écrire à Orbivia » présent sur cette page.'
-      : 'L’envoi n’a pas pu être confirmé. Votre texte est conservé : réessayez ou utilisez le lien « Écrire à Orbivia » présent sur cette page.';
-    feedback.focus();
-  } finally {
-    clearTimeout(timer); sending = false; submit.disabled = false;
-  }
+form.addEventListener('input',invalidateDraft);
+form.addEventListener('change',invalidateDraft);
+form.hidden=false;
+form.addEventListener('submit', event=>{
+ event.preventDefault();
+ if(!form.reportValidity())return;
+ const v=Object.fromEntries(new FormData(form));
+ if(!v.message.trim()&&!v.estimation?.trim()){
+  const field=document.querySelector('#contact-message');
+  field.setCustomValidity('Décrivez votre besoin ou complétez le récapitulatif.');
+  field.reportValidity();return;
+ }
+ invalidateDraft();
+ const lines=['Bonjour,',''];
+ if(v.message?.trim()) lines.push(v.message.trim(),'');
+ if(v.estimation?.trim())lines.push('Estimation indicative :',v.estimation.trim(),'');
+ if(v.projet_reference)lines.push('Projet : '+cleanContext(v.projet_reference));
+ if(v.name?.trim())lines.push('Prénom / entreprise : '+cleanContext(v.name,100));
+ lines.push('E-mail : '+cleanContext(v.email,254));
+ if(v.telephone?.trim())lines.push('Téléphone : '+cleanContext(v.telephone,40));
+ if(v.retour==='rappel')lines.push('Je souhaite être rappelé.'+(v.disponibilites?.trim()?' Disponibilités : '+cleanContext(v.disponibilites,180):''));
+ lines.push('','Merci.');
+ const body=lines.join('\r\n');
+ draftText.value=body;
+ const basic='mailto:pierre.charlier@orbivia.fr?subject='+encodeURIComponent('Orbivia — Demande de devis');
+ const encoded=basic+'&body='+encodeURIComponent(body.toWellFormed?body.toWellFormed():body);
+ const long=encoded.length>1800;
+ openMail.href=long?basic:encoded;
+ openMail.textContent=long?'Ouvrir un e-mail vide ↗':'Ouvrir ma messagerie ↗';
+ guide.textContent=long?'Message long. Téléchargez le brouillon complet ou copiez le texte avant d’ouvrir un e-mail vide.':'';
+ guide.hidden=!long;
+ const base64=btoa(String.fromCharCode(...new TextEncoder().encode(body)));
+ const eml=['X-Unsent: 1','To: pierre.charlier@orbivia.fr','Subject: Orbivia - Demande de devis',
+  'MIME-Version: 1.0','Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',
+  ...base64.match(/.{1,76}/g),''].join('\r\n');
+ download.href=URL.createObjectURL(new Blob([eml],{type:'message/rfc822'}));
+ if(long)openMail.parentElement.prepend(download);
+ else openMail.parentElement.append(download);
+ draft.hidden=false;draft.focus();
+});
+document.querySelector('#contact-copy-draft').addEventListener('click',async()=>{
+ try {await navigator.clipboard.writeText(draftText.value);copyStatus.textContent='Texte copié.';}
+ catch{draftText.focus();draftText.select();copyStatus.textContent='Texte sélectionné. Choisissez « Copier » ou utilisez Ctrl+C ou Cmd+C.';}
 });
