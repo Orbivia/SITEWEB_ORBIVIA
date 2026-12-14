@@ -14,4 +14,3 @@ exclude:
   - outils/etiquettes-tracabilite/tests
   - _preview
   - .openai
-  - outils/normes
