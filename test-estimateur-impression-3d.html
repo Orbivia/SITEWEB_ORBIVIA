@@ -23,7 +23,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div id="filebox" hidden><label for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL et 3MF pour estimer · STEP sur devis. Envoi direct jusqu’à 10 Mo.</p><p id="fileinfo" class="status" role="status"></p></div>
 <div id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
-<fieldset><legend>2 · Matière, couleur et quantité</legend><div class="split"><label>Filament<select id="material"><optgroup label="Courants · estimation"><option value="pla">PLA · maquette, aspect</option><option value="petg">PETG · pièce fonctionnelle courante</option></optgroup><optgroup label="Techniques et usages exigeants · sur devis"><option value="abs">ABS</option><option value="asa">ASA</option><option value="tpu">TPU · flexible</option><option value="pa">PA / Nylon</option><option value="pc">PC · polycarbonate</option><option value="cf">Chargé carbone / fibre de verre</option><option value="other">Autre filament / non déterminé</option></optgroup></select></label>
+<p class="hint" id="volume-h2s">Volume maximal de la H2S : 340 × 320 × 340 mm. Au-delà, devis uniquement.</p><fieldset><legend>2 · Matière, couleur et quantité</legend><div class="split"><label>Filament<select id="material"><optgroup label="Courants · estimation"><option value="pla">PLA · maquette, aspect</option><option value="petg">PETG · pièce fonctionnelle courante</option></optgroup><optgroup label="Techniques et usages exigeants · sur devis"><option value="abs">ABS</option><option value="asa">ASA</option><option value="tpu">TPU · flexible</option><option value="pa">PA / Nylon</option><option value="pc">PC · polycarbonate</option><option value="cf">Chargé carbone / fibre de verre</option><option value="other">Autre filament / non déterminé</option></optgroup></select></label>
 <label><span id="swatch" class="swatch" aria-hidden="true"></span>Couleur<select id="color"><option value="noir">Noir</option><option value="blanc">Blanc</option><option value="gris">Gris</option><option value="rouge">Rouge</option><option value="bleu">Bleu</option><option value="vert">Vert</option><option value="jaune" selected>Jaune</option><option value="perso">Autre teinte / référence précise</option></select></label></div><p class="hint">Teintes indicatives. La disponibilité est confirmée au devis.</p>
 <label style="margin-top:10px;max-width:150px">Quantité personnalisée<input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"></label></fieldset>
 
@@ -72,7 +72,9 @@ function compute(s){
  if(s.loading) return {kind:'pending',reason:'Analyse du fichier en cours…'};
  if(s.fileError) return {kind:'contact',reason:'Fichier non analysable automatiquement. Saisissez les dimensions pour obtenir un ordre de grandeur, ou demandez un devis.'};
  if(!Number.isInteger(s.qty)||s.qty<1||!s.dims?.every(x=>Number.isFinite(x)&&x>=1&&x<=2000)) return {kind:'pending',reason:'Indiquez les trois dimensions ou choisissez un fichier, ainsi qu’une quantité entière.'};
- if(Math.max(...s.dims)>250) return {kind:'contact',reason:'Ce format demande de vérifier le plateau, l’orientation et une éventuelle découpe.'};
+ const [x,y,z]=s.dims;
+ const fit=z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
+ if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume imprimable de la H2S (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
  if(!s.mesh && s.geo==='unknown') return {kind:'contact',reason:'La forme de la pièce influence trop le résultat pour estimer à partir des dimensions seules.'};
  const v=s.dims.reduce((a,b)=>a*b,1)/1000;
  const geom={hollow:[.07,.26],simple:[.12,.42],dense:[.23,.65]};
@@ -276,7 +278,7 @@ function render(){
  const readouts=el('tierRows').rows;
  for(const [i,n] of tiers.entries()){
   const row=readouts[i];row.cells[0].firstChild.setAttribute('aria-pressed',String(n===s.qty));
-  if(!has)continue;
+  if(!has){row.cells[1].textContent='';row.cells[2].textContent='';continue;}
   const q=compute({...s,qty:n});
   row.cells[1].textContent=lotPrice(q);
   row.cells[2].textContent=eachFmt(q.total/n)+' €';
