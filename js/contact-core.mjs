@@ -1,4 +1,3 @@
-export const ENDPOINT = 'https://formsubmit.co/ajax/pierre.charlier@orbivia.fr';
 export function cleanContext(value, max = 120) { return String(value || '').replace(/[\u0000-\u001f\u007f]/g, '').trim().slice(0, max); }
 export function buildPayload(values) {
   const callback = values.retour === 'rappel';
@@ -23,3 +22,4 @@ export function submissionState(response, result) {
   if (response.ok && (result?.success === true || result?.success === 'true')) return 'success';
   return 'error';
 }
+

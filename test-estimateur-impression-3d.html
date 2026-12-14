@@ -15,12 +15,12 @@ aside{background:#fffaf0;color:var(--ink);border:1px solid #e8dfcb;border-top:4p
 .stage{background:radial-gradient(ellipse at 48% 35%,#3b4752 0%,#28323b 53%,#20272e 100%);border-color:#33414c}.stage:after{background:repeating-linear-gradient(90deg,transparent 0 34px,#afbbc927 35px 36px),repeating-linear-gradient(0deg,transparent 0 34px,#afbbc927 35px 36px)}.stagehead span:first-child{color:#ffd27c}.stagehead span:last-child{border-radius:0;border-color:#86909a}.stagefoot{color:#e0e5e9}.orbit button{border-color:#86909a}.viewerhint{margin-top:-9px}.stage,.stage canvas{min-width:0}.skip{position:absolute;top:-100px;left:12px;background:var(--ink);color:#fff;padding:9px;z-index:5}.skip:focus{top:12px}
 footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-between;align-items:center;padding-block:20px;font-size:12px;gap:16px}.foot div{display:flex;flex-wrap:wrap;gap:14px}.foot div a{color:#e0e5e9}
 @media(max-width:760px){.wrap{padding-inline:19px}.site-head{min-height:65px}.brand{font-size:26px}.brand:after{height:4px;width:28px}.site-head nav>a:not(.head-contact){display:none}.head-contact{font-size:12px;padding:8px 11px}.trail{padding:11px 0}.intro{padding:21px 0}.intro p{font-size:15px}form,aside{padding:16px 15px}.layout{gap:14px}.foot{flex-wrap:wrap}}
-.send-form{margin:12px 0;padding:13px;border:1px solid #e8dfcb;background:#fff}.send-form label{margin-top:7px}.send-form textarea{display:block;border:1px solid #b4bdc5;padding:8px;width:100%;resize:vertical;font:inherit}.send-form .cta{margin-top:8px}.send-form .hint a{text-decoration:underline}.send-form label[for=send-email]{margin-top:0}#mailFallback{display:block;width:max-content;max-width:100%;margin-bottom:9px}#mailFallback[hidden],#emlFallback[hidden]{display:none}#emlFallback{display:block;width:max-content;max-width:100%;margin-bottom:9px}#contact{max-width:100%;white-space:normal}</style></head>
+#mailFallback{display:block;width:max-content;max-width:100%;margin-bottom:9px}#mailFallback[hidden]{display:none}#contact{max-width:100%;white-space:normal}</style></head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header><div class="wrap site-head"><a class="brand" href="https://orbivia.fr/" aria-label="Orbivia, accueil">Orbivia</a><nav aria-label="Navigation principale"><a href="https://orbivia.fr/#expertises">Expertises</a><a href="https://orbivia.fr/realisations.html">Réalisations</a><a href="https://orbivia.fr/outils/">Outils</a><a class="head-contact" href="https://orbivia.fr/contact.html">Parlons de votre projet ›</a></nav></div></header>
 <main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D à Lille</a><span aria-hidden="true">/</span><span>Estimateur FDM</span></div><div class="intro"><div class="eyebrow">Impression 3D à Lille · Filament uniquement</div><h1>Estimer le prix de votre pièce 3D<span class="accent">.</span></h1><p>Importez votre pièce ou saisissez ses dimensions. Comparez aussitôt le prix du lot et le prix par pièce.</p></div>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>1 · Votre pièce</legend><div class="choice"><label><input name="mode" type="radio" value="dims" checked> Indiquer les dimensions</label><label><input name="mode" type="radio" value="file"> Importer un fichier 3D</label></div>
-<div id="filebox" hidden><label for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL et 3MF pour estimer · STEP sur devis. Fichiers jusqu’à 20 Mo.</p><p id="fileinfo" class="status" role="status"></p></div>
+<div id="filebox" hidden><label for="file">Fichier 3D</label><input id="file" type="file" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL et 3MF pour estimer · STEP sur devis. Fichiers jusqu’à 20 Mo.</p><p id="fileinfo" class="status" role="status"></p></div>
 <div id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
 <p class="hint" id="volume-h2s">Volume maximal de la H2S : 340 × 320 × 340 mm. Au-delà, devis uniquement.</p><fieldset><legend>2 · Matière, couleur et quantité</legend><div class="split"><label>Filament<select id="material"><optgroup label="Courants · estimation"><option value="pla">PLA · maquette, aspect</option><option value="petg">PETG · pièce fonctionnelle courante</option></optgroup><optgroup label="Techniques et usages exigeants · sur devis"><option value="abs">ABS</option><option value="asa">ASA</option><option value="tpu">TPU · flexible</option><option value="pa">PA / Nylon</option><option value="pc">PC · polycarbonate</option><option value="cf">Chargé carbone / fibre de verre</option><option value="other">Autre filament / non déterminé</option></optgroup></select></label>
@@ -31,18 +31,8 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div class="right"><aside id="panel"><div class="eyebrow">Prix du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
 <div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col">Quantité</th><th scope="col">Total HT</th><th scope="col">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table><p class="caveat">Le coût de préparation est réparti sur le lot.</p></div>
 <a id="contact" class="cta" href="https://orbivia.fr/contact.html#contact-form">Demander un devis ›</a>
-<p id="quoteHelp" class="caveat" role="status">Prix confirmé au devis. Modélisation et livraison non incluses.</p><form id="fdm-send" class="send-form" action="https://formsubmit.co/pierre.charlier@orbivia.fr" method="POST" enctype="multipart/form-data" hidden>
-<input type="hidden" name="_subject" value="Demande de devis – Impression 3D FDM">
-<input type="hidden" name="_url" value="https://orbivia.fr/test-estimateur-impression-3d.html">
-<input type="hidden" name="page_origine" value="estimateur-impression-3d">
-<input type="hidden" name="recapitulatif" id="send-summary">
-<label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
-<label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600"></textarea>
-<p id="send-file" class="hint"></p>
-<p class="hint">Au clic sur Envoyer, FormSubmit transmet votre e-mail et le fichier à Orbivia. N’ajoutez pas de document confidentiel. <a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></p>
-<button type="submit" class="cta" id="send-go">Envoyer ma demande ›</button>
-</form>
-<button id="emlFallback" class="risk" type="button" hidden>Télécharger le mail avec le fichier joint</button><a id="mailFallback" class="risk" hidden>Ouvrir un mail sans pièce jointe</a>
+<p id="quoteHelp" class="caveat" role="status">Prix confirmé au devis. Modélisation et livraison non incluses.</p>
+<a id="mailFallback" class="risk" hidden>Ouvrir un mail sans pièce jointe</a>
 <button type="button" class="risk" id="risk" aria-pressed="false">Pièce à risque ou usage réglementé ? Sur devis ›</button></aside><section class="stage" aria-label="Visualisation 3D">
 <div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span></div>
 <canvas id="meshcanvas" tabindex="0" role="img"></canvas>
@@ -55,8 +45,6 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 const colors={noir:'#282b29',blanc:'#fff',gris:'#969c99',rouge:'#ae333e',bleu:'#426fb4',vert:'#477954',jaune:'#e7a116',perso:'#f5d6a5'};
 const mats={pla:{label:'PLA',factor:1},petg:{label:'PETG',factor:1.16},abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}};
 const limitBytes=20*1024*1024;
-const directLimit=10000000;
-const directDeliveryEnabled=false;
 const saleRates={"pla":[[7.288888,1.422222,0.030144,5.266086],[10.933334,2.133334,0.045218,7.899131]],"petg":[[7.288888,1.422222,0.030144,5.266086],[10.933334,2.133334,0.045218,7.899131]]};
 
 const round=(v)=>Math.round(v*10)/10;
@@ -297,20 +285,14 @@ function render(){
  const manualBody=[...lines,...(name?['Fichier : '+name+' (à joindre à cet e-mail)']:[]),...last].join('\n');
  const subject='Demande de devis – Impression 3D FDM';
  const mail='mailto:pierre.charlier@orbivia.fr?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(manualBody);
- const directOK=directDeliveryEnabled&&(!fileForQuote||(!!attachable&&attachable.size<=directLimit&&/\.(?:stl|3mf|step|stp)$/i.test(attachable.name)));
  quoteDraft=attachable?{file:attachable,subject,body:[...lines,'Fichier joint : '+name,...last].join('\n')}:null;
- directReady=directOK;
  const uploader=el('file');uploader.disabled=!file;
- el('send-summary').value=[...lines,...(name?['Fichier : '+name]:[])].join('\n');
- el('send-file').textContent=directOK&&attachable?'Pièce jointe : '+name:'Aucun fichier joint.';
- el('contact').href=directOK?'#fdm-send':mail;
- el('contact').textContent=!directOK&&quoteDraft?'Télécharger le mail avec le fichier joint ›':'Demander un devis ›';
- el('emlFallback').hidden=!(directOK&&quoteDraft);
- el('mailFallback').href=mail;el('mailFallback').hidden=!(quoteDraft||!el('fdm-send').hidden);
- if(!directOK){el('fdm-send').hidden=true;el('contact').hidden=false;}
- el('quoteHelp').textContent=!directOK&&quoteDraft?'Téléchargez le mail avec le fichier joint, puis envoyez-le depuis votre messagerie.':'Le bouton ouvre votre messagerie. Modélisation et livraison non incluses.';
+ el('contact').href=mail;
+ el('contact').textContent=quoteDraft?'Télécharger le mail avec le fichier joint ›':'Préparer mon e-mail ›';
+ el('mailFallback').href=mail;el('mailFallback').hidden=!quoteDraft;
+ el('quoteHelp').textContent=quoteDraft?'Téléchargez le mail avec le fichier joint, puis envoyez-le depuis votre messagerie.':'Le bouton ouvre votre messagerie. Modélisation et livraison non incluses.';
 }
-let quoteDraft=null,directReady=true;
+let quoteDraft=null;
 function base64Lines(bytes){
  const rows=[];
  for(let i=0;i<bytes.length;i+=11400){
@@ -342,17 +324,8 @@ async function downloadDraft(draft){
   el('quoteHelp').textContent='Le mail joint n’a pas pu être préparé. Ouvrez un mail sans pièce jointe et ajoutez votre fichier.';
  }
 }
-el('emlFallback').addEventListener('click',()=>{if(quoteDraft)downloadDraft(quoteDraft);});
 el('contact').addEventListener('click',e=>{
- if(directReady){e.preventDefault();el('fdm-send').hidden=false;el('contact').hidden=true;el('mailFallback').hidden=false;el('send-email').focus();return;}
  if(quoteDraft){e.preventDefault();downloadDraft(quoteDraft);}
-});
-el('fdm-send').addEventListener('submit',e=>{
- if(!directReady||!el('fdm-send').reportValidity()){e.preventDefault();return;}
- el('send-go').disabled=true;el('send-go').textContent='Envoi en cours…';
-});
-window.addEventListener('pageshow',()=>{
- el('send-go').disabled=false;el('send-go').textContent='Envoyer ma demande ›';
 });
 async function parseFile(){
  const my=++epoch,fl=el('file').files[0];mesh=null;loading=!!fl;fileError=false;el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
@@ -370,3 +343,4 @@ root.addEventListener('submit',e=>e.preventDefault());
 el('risk').addEventListener('click',()=>{special=!special;render();});
 render();
 </script></body></html>
+

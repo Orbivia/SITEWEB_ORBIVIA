@@ -34,82 +34,10 @@
 <div class="contact-fields"><div><label class="contact-label" for="contact-phone">Téléphone <span id="phone-optional">facultatif</span></label><input id="contact-phone" name="telephone" type="tel" autocomplete="tel" maxlength="40" inputmode="tel"></div><div id="callback-slot" hidden><label class="contact-label" for="contact-slot">Vos disponibilités <span>facultatif</span></label><input id="contact-slot" name="disponibilites" maxlength="180" placeholder="Par exemple : mardi après-midi"></div></div>
 <p class="contact-privacy">Ces champs préparent votre e-mail dans le navigateur. Ils ne sont pas transmis par le site. Consultez la <a href="confidentialite.html">politique de confidentialité</a> pour les destinataires, la conservation et vos droits. Vous pouvez aussi écrire directement par e-mail. Évitez les informations confidentielles à ce stade.</p><button class="button" id="contact-submit" type="submit">Préparer mon e-mail <span aria-hidden="true">↗</span></button><p id="contact-feedback" role="status" aria-live="polite" tabindex="-1"></p>
 </form>
-<div id="contact-draft" class="contact-confirmation" hidden tabindex="-1"><span class="eyebrow">Votre message</span><h2>E-mail prêt à envoyer.</h2><p>Ouvrez votre messagerie pour l’envoyer. Si elle ne s’ouvre pas, copiez le texte et envoyez-le à <a class="text-link" href="mailto:pierre.charlier@orbivia.fr">pierre.charlier@orbivia.fr</a>.</p><textarea id="contact-draft-text" rows="8" readonly aria-label="Texte de votre demande"></textarea><p><a class="button" id="contact-open-mail" href="mailto:pierre.charlier@orbivia.fr">Ouvrir ma messagerie ↗</a> <button type="button" class="button" id="contact-copy-draft">Copier le texte</button></p><p id="contact-copy-status" role="status"></p></div>
+<div id="contact-draft" class="contact-confirmation" hidden tabindex="-1"><span class="eyebrow">Votre message</span><h2>Votre brouillon est prêt.</h2><p>Il reste à envoyer votre demande depuis votre messagerie. Si elle ne s’ouvre pas, copiez le texte et envoyez-le à <a class="text-link" href="mailto:pierre.charlier@orbivia.fr">pierre.charlier@orbivia.fr</a>.</p><textarea style="width:100%;max-width:100%;box-sizing:border-box;font:inherit" id="contact-draft-text" rows="8" readonly aria-label="Texte de votre demande"></textarea><p id="draft-guide"></p><p style="display:flex;flex-wrap:wrap;gap:10px"><a class="button" id="contact-open-mail" href="mailto:pierre.charlier@orbivia.fr">Ouvrir ma messagerie ↗</a> <button type="button" class="button" id="contact-copy-draft">Copier le texte</button><a class="text-link" id="download-mail" download="Devis-Orbivia.eml">Télécharger le brouillon (.eml)</a></p><p id="contact-copy-status" role="status"></p></div>
 </div>
 <aside class="contact-aside"><div class="contact-person"><span class="eyebrow">Un interlocuteur direct</span><h2>Orbivia</h2><p>Ingénieur · Bureau d’études Orbivia</p><p>Électronique, systèmes embarqués, prototypage et développement logiciel.</p><a class="contact-email" href="mailto:pierre.charlier@orbivia.fr">Écrire à Orbivia ↗</a><p class="contact-field-help">Vous préférez votre messagerie ? Vous pouvez aussi nous écrire directement.</p></div><div class="contact-aside-block"><h3>Comment se passe la suite ?</h3><ol><li>Vous décrivez votre besoin.</li><li>Nous échangeons sur les fonctions et les contraintes techniques.</li><li>Si une prestation est envisageable, nous préparons un devis.</li></ol></div><div class="contact-aside-block"><h3>Vous explorez encore votre idée ?</h3><p>Vous pouvez utiliser l’estimateur pour obtenir un premier ordre de grandeur du budget.</p><a class="text-link" href="estimer-mon-projet.html">Explorer une première estimation ↗</a></div><div class="contact-aside-block"><span class="eyebrow">Métropole lilloise</span><h3>Basé à Wattignies</h3><p>27 rue du Maréchal Boufflers<br>59139 Wattignies</p><a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=27+rue+du+Mar%C3%A9chal+Boufflers+59139+Wattignies" target="_blank" rel="noopener noreferrer">Ouvrir la carte ↗</a></div></aside></section></main>
 <footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-prestations.html">Conditions générales</a><a href="/confidentialite.html">Confidentialité</a></nav></footer>
-<script type="module">
-import { readQuote } from './js/quote-transfer.mjs?v=20261021-devis';
-import { cleanContext } from './js/contact-core.mjs?v=20261021-devis';
-const form = document.querySelector('#contact-form');
-const params = new URLSearchParams(location.search);
-const project = cleanContext(params.get('projet'));
-if (project) {
-  document.querySelector('#project-reference').value = project;
-  const context = document.querySelector('#project-context');
-  context.textContent = 'Votre demande fait référence au projet : ' + project;
-  context.hidden = false;
-}
-document.querySelector('#contact-source').value = project ? 'Fiche projet : ' + project : 'Page contact Orbivia';
-if (params.get('estimation') === '1') {
-  let quote = '';
-  try { quote = readQuote(sessionStorage); } catch {}
-  if (quote) {
-    const reportField = document.querySelector('#quote-report');
-    reportField.value = quote; reportField.disabled = false;
-    document.querySelector('#quote-context').hidden = false;
-    document.querySelector('#contact-source').value = 'Estimateur Orbivia';
-    document.querySelector('label[for="contact-message"]').textContent = 'Une précision à ajouter ? (facultatif)';
-    const message = document.querySelector('#contact-message');
-    message.required = false; message.minLength = 0;
-    message.placeholder = 'Une contrainte, une question ou un détail supplémentaire…';
-    document.querySelector('#message-help').textContent = 'Votre projet est déjà décrit dans le récapitulatif joint.';
-  } else {
-    const notice = document.querySelector('#quote-transfer-feedback');
-    notice.textContent = 'Le récapitulatif n’est plus disponible dans cet onglet. Revenez à l’estimateur ou décrivez votre projet ci-dessous.';
-    notice.hidden = false;
-  }
-}
-function callbackUI() {
-  const callback = form.elements.retour.value === 'rappel';
-  document.querySelector('#contact-phone').required = callback;
-  document.querySelector('#phone-optional').hidden = callback;
-  document.querySelector('#callback-slot').hidden = !callback;
-}
-form.addEventListener('change', callbackUI);
-callbackUI();
-
-const draft=document.querySelector('#contact-draft');
-const draftText=document.querySelector('#contact-draft-text');
-const openMail=document.querySelector('#contact-open-mail');
-const copyStatus=document.querySelector('#contact-copy-status');
-form.hidden=false;
-form.addEventListener('submit', event=>{
- event.preventDefault();
- if(!form.reportValidity())return;
- const v=Object.fromEntries(new FormData(form));
- if(v._honey)return;
- const lines=['Bonjour,',''];
- if(v.message?.trim()) lines.push(v.message.trim(),'');
- if(v.estimation?.trim())lines.push('Estimation indicative :',v.estimation.trim(),'');
- if(v.projet_reference)lines.push('Projet : '+cleanContext(v.projet_reference));
- if(v.name?.trim())lines.push('Prénom / entreprise : '+cleanContext(v.name,100));
- lines.push('E-mail : '+cleanContext(v.email,254));
- if(v.telephone?.trim())lines.push('Téléphone : '+cleanContext(v.telephone,40));
- if(v.retour==='rappel')lines.push('Je souhaite être rappelé.'+(v.disponibilites?.trim()?' Disponibilités : '+cleanContext(v.disponibilites,180):''));
- lines.push('','Merci.');
- const body=lines.join('\r\n');
- draftText.value=body;
- const basic='mailto:pierre.charlier@orbivia.fr?subject='+encodeURIComponent('Orbivia — Demande de devis');
- const encoded=basic+'&body='+encodeURIComponent(body.toWellFormed?body.toWellFormed():body);
- openMail.href=encoded.length<=1800?encoded:basic;
- copyStatus.textContent=encoded.length<=1800?'':'Votre texte est long : copiez-le avant d’ouvrir votre messagerie.';
- draft.hidden=false;draft.focus();
-});
-document.querySelector('#contact-copy-draft').addEventListener('click',async()=>{
- try {await navigator.clipboard.writeText(draftText.value);copyStatus.textContent='Texte copié.';}
- catch{draftText.focus();draftText.select();copyStatus.textContent='Texte sélectionné : utilisez Ctrl+C ou Cmd+C pour le copier.';}
-});
-
-</script></body>
+<script type="module" src="js/contact.mjs?v=20261214"></script></body>
 </html>
+
