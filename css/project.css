@@ -76,3 +76,11 @@
 .app-screen figcaption{font-size:.77rem;line-height:1.6;color:var(--muted);margin-top:13px}
 .project-article .screen-note{font-size:.76rem;line-height:1.6;color:var(--muted);margin-top:0}
 @media(max-width:600px){.screen-gallery{grid-template-columns:1fr;gap:24px}.app-screen>a{max-width:250px}}
+
+/* Lecture des trois parties de chaque projet. */
+.project-step::before{content:attr(data-step);font-size:.8rem;color:#805700;letter-spacing:.08em}
+.project-article p,.software-project .project-article p{line-height:1.7;max-width:70ch}
+.project-intro figure{border:1px solid var(--line);border-radius:16px;padding:20px}
+.project-toc{border:0;padding:16px;background:var(--soft);border-radius:12px}
+.project-toc a{padding:10px 0}.process-figure{border-radius:12px}
+@media(max-width:768px){.project-toc{display:flex;flex-direction:row;flex-wrap:wrap;gap:4px 16px;padding:12px 16px}.project-toc>span{display:none}.project-toc a{font-size:.78rem}.project-intro figure{padding:12px}}

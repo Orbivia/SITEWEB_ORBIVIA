@@ -106,3 +106,15 @@ footer.site-footer>a.footer-name{display:flex;align-items:center;min-height:36px
 footer.site-footer nav{display:flex;flex-wrap:wrap;align-items:center;gap:0 22px}
 footer.site-footer nav a{display:flex;align-items:center;min-height:36px;color:#d0d5d9;font-size:11px}
 @media(max-width:480px){footer.site-footer{gap:0;justify-content:center;padding-block:5px}footer.site-footer>a.footer-name{min-height:20px;width:100%;justify-content:center}footer.site-footer nav{width:100%;justify-content:space-between;gap:0 10px}footer.site-footer nav a{min-height:36px;font-size:10px}}
+
+/* Présentation des prestations */
+.service-nav{gap:8px;padding-block:16px;border:0}
+.service-nav a{padding:10px 16px;border:1px solid var(--line);border-radius:24px}
+.service-nav a[aria-current]{background:var(--ink);color:#fff;text-decoration:none;border-color:var(--ink)}
+.starting-grid{gap:18px;counter-reset:service}
+.starting-grid article{counter-increment:service;padding:26px;background:#f6f7f7;border:1px solid var(--line);border-radius:12px}
+.starting-grid article::before{content:'0' counter(service);display:block;color:#805700;font-size:.75rem;letter-spacing:.1em;margin-bottom:16px}
+.starting-grid p{line-height:1.65;margin-top:12px}
+.related-links{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;list-style:none;padding:0}
+.related-links li{padding:22px;border:1px solid var(--line);border-radius:10px}
+@media(max-width:768px){.service-nav{display:flex;flex-wrap:wrap;gap:6px}.service-nav a{min-height:44px;padding:8px 12px}.starting-grid article{padding:20px}.related-links li{padding:16px}}

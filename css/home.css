@@ -67,3 +67,18 @@
 .home footer>a:not(.brand),.home footer>span{font-size:.82rem;overflow-wrap:anywhere}
 }
 @media(max-width:360px){.home-card{grid-template-columns:84px minmax(0,1fr);gap:12px}.hero-copy{padding-left:12px}.hero-estimate .text-link{font-size:.75rem}}
+
+/* Accueil centré sur les projets et les prestations. */
+.hero-copy{border:0;padding-left:0}.hero-copy h1{font-size:clamp(3.2rem,6.1vw,5.6rem);line-height:1.04;letter-spacing:-.055em}
+.hero-copy .eyebrow{font-size:.72rem;letter-spacing:.09em}.hero-product{padding:18px;border:1px solid var(--line);border-radius:18px;background:#fff}
+.home-hero{gap:48px;padding-block:48px}
+.expertise-grid{gap:16px}.expertise-grid article,.expertise-grid article:last-child{padding:26px;border:1px solid var(--line);border-radius:12px;background:#f7f8f8}
+.expertise-grid p{line-height:1.6;margin-top:12px}.expertise-grid article::before{width:24px;margin-bottom:22px}
+.home-card{border:1px solid var(--line);border-radius:14px;overflow:hidden}.home-image{aspect-ratio:16/10;padding:22px}
+.home-card-copy{padding:20px}.home-card h3{margin-top:0}.home-card p{line-height:1.5}
+.workshop-overview{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:24px}
+.workshop-overview article{border-top:2px solid var(--yellow);padding-top:18px}
+.workshop-overview span{font-size:.75rem;color:var(--muted)}.workshop-overview h3{font-size:1.2rem;margin-top:12px}.workshop-overview p{font-size:.9rem;color:var(--muted);margin-top:10px}
+.workshop-details{margin-top:26px;border-block:1px solid var(--line);padding-block:16px}
+.workshop-details summary{cursor:pointer;font-size:.9rem;min-height:44px;align-content:center}.workshop-details[open] .workshop-grid{margin-top:20px}
+@media(max-width:768px){.home-hero{gap:24px;padding-block:24px}.hero-copy h1{font-size:clamp(3rem,12vw,4.2rem)}.hero-product{padding:12px;max-width:none}.hero-product img{max-height:240px;aspect-ratio:1.5}.expertise-grid{gap:12px}.expertise-grid article,.expertise-grid article:last-child{padding:20px}.home-projects{gap:14px}.home-card,.home-card:first-child,.home-card:last-child{display:block;padding:0;border:1px solid var(--line)}.home-image{aspect-ratio:16/9;padding:12px}.home-card-copy{padding:16px}.workshop-overview{grid-template-columns:1fr;gap:18px}.workshop-overview article{padding-top:14px}.home-contact-details{display:flex;padding:20px}.home-section{padding-block:32px}}

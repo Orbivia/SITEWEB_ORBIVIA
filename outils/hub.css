@@ -28,3 +28,10 @@ body.tool-page:has(.orbivia-tool-list){background:#f6f7f5;color:#202a32}
 }
 @media(max-width:360px){.orbivia-tool-icon{display:none}.orbivia-tool-item{padding:15px 12px}}
 @media(prefers-reduced-motion:reduce){.orbivia-tool-item{transition:none}}
+
+body.tool-page:has(.orbivia-tool-list){background:#fff}
+.tool-hub:has(.orbivia-tool-list){width:min(1120px,calc(100% - 48px));margin-block:48px 72px}
+.orbivia-tool-list{grid-template-columns:repeat(2,minmax(0,1fr));gap:18px}
+.orbivia-tool-item{display:grid;grid-template-columns:54px minmax(0,1fr) 37px;align-items:start;padding:28px;min-height:180px;box-shadow:none;border-radius:12px}
+.orbivia-tool-body{gap:10px}.orbivia-tool-description{font-size:.9rem;line-height:1.55}.orbivia-tool-category{font-size:.72rem}
+@media(max-width:700px){.tool-hub:has(.orbivia-tool-list){width:calc(100% - 32px);margin-block:28px 40px}.orbivia-tool-list{grid-template-columns:1fr;gap:12px}.orbivia-tool-item{grid-template-columns:minmax(0,1fr) 28px;padding:20px;min-height:0}.orbivia-tool-icon{display:none}.orbivia-tool-description{font-size:.86rem}.orbivia-tool-body strong{font-size:1.15rem}}
