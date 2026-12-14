@@ -20,7 +20,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D à Lille</a><span aria-hidden="true">/</span><span>Estimateur FDM</span></div><div class="intro"><div class="eyebrow">Impression 3D à Lille · Filament uniquement</div><h1>Estimer le prix de votre pièce 3D<span class="accent">.</span></h1><p>Importez votre pièce ou saisissez ses dimensions. Comparez aussitôt le prix du lot et le prix par pièce.</p></div>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>1 · Votre pièce</legend><div class="choice"><label><input name="mode" type="radio" value="dims" checked> Indiquer les dimensions</label><label><input name="mode" type="radio" value="file"> Importer un fichier 3D</label></div>
-<div id="filebox" hidden><label for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL et 3MF pour estimer · STEP sur devis. Envoi direct jusqu’à 10 Mo.</p><p id="fileinfo" class="status" role="status"></p></div>
+<div id="filebox" hidden><label for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL et 3MF pour estimer · STEP sur devis. Fichiers jusqu’à 20 Mo.</p><p id="fileinfo" class="status" role="status"></p></div>
 <div id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
 <p class="hint" id="volume-h2s">Volume maximal de la H2S : 340 × 320 × 340 mm. Au-delà, devis uniquement.</p><fieldset><legend>2 · Matière, couleur et quantité</legend><div class="split"><label>Filament<select id="material"><optgroup label="Courants · estimation"><option value="pla">PLA · maquette, aspect</option><option value="petg">PETG · pièce fonctionnelle courante</option></optgroup><optgroup label="Techniques et usages exigeants · sur devis"><option value="abs">ABS</option><option value="asa">ASA</option><option value="tpu">TPU · flexible</option><option value="pa">PA / Nylon</option><option value="pc">PC · polycarbonate</option><option value="cf">Chargé carbone / fibre de verre</option><option value="other">Autre filament / non déterminé</option></optgroup></select></label>
@@ -56,6 +56,7 @@ const colors={noir:'#282b29',blanc:'#fff',gris:'#969c99',rouge:'#ae333e',bleu:'#
 const mats={pla:{label:'PLA',factor:1},petg:{label:'PETG',factor:1.16},abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}};
 const limitBytes=20*1024*1024;
 const directLimit=10000000;
+const directDeliveryEnabled=false;
 const saleRates={"pla":[[7.288888,1.422222,0.030144,5.266086],[10.933334,2.133334,0.045218,7.899131]],"petg":[[7.288888,1.422222,0.030144,5.266086],[10.933334,2.133334,0.045218,7.899131]]};
 
 const round=(v)=>Math.round(v*10)/10;
@@ -296,7 +297,7 @@ function render(){
  const manualBody=[...lines,...(name?['Fichier : '+name+' (à joindre à cet e-mail)']:[]),...last].join('\n');
  const subject='Demande de devis – Impression 3D FDM';
  const mail='mailto:pierre.charlier@orbivia.fr?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(manualBody);
- const directOK=!fileForQuote||(!!attachable&&attachable.size<=directLimit&&/\.(?:stl|3mf|step|stp)$/i.test(attachable.name));
+ const directOK=directDeliveryEnabled&&(!fileForQuote||(!!attachable&&attachable.size<=directLimit&&/\.(?:stl|3mf|step|stp)$/i.test(attachable.name)));
  quoteDraft=attachable?{file:attachable,subject,body:[...lines,'Fichier joint : '+name,...last].join('\n')}:null;
  directReady=directOK;
  const uploader=el('file');uploader.disabled=!file;
@@ -307,7 +308,7 @@ function render(){
  el('emlFallback').hidden=!(directOK&&quoteDraft);
  el('mailFallback').href=mail;el('mailFallback').hidden=!(quoteDraft||!el('fdm-send').hidden);
  if(!directOK){el('fdm-send').hidden=true;el('contact').hidden=false;}
- el('quoteHelp').textContent=!directOK&&quoteDraft?'Au-delà de 10 Mo, téléchargez le mail avec le fichier joint.':'Prix confirmé au devis. Modélisation et livraison non incluses.';
+ el('quoteHelp').textContent=!directOK&&quoteDraft?'Téléchargez le mail avec le fichier joint, puis envoyez-le depuis votre messagerie.':'Le bouton ouvre votre messagerie. Modélisation et livraison non incluses.';
 }
 let quoteDraft=null,directReady=true;
 function base64Lines(bytes){
