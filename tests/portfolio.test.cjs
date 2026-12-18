@@ -11,7 +11,12 @@ function page(query = '') {
     replaceChildren(...items) { this.children.forEach(item => { item.isConnected = false; }); this.children = items; }
     setAttribute(key, value) { this.attributes[key] = value; }
     addEventListener(name, handler) { this.handlers[name] = handler; }
-    querySelector() { return close; }
+    querySelector(selector) {
+      if (selector === '.project-facts') return node('#dialog-description').facts;
+      if (selector.includes('contact.html')) return node('#similar');
+      return close;
+    }
+    after(element) { this.facts = element; element.remove = () => { this.facts = null; }; }
     showModal() { this.open = true; }
     close() { this.open = false; this.handlers.close?.(); }
     focus() { this.focused = true; }

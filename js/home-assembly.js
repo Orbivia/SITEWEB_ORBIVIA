@@ -1,8 +1,8 @@
 (()=>{
  const area=document.getElementById('assembly'),hero=area.querySelector('figure'),btn=document.getElementById('assembly-play'),caption=document.getElementById('assembly-label');
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
- if(reduce.matches||navigator.connection?.saveData||!window.WebGLRenderingContext||!window.ResizeObserver)return;
- let resume=false,playY=0,draw,frame=0,playing=false,start=0,p=.12,target=p,offset=0,lastTime=0,visible=true,active=false;
+ if(reduce.matches||navigator.connection?.saveData||!window.WebGLRenderingContext||!window.ResizeObserver||!window.IntersectionObserver)return;
+ let resume=false,playY=0,draw,frame=0,playing=false,start=0,p=.12,target=p,lastTime=0,visible=false,active=false,canLoad=false;
  const clamp=x=>Math.max(0,Math.min(1,x));
  const steps=[...area.querySelectorAll('article')];
  let stops=[];
@@ -57,9 +57,22 @@
  new ResizeObserver(()=>{layout();scroll()}).observe(area);
  addEventListener('scroll',scroll,{passive:true});
  addEventListener('resize',()=>{layout();scroll()});
- new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)cue();else if(playing){target=p;pause()}}).observe(area);
+ new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible){if(canLoad)load();cue();}else if(playing){target=p;pause()}}).observe(area);
  reduce.addEventListener('change',()=>{if(reduce.matches)fallback()});
  const script=document.createElement('script');script.src='js/assembly-v4.js?v=6';
  script.onload=()=>{try{draw=window.orbiviaAssembly(ready,fallback,p)}catch{fallback()}};
- document.head.append(script);
+ script.onerror=fallback;
+ // Laisser le visuel fixe s’afficher avant de charger le moteur 3D.
+ script.fetchPriority='low';
+ function load(){
+  if(visible && !reduce.matches && !script.isConnected)document.head.append(script);
+ }
+ const observer=new IntersectionObserver(([entry])=>{
+  if(!entry.isIntersecting)return;
+  observer.disconnect();
+  const startLoad=()=>{canLoad=true;load()};
+  if(window.requestIdleCallback)requestIdleCallback(startLoad,{timeout:1200});
+  else setTimeout(startLoad,0);
+ });
+ observer.observe(hero);
 })();

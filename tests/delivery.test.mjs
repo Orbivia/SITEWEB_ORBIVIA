@@ -55,3 +55,19 @@ test('SMTP : la demande n’est acceptée qu’après le 250 final',async()=>{
  assert.equal(commands[5],'RCPT TO:<pierre.charlier@orbivia.fr>\r\n');
  assert.match(commands.at(-1),/\.\r\n$/);
 });
+
+test('le relais reçoit le champ du devis de contact.html avec ou sans précision', async () => {
+ const {readFile}=await import('node:fs/promises');
+ const page=await readFile(new globalThis.URL('../contact.html',import.meta.url),'utf8');
+ const field=page.match(/<textarea[^>]*id="quote-report"[^>]*name="([^"]+)"/)?.[1];
+ assert.ok(field);
+ const messages=[];
+ const handler=createHandler({verify:async()=>true,send:async(_,m)=>messages.push(m)});
+ const report='Projet autonome\n'+'Détail technique '.repeat(350).trim();
+ for(const message of ['', 'Livraison en janvier']){
+  const response=await handler(await makeRequest('projet',{message,[field]:report}),{});
+  assert.equal(response.status,200);
+  assert.ok(messages.at(-1).body.replace(/\r\n/g,'\n').includes(report));
+  if(message)assert.ok(messages.at(-1).body.includes(message));
+ }
+});

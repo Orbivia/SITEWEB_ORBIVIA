@@ -3,9 +3,11 @@ from html.parser import HTMLParser
 from pathlib import Path
 import re
 import subprocess
+import sys
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
+subprocess.run([sys.executable, str(ROOT / "scripts/layout.py")], check=True)
 files = [ROOT / p for p in subprocess.check_output(
     ['git', 'ls-files', '--cached', '--others', '--exclude-standard'], cwd=ROOT, text=True
 ).splitlines() if (ROOT / p).is_file()]

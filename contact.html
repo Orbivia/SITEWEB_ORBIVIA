@@ -28,8 +28,8 @@
 <section class="contact-conversion wrap" aria-label="Contacter Orbivia">
 <div class="contact-form-panel" id="formulaire"><span class="eyebrow">Votre projet</span><h2>Préparer votre message</h2><p class="contact-form-intro">Décrivez votre besoin. Le formulaire prépare un e-mail à envoyer depuis votre messagerie.</p>
 <form id="contact-form" action="mailto:pierre.charlier@orbivia.fr" method="post" enctype="text/plain" hidden>
-<input type="hidden" name="_subject" value="Orbivia — nouvelle demande de projet"><input type="hidden" name="_template" value="table"><input type="hidden" name="projet_reference" id="project-reference"><input type="hidden" name="page_origine" id="contact-source"><div class="contact-honey" aria-hidden="true"><label>Ne pas remplir<input type="text" name="_honey" tabindex="-1" autocomplete="off"></label></div>
-<section id="quote-context" class="quote-context" aria-labelledby="quote-context-title" hidden><h3 id="quote-context-title">Votre estimation est reprise</h3><p>Ajoutez vos coordonnées. Vous pouvez relire ou ajuster le récapitulatif avant l’envoi.</p><details><summary>Voir le récapitulatif</summary><label for="quote-report" class="contact-label">Projet et estimation indicative</label><textarea id="quote-report" name="estimation" rows="10" maxlength="16000" disabled></textarea></details></section><p id="quote-transfer-feedback" class="contact-context" role="status" hidden></p><p id="project-context" class="contact-context" hidden></p>
+<input type="hidden" name="projet_reference" id="project-reference"><input type="hidden" name="page_origine" id="contact-source"><div class="contact-honey" aria-hidden="true"><label>Ne pas remplir<input type="text" name="_honey" tabindex="-1" autocomplete="off"></label></div>
+<section id="quote-context" class="quote-context" aria-labelledby="quote-context-title" hidden><h3 id="quote-context-title">Votre estimation est reprise</h3><p>Ajoutez vos coordonnées. Vous pouvez relire ou ajuster le récapitulatif avant l’envoi.</p><details><summary>Voir le récapitulatif</summary><label for="quote-report" class="contact-label">Projet et estimation indicative</label><textarea id="quote-report" name="recapitulatif" rows="10" maxlength="16000" disabled></textarea></details></section><p id="quote-transfer-feedback" class="contact-context" role="status" hidden></p><p id="project-context" class="contact-context" hidden></p>
 <label class="contact-label" for="contact-message">Votre projet en quelques mots</label><textarea id="contact-message" name="message" rows="4" minlength="10" maxlength="4000" required placeholder="Par exemple : développer un capteur autonome, faire évoluer une carte ou réaliser un premier prototype…" aria-describedby="message-help"></textarea><p id="message-help" class="contact-field-help">Pas besoin de cahier des charges ou de budget précis à ce stade.</p>
 <div class="contact-fields"><div><label class="contact-label" for="contact-name">Prénom / entreprise <span>facultatif</span></label><input id="contact-name" name="name" autocomplete="organization" maxlength="100"></div><div><label class="contact-label" for="contact-email">Votre e-mail</label><input id="contact-email" name="email" type="email" autocomplete="email" maxlength="254" required placeholder="vous@entreprise.fr"></div></div>
 <fieldset class="contact-preference"><legend>Comment préférez-vous échanger ?</legend><label><input type="radio" name="retour" value="email" checked> Par e-mail</label><label><input type="radio" name="retour" value="rappel"> Être rappelé</label></fieldset>
@@ -42,7 +42,7 @@
 <footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-prestations.html">Conditions générales</a><a href="/confidentialite.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a></nav></footer>
 <script type="module">
 import { readQuote } from './js/quote-transfer.mjs?v=20261021-devis';
-import { cleanContext } from './js/contact-core.mjs?v=20261021-devis';
+import { cleanContext } from './js/contact-core.mjs?v=20261218';
 import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs';
 const form = document.querySelector('#contact-form');
 const params = new URLSearchParams(location.search);
@@ -104,7 +104,7 @@ form.addEventListener('submit', async event=>{
  if(v._honey)return;
  const lines=['Bonjour,',''];
  if(v.message?.trim()) lines.push(v.message.trim(),'');
- if(v.estimation?.trim())lines.push('Estimation indicative :',v.estimation.trim(),'');
+ if(v.recapitulatif?.trim())lines.push('Estimation indicative :',v.recapitulatif.trim(),'');
  if(v.projet_reference)lines.push('Projet : '+cleanContext(v.projet_reference));
  if(v.name?.trim())lines.push('Prénom / entreprise : '+cleanContext(v.name,100));
  lines.push('E-mail : '+cleanContext(v.email,254));
@@ -120,7 +120,7 @@ form.addEventListener('submit', async event=>{
  if(direct){
   busy=true;submit.disabled=true;feedback.textContent='Transmission en cours…';
   try {
-   const kind=v.estimation||v.projet_reference?'projet':'contact';
+   const kind=v.recapitulatif||v.projet_reference?'projet':'contact';
    const ref=await sendRequest(form,kind);
    feedback.textContent='Demande transmise à Orbivia. Référence : '+ref.slice(0,8)+'.';feedback.focus();
    return;
