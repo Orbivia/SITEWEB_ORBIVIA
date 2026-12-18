@@ -1,6 +1,7 @@
 # Source and maintenance files are not part of the public website.
 exclude:
   - tests
+  - services
   - scripts
   - docs
   - README.md

@@ -31,15 +31,13 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div class="right"><aside id="panel"><div class="eyebrow">Prix du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
 <div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col">Quantité</th><th scope="col">Total HT</th><th scope="col">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table><p class="caveat">Le coût de préparation est réparti sur le lot.</p></div>
 <a id="contact" class="cta" href="https://orbivia.fr/contact.html#contact-form">Demander un devis ›</a>
-<p id="quoteHelp" class="caveat" role="status">Prix confirmé au devis. Modélisation et livraison non incluses.</p><form id="fdm-send" class="send-form" action="https://formsubmit.co/pierre.charlier@orbivia.fr" method="POST" enctype="multipart/form-data" hidden>
-<input type="hidden" name="_subject" value="Demande de devis – Impression 3D FDM">
-<input type="hidden" name="_url" value="https://orbivia.fr/test-estimateur-impression-3d.html">
+<p id="quoteHelp" class="caveat" role="status">Prix confirmé au devis. Modélisation et livraison non incluses.</p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
 <input type="hidden" name="recapitulatif" id="send-summary">
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
 <label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600"></textarea>
 <p id="send-file" class="hint"></p>
-<p class="hint">Au clic sur Envoyer, FormSubmit transmet votre e-mail et le fichier à Orbivia. N’ajoutez pas de document confidentiel. <a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></p>
+<p class="hint">Au clic sur Envoyer, votre e-mail et le fichier sont transmis à Orbivia. N’ajoutez pas de document confidentiel. <a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></p>
 <button type="submit" class="cta" id="send-go">Envoyer ma demande ›</button>
 </form>
 <button id="emlFallback" class="risk" type="button" hidden>Télécharger le mail avec le fichier joint</button><a id="mailFallback" class="risk" hidden>Ouvrir un mail sans pièce jointe</a>
@@ -50,13 +48,14 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <p class="viewerhint">Glissez pour tourner · boutons + / − pour zoomer</p>
 </div></div>
 <p class="note">Sans tranchage, le temps et le poids sont estimés. Le prix est indicatif, pas un devis.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
-<script>
+<script type="module">
 'use strict';
 const colors={noir:'#282b29',blanc:'#fff',gris:'#969c99',rouge:'#ae333e',bleu:'#426fb4',vert:'#477954',jaune:'#e7a116',perso:'#f5d6a5'};
 const mats={pla:{label:'PLA',factor:1},petg:{label:'PETG',factor:1.16},abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}};
 const limitBytes=20*1024*1024;
-const directLimit=10000000;
-const directDeliveryEnabled=false;
+const directLimit=5000000;
+import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs';
+const directDeliveryEnabled=deliveryEnabled();
 const saleRates={"pla":[[7.288888,1.422222,0.030144,5.266086],[10.933334,2.133334,0.045218,7.899131]],"petg":[[7.288888,1.422222,0.030144,5.266086],[10.933334,2.133334,0.045218,7.899131]]};
 
 const round=(v)=>Math.round(v*10)/10;
@@ -308,7 +307,7 @@ function render(){
  el('emlFallback').hidden=!(directOK&&quoteDraft);
  el('mailFallback').href=mail;el('mailFallback').hidden=!(quoteDraft||!el('fdm-send').hidden);
  if(!directOK){el('fdm-send').hidden=true;el('contact').hidden=false;}
- el('quoteHelp').textContent=!directOK&&quoteDraft?'Téléchargez le mail avec le fichier joint, puis envoyez-le depuis votre messagerie.':'Le bouton ouvre votre messagerie. Modélisation et livraison non incluses.';
+ el('quoteHelp').textContent=directOK?'Envoi direct à Orbivia. Modélisation et livraison non incluses.':quoteDraft?'Téléchargez le mail avec le fichier joint, puis envoyez-le depuis votre messagerie.':'Le bouton ouvre votre messagerie. Modélisation et livraison non incluses.';
 }
 let quoteDraft=null,directReady=true;
 function base64Lines(bytes){
@@ -347,9 +346,16 @@ el('contact').addEventListener('click',e=>{
  if(directReady){e.preventDefault();el('fdm-send').hidden=false;el('contact').hidden=true;el('mailFallback').hidden=false;el('send-email').focus();return;}
  if(quoteDraft){e.preventDefault();downloadDraft(quoteDraft);}
 });
-el('fdm-send').addEventListener('submit',e=>{
- if(!directReady||!el('fdm-send').reportValidity()){e.preventDefault();return;}
- el('send-go').disabled=true;el('send-go').textContent='Envoi en cours…';
+el('fdm-send').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const form=el('fdm-send'), btn=el('send-go'), status=el('quoteHelp');
+ if(btn.disabled||!directReady||!form.reportValidity())return;
+ btn.disabled=true;btn.textContent='Envoi en cours…';
+ try{
+  const ref=await sendRequest(form,'fdm');
+  status.textContent='Demande transmise à Orbivia. Référence : '+ref.slice(0,8)+'.';
+ }catch(error){status.textContent=failure(error);}
+ finally{btn.disabled=false;btn.textContent='Envoyer ma demande ›';}
 });
 window.addEventListener('pageshow',()=>{
  el('send-go').disabled=false;el('send-go').textContent='Envoyer ma demande ›';

@@ -1,0 +1,11 @@
+# Orbivia : relais transactionnel des formulaires
+État : relais déployé ; trois mails de recette reçus le 18 décembre 2026, dont un avec STL.
+Origine du site : Orbivia/SITEWEB_ORBIVIA.
+Une seule destination est codée côté serveur : la boîte pro Orbivia ; aucun mail automatique au visiteur et aucun mot de passe dans le dépôt. Le devis 3D accepte une vraie pièce jointe jusqu’à 5 Mo, puis utilise le repli existant. Ne pas utiliser pour des fichiers confidentiels sans accord de canal.
+1. Créer le Worker sur le plan gratuit, URL workers.dev. Ne pas migrer orbivia.fr, les MX ni le VPS. Déployer services/formulaires via Wrangler ou en utilisant un bundle ES module dans le dashboard.
+2. Régler SMTP_USER sur une boîte technique Orbivia déjà incluse dans l’abonnement IONOS, si disponible. Entrer SMTP_PASSWORD via le coffre des secrets du Worker, jamais dans le chat, le zip ou Git. Éviter la boîte principale comme identifiant SMTP. La destination fixe reste la boîte professionnelle.
+3. Créer un widget Turnstile sur orbivia.fr et www.orbivia.fr, action orbivia_form. Ajouter TURNSTILE_SECRET au coffre. Le site key est public.
+4. Mettre à jour la notice de confidentialité avant publication avec les rôles effectifs des prestataires et les protections du formulaire. Le code ne stocke pas les demandes et les logs Worker sont désactivés. Vérifier les conditions applicables sans modifier les DNS.
+5. Avec le endpoint et la clé publique, essayer les trois parcours sur une page de recette non indexée à l’origine du site. Vérifier contact, projet avec récapitulatif et devis FDM avec fichier STL de test : réception dans la boîte Orbivia, Reply-To et octets du STL. Tester le plus gros fichier admis contre la limite CPU du plan gratuit, les erreurs, le retour arrière, Android, et confirmer l’absence de faux succès. Un 250 SMTP seul ne vaut pas réception.
+6. Seulement après cela, activer endpoint et siteKey dans js/delivery-config.mjs et publier depuis le flux GitHub existant. Le lien e-mail direct et le repli .eml restent en place. Pour couper le direct, rétablir les deux chaînes vides.
+Tests hors réseau : node --test tests/delivery.test.mjs tests/contact.test.mjs tests/quote-transfer.test.mjs tests/estimateur.test.mjs ; python scripts/check-site.py.

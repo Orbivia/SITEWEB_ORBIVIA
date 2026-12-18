@@ -41,6 +41,7 @@
 <script type="module">
 import { readQuote } from './js/quote-transfer.mjs?v=20261021-devis';
 import { cleanContext } from './js/contact-core.mjs?v=20261021-devis';
+import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs';
 const form = document.querySelector('#contact-form');
 const params = new URLSearchParams(location.search);
 const project = cleanContext(params.get('projet'));
@@ -83,10 +84,20 @@ const draft=document.querySelector('#contact-draft');
 const draftText=document.querySelector('#contact-draft-text');
 const openMail=document.querySelector('#contact-open-mail');
 const copyStatus=document.querySelector('#contact-copy-status');
+const submit=document.querySelector('#contact-submit'), feedback=document.querySelector('#contact-feedback');
+const direct=deliveryEnabled();
+if(direct){
+ document.querySelector('#formulaire h2').textContent='Envoyer votre message';
+ document.querySelector('.contact-form-intro').textContent='Décrivez votre besoin. Votre message est transmis à Orbivia.';
+ document.querySelector('.contact-privacy').replaceChildren('Votre message est transmis à Orbivia pour répondre à votre demande. ',Object.assign(document.createElement('a'),{href:'confidentialite.html',textContent:'Politique de confidentialité'}));
+ submit.textContent='Envoyer mon message ↗';
+}
 form.hidden=false;
-form.addEventListener('submit', event=>{
+let busy=false;
+form.addEventListener('submit', async event=>{
  event.preventDefault();
- if(!form.reportValidity())return;
+ if(busy||!form.reportValidity())return;
+ feedback.textContent='';draft.hidden=true;
  const v=Object.fromEntries(new FormData(form));
  if(v._honey)return;
  const lines=['Bonjour,',''];
@@ -104,6 +115,16 @@ form.addEventListener('submit', event=>{
  const encoded=basic+'&body='+encodeURIComponent(body.toWellFormed?body.toWellFormed():body);
  openMail.href=encoded.length<=1800?encoded:basic;
  copyStatus.textContent=encoded.length<=1800?'':'Votre texte est long : copiez-le avant d’ouvrir votre messagerie.';
+ if(direct){
+  busy=true;submit.disabled=true;feedback.textContent='Transmission en cours…';
+  try {
+   const kind=v.estimation||v.projet_reference?'projet':'contact';
+   const ref=await sendRequest(form,kind);
+   feedback.textContent='Demande transmise à Orbivia. Référence : '+ref.slice(0,8)+'.';feedback.focus();
+   return;
+  }catch(error){feedback.textContent=failure(error);}
+  finally{busy=false;submit.disabled=false;}
+ }
  draft.hidden=false;draft.focus();
 });
 document.querySelector('#contact-copy-draft').addEventListener('click',async()=>{
