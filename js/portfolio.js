@@ -33,7 +33,7 @@ function render() {
     image.loading = 'lazy'; image.decoding = 'async'; frame.append(image);
     const copy = document.createElement('div'); copy.className = 'project-copy';
     const tag = document.createElement('span'); tag.className = 'eyebrow'; tag.textContent = labels[project.category] + (project.status ? ' · ' + project.status : '');
-    const title = document.createElement('h3'); title.textContent = project.title + ' ↗';
+    const title = document.createElement('h3'); title.textContent = project.title + ' →';
     const summary = document.createElement('p'); summary.textContent = description(project);
     copy.append(tag, title, summary); button.append(frame, copy);
     button.addEventListener('click', () => openProject(project, button)); gallery.append(button);
@@ -55,7 +55,7 @@ function openProject(project, button) {
   }
   const url = project.desc.match(/https?:\/\/[^\s]+/);
   if (url) {
-    const link = document.createElement('a'); link.href = url[0]; link.className = 'button'; link.textContent = 'Lire l’étude de cas ↗';
+    const link = document.createElement('a'); link.href = url[0]; link.className = 'button'; link.textContent = 'Lire l’étude de cas →';
     if (new URL(url[0]).hostname !== 'orbivia.fr') {
       link.target = '_blank'; link.rel = 'noopener noreferrer'; link.setAttribute('aria-label', 'Découvrir le projet (nouvel onglet)');
     }

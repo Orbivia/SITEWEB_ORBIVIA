@@ -1,27 +1,46 @@
-#assembly{position:relative;border-bottom:1px solid var(--line)}
-#assembly .home-hero{border:0;grid-template-columns: .91fr 1.09fr;padding-block:32px;gap:2vw}
-.assembly-view{margin:0;min-width:0;width:100%;align-self:center}
-#assembly-stage{position:relative;aspect-ratio:1.16;max-height:65svh;min-height:210px}
+#assembly{display:grid;grid-template-columns:46% 50%;column-gap:4%;align-items:start;border-bottom:1px solid var(--line);padding-bottom:32px}
+#assembly .hero-copy{align-self:center;display:flex;flex-direction:column;justify-content:center;min-height:clamp(440px,65svh,650px);padding:40px 0}
+#assembly .hero-copy::before{content:'';width:34px;height:4px;background:var(--yellow);margin-bottom:22px}
+#assembly .eyebrow{font-size:.65rem;letter-spacing:.14em;margin-bottom:16px}
+#assembly h1{font-size:clamp(2.7rem,5.1vw,4.55rem);line-height:1.04;letter-spacing:-.055em}
+#assembly h1 span{color:var(--yellow)}
+#assembly .intro{max-width:435px;margin:22px 0;line-height:1.6}
+.hero-actions{display:flex;align-items:center;gap:8px 22px;flex-wrap:wrap}
+#assembly .button{margin:0}
+.hero-actions .text-link{font-size:.88rem;min-height:44px;display:inline-flex;align-items:center}
+.assembly-view{grid-column:2;grid-row:1/3;position:sticky;top:max(10px,calc((100svh - min(46vw,61svh) - 44px)/2));width:100%;margin:0;align-self:start;background:white}
+#assembly-stage{position:relative;height:min(46vw,61svh,560px)}
 #assembly-stage>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#assembly-stage canvas{visibility:hidden}
-#assembly.active canvas{visibility:visible}
-#assembly.active img{visibility:hidden}
-.assembly-view figcaption{display:flex;align-items:center;justify-content:space-between;font-size:.81rem;color:var(--muted);gap:8px;min-height:44px}
-#assembly-play{color:var(--ink);background:none;border:none;padding:0;min-height:44px;font:inherit;font-weight:600;cursor:pointer}
-#assembly-play::before{content:'▶';color:var(--orbivia-yellow);margin-right:7px}
-#assembly-play.playing::before{content:'Ⅱ'}
-.assembly-track{height:2px;background:var(--line)}
-.assembly-track:before{content:'';display:block;height:100%;background:var(--yellow);transform:scaleX(var(--progress,1));transform-origin:left}
-#assembly.pinned::after{content:"";display:block;height:125svh}
-#assembly.pinned .home-hero{position:sticky;top:var(--offset)}
+#assembly-stage canvas,.active #assembly-stage img{visibility:hidden}
+.active #assembly-stage canvas{visibility:visible}
+.assembly-view figcaption{display:flex;align-items:center;justify-content:center;font-size:.78rem;color:var(--muted);gap:14px;min-height:44px}
+#assembly-play{font:inherit;background:none;color:var(--ink);border:0;cursor:pointer;padding:0 6px;min-height:44px;font-weight:600}
+#assembly-play:before{content:'';display:inline-block;width:0;height:0;border-left:8px solid currentColor;border-block:5px solid transparent;color:var(--orbivia-yellow);margin-right:6px}
+#assembly-play.playing:before{content:'';border-block:0;border-inline:2px solid currentColor;width:3px;height:10px}
+#expertises{grid-column:1;scroll-margin-top:24px;padding-top:24px}
+#expertises h2{font-size:clamp(1.7rem,3vw,2.4rem);margin-bottom:25px}
+#expertises article{display:flex;gap:20px;padding:32px 0;border-top:1px solid var(--line)}
+#expertises article>span{font-size:.8rem;color:var(--orbivia-yellow);font-weight:bold;letter-spacing:.07em;margin-top:3px}
+#expertises h3{font-size:clamp(1.2rem,2vw,1.52rem);letter-spacing:-.035em}
+#expertises p{color:var(--muted);margin:12px 0;line-height:1.6}
+#expertises .expertise-links{display:flex;flex-direction:row;gap:4px 20px;flex-wrap:wrap;margin:0}
+#expertises .expertise-links a{font-size:.84rem;min-height:40px;display:inline-flex;align-items:center}
 @media(max-width:768px){
-#assembly .home-hero{grid-template-columns:1fr;padding-block:18px;gap:8px}
-#assembly-stage{height:clamp(210px,36svh,360px);aspect-ratio:auto}
-#assembly .hero-copy h1{font-size:clamp(2.35rem,10vw,3.8rem)}
-#assembly .hero-copy .eyebrow{margin-bottom:13px}
-#assembly .hero-copy .intro{margin-top:14px;line-height:1.45}
-#assembly .hero-copy .button{margin-top:16px}
-#assembly .hero-estimate{margin-top:7px}
-.assembly-view figcaption{font-size:.74rem}
-#assembly.pinned::after{content:"";display:block;height:100svh}
+#assembly{display:block;padding-bottom:0}
+#assembly .hero-copy{min-height:0;padding:24px 0 0}
+#assembly .hero-copy:before{margin-bottom:14px}
+#assembly h1{font-size:clamp(2.15rem,10vw,3.8rem)}
+#assembly .intro{margin:13px 0 15px;font-size:.96rem}
+.hero-actions{gap:0 14px}
+#assembly .button,.hero-actions .text-link{font-size:.8rem}
+.assembly-view{position:relative;top:0;z-index:1}
+#assembly-stage{height:clamp(200px,32svh,315px)}
+.assembly-view figcaption{font-size:.74rem;min-height:38px}
+#expertises article{gap:12px;padding:23px 0}
+#expertises h2{margin-bottom:16px}
+#expertises p{font-size:.95rem}
+}
+@media(max-width:768px) and (min-height:620px){
+#assembly.active .assembly-view{position:sticky;box-shadow:0 1px var(--line)}
+#assembly.active #expertises{scroll-margin-top:calc(clamp(200px,32svh,315px) + 44px)}
 }

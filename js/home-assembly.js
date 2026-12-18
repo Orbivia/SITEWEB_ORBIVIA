@@ -1,14 +1,16 @@
 (()=>{
- const area=document.getElementById('assembly'),hero=area.firstElementChild,btn=document.getElementById('assembly-play'),caption=document.getElementById('assembly-label');
+ const area=document.getElementById('assembly'),hero=area.querySelector('figure'),btn=document.getElementById('assembly-play'),caption=document.getElementById('assembly-label');
  const reduce=matchMedia('(prefers-reduced-motion: reduce)');
  if(reduce.matches||navigator.connection?.saveData||!window.WebGLRenderingContext||!window.ResizeObserver)return;
- let playY=0,draw,frame=0,playing=false,start=0,p=.055,target=p,offset=0,lastTime=0,visible=true,active=false;
+ let resume=false,playY=0,draw,frame=0,playing=false,start=0,p=.12,target=p,offset=0,lastTime=0,visible=true,active=false;
  const clamp=x=>Math.max(0,Math.min(1,x));
+ const steps=[...area.querySelectorAll('article')];
+ let stops=[];
  function layout(){
-  const h=hero.offsetHeight;
-  offset=Math.max(0,(innerHeight-h)/2);
-  area.style.setProperty('--offset',offset+'px');
-  area.classList.toggle('pinned',active&&h<=innerHeight-4);
+  const mobile=matchMedia('(max-width:768px)').matches;
+  const line=mobile?Math.min(innerHeight*.79,hero.offsetHeight+135):innerHeight*.54;
+  stops=steps.map(a=>a.getBoundingClientRect().top+scrollY+a.offsetHeight*.47-line);
+  stops[0]=Math.max(120,stops[0]);
  }
  function pause(){
   playing=false;btn.classList.remove('playing');btn.textContent=p>=.998?'Revoir':'Lire l’animation';
@@ -23,20 +25,21 @@
  function tick(now){
   frame=0;if(!active||!visible)return;
   const dt=now-lastTime;lastTime=now;
-  p=playing?clamp((now-start)/18000):p+(target-p)*(1-Math.exp(-dt/65));
+  p=playing?clamp((now-start)/16000):p+(target-p)*(1-Math.exp(-dt/65));
   if(!playing&&Math.abs(p-target)<.0006)p=target;
   const label=p<.205?'Routage du circuit':p<.43?'Pose des composants':p<.595?'Connectique':p<.79?'Intégration mécanique':p<.955?'Fermeture du boîtier':'Produit assemblé';
-  if(caption.textContent!==label)caption.textContent=label;
+  if(!playing&&!resume)btn.textContent=p>.997?'Revoir':'Lire l’animation';if(caption.textContent!==label)caption.textContent=label;
   area.style.setProperty('--progress',p);draw(p);
   if(playing&&p>=1){target=1;pause()}
   if(playing||p!==target)cue();
  }
  function scroll(){
   if(!active)return;
-  const distance=area.offsetHeight-hero.offsetHeight;
-  if(distance<5)return;
-  if(playing&&Math.abs(scrollY-playY)<3)return; if(playing)pause();
-  target=.055+.945*clamp((offset-area.getBoundingClientRect().top)/distance);
+  const y=scrollY;
+  if(playing&&Math.abs(y-playY)<3)return;
+  if(playing)pause();
+  resume=false;const [a,b,c]=stops;
+  target=y<a?.12+.35*clamp(y/a):y<b?.47+.27*clamp((y-a)/Math.max(1,b-a)):.74+.26*clamp((y-b)/Math.max(1,c-b));
   cue();
  }
  function ready(){
@@ -45,17 +48,17 @@
   layout();scroll();cue();
  }
  btn.onclick=()=>{
-  if(playing){target=p;pause();return}
-  if(!area.classList.contains('pinned'))area.querySelector('figure').scrollIntoView({block:'center',behavior:'instant'});
-  playY=scrollY;playing=true;start=performance.now()-(p>.997?0:p)*18000;
+  if(playing){target=p;pause();resume=true;btn.textContent="Reprendre";return}
+  if(hero.getBoundingClientRect().bottom>innerHeight)hero.scrollIntoView({block:'center',behavior:'instant'});
+  playY=scrollY;playing=true;start=performance.now()-(resume?p:0)*16000;resume=false;
   btn.classList.add('playing');btn.textContent='Pause';cue();
  };
- new ResizeObserver(()=>{layout();scroll()}).observe(hero);
+ new ResizeObserver(()=>{layout();scroll()}).observe(area);
  addEventListener('scroll',scroll,{passive:true});
  addEventListener('resize',()=>{layout();scroll()});
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)cue();else if(playing){target=p;pause()}}).observe(area);
  reduce.addEventListener('change',()=>{if(reduce.matches)fallback()});
- const script=document.createElement('script');script.src='js/assembly-v4.js';
+ const script=document.createElement('script');script.src='js/assembly-v4.js?v=5';
  script.onload=()=>{try{draw=window.orbiviaAssembly(ready,fallback,p)}catch{fallback()}};
  document.head.append(script);
 })();

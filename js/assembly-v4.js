@@ -303,7 +303,14 @@ const bins=new Map;
 for(const [a] of moving){a.updateMatrixWorld(true);a.traverse(o=>{if(o.geometry!==unit)return;let list=bins.get(o.material)||[];let m=new T.Matrix4().copy(a.matrixWorld).invert().multiply(o.matrixWorld);list.push([a,m]);bins.set(o.material,list);o.visible=false})}
 const batches=[];for(const [material,list] of bins){let inst=new T.InstancedMesh(unit,material,list.length);inst.frustumCulled=false;inst.castShadow=inst.receiveShadow=true;pcb.add(inst);batches.push([inst,list])}
 const temp=new T.Matrix4();
-let floor=mesh(scene,new T.PlaneGeometry(500,500),new T.ShadowMaterial({opacity:.13}),0,-30,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
+// Keep mechanical parts in frame as they enter the assembly.
+function revealPart(part){
+ const materials=[];
+ part.traverse(o=>{if(!o.isMesh)return;o.material=o.material.clone();materials.push(o.material)});
+ return alpha=>{part.visible=alpha>0;for(const m of materials){m.opacity=alpha;if(!m.map&&m.transparent!==(alpha<1)){m.transparent=alpha<1;m.needsUpdate=true}}};
+}
+const revealBase=revealPart(base), revealLid=revealPart(lid);
+let floor=mesh(scene,new T.PlaneGeometry(500,500),new T.ShadowMaterial({opacity:.048}),0,-30,0);floor.rotation.x=-Math.PI/2;floor.castShadow=false;
 const clamp=(x,a=0,b=1)=>Math.min(b,Math.max(a,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));let last=-1;
 function render(p){
 let t=clamp(.02+p*4.8);if(t!==last){paint(t);last=t}
@@ -316,10 +323,10 @@ a.rotation.y=r+(screw?-Math.PI*4*(1-ease((u-.38)/.62)):0);
 a.scale.setScalar(ease(u*5));a.updateMatrix()}
 for(const [inst,list] of batches){let k=0;for(let [a,m] of list)if(a.visible)inst.setMatrixAt(k++,temp.multiplyMatrices(a.matrix,m));inst.count=k;inst.instanceMatrix.needsUpdate=true}
 let b=ramp(.57,.696),l=ramp(.783,.923);
-base.visible=p>.57;base.position.y=-12*(1-b);
-base.position.x=-(1-ramp(.57,.63))*360;
+revealBase(ramp(.56,.605));base.position.y=-12*(1-b);
+base.position.x=-(1-ramp(.56,.628))*19;
 pcb.position.y=44*ramp(.494,.59)*(1-ramp(.621,.699));
-lid.visible=p>.783;lid.position.y=280*(1-ramp(.783,.838))+52*(1-ramp(.83,.923));
+revealLid(ramp(.782,.828));lid.position.y=54*(1-ramp(.821,.923));
 bolts.forEach((v,i)=>{let u=clamp((p-.921-i*.008)/.038);v.visible=u>0;v.position.y=17*(1-ease(u));v.rotation.y=8*ease(u);v.scale.setScalar(ease(u*5))});
 glow.material.opacity=ramp(.976,.99);light.emissive.setHex(0xff9800);light.emissiveIntensity=glow.material.opacity*1.6;
 let theta=(-7-31*ramp(0,.35)+17*ramp(.335,.575)-30*ramp(.55,.838)+19*ramp(.82,1))*rad,el=(74-26*ramp(.04,.31)+9*ramp(.3,.438)-29*ramp(.43,.64)+9*ramp(.651,.773)-10*ramp(.77,.85)+16*ramp(.85,.999))*rad;
