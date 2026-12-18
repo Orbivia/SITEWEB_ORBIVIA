@@ -1,0 +1,38 @@
+.print-hero{display:grid;grid-template-columns:1fr 1fr;align-items:center;gap:4%;padding:36px 0 44px}
+.print-hero h1{font-size:clamp(3rem,5.75vw,5.2rem);line-height:1.02;letter-spacing:-.06em;margin:16px 0}
+.print-hero h1 span,.print-case h2 span{color:var(--yellow)}
+.print-hero p{font-size:clamp(1rem,1.5vw,1.25rem);color:var(--muted)}
+.print-actions{display:flex;align-items:center;flex-wrap:wrap;gap:6px 22px;margin:26px 0 10px}
+.print-actions .button{gap:10px}
+.print-actions .text-link,.print-case .text-link{display:inline-flex;align-items:center;min-height:44px;font-size:.88rem}
+.print-hero small,.print-hero figcaption{display:block;color:var(--muted);font-size:.8rem}
+.print-hero img{width:100%;height:auto;max-height:405px;object-fit:contain}
+.print-hero figcaption{text-align:center}
+.print-hero figcaption a:hover{text-decoration:underline}
+.print-options,.print-steps{display:grid;grid-template-columns:repeat(3,1fr);gap:32px}
+.print-options{border-block:1px solid var(--line);padding-block:30px}
+.print-options h2{display:flex;justify-content:space-between;font-size:1.28rem;letter-spacing:-.035em}
+.print-options h2 span{color:#946000}
+.print-options a:hover h2{text-decoration:underline;text-decoration-color:var(--yellow);text-underline-offset:5px}
+.print-options p{font-size:.94rem;color:var(--muted);margin:10px 24px 0 0;line-height:1.5}
+.print-case{padding-block:64px 46px}
+.print-case h2{margin:12px 0 28px}
+.print-steps img{width:100%;aspect-ratio:1.55;object-fit:cover;border-radius:4px}
+.print-steps figcaption{font-size:.9rem;font-weight:600;margin:10px 0 20px}
+.print-case a{margin-right:22px}
+@media(max-width:768px){
+ .print-hero,.print-options,.print-steps{grid-template-columns:1fr;gap:0}
+ .print-hero{padding:24px 0}
+ .print-hero h1{font-size:clamp(2.5rem,11.4vw,3.8rem);margin:8px 0}
+ .print-actions{margin:16px 0 2px;gap:0;flex-direction:column;align-items:stretch}
+ .print-actions a{justify-content:center;align-self:stretch}
+ .print-hero small{text-align:center;font-size:.76rem}
+ .print-hero img{height:clamp(180px,55vw,265px);margin-top:8px}
+ .print-options{padding:0}
+ .print-options a{padding:18px 0}
+ .print-options a+a{border-top:1px solid var(--line)}
+ .print-options p{margin:5px 16px 0 0}
+ .print-case{padding:36px 0}
+ .print-case h2{font-size:1.75rem;margin:6px 0 20px}
+ .print-steps img{max-height:285px}
+}

@@ -21,7 +21,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <body><a class="skip" href="#contenu">Aller au contenu</a><header><div class="wrap site-head"><a class="brand" href="https://orbivia.fr/" aria-label="Orbivia, accueil">Orbivia</a><nav aria-label="Navigation principale"><a href="https://orbivia.fr/#expertises">Expertises</a><a href="https://orbivia.fr/realisations.html">Réalisations</a><a href="https://orbivia.fr/outils/">Outils</a><a class="head-contact" href="https://orbivia.fr/contact.html">Demander un devis ›</a></nav></div></header>
 <main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D à Lille</a><span aria-hidden="true">/</span><span>Estimateur FDM</span></div><div class="intro"><div class="eyebrow">Impression 3D à Lille · Filament uniquement</div><h1>Devis impression 3D en ligne<span class="accent">.</span></h1><p>Obtenez une estimation HT en PLA ou PETG, puis demandez un devis confirmé.</p></div>
 <div class="layout"><form id="form" autocomplete="off">
-<fieldset><legend>1 · Votre pièce</legend><div class="choice"><label><input name="mode" type="radio" value="dims" checked> Indiquer les dimensions</label><label><input name="mode" type="radio" value="file"> Importer un fichier 3D</label></div>
+<fieldset><legend>1 · Votre pièce</legend><div class="choice"><label id="dimensions"><input name="mode" type="radio" value="dims" checked> Indiquer les dimensions</label><label id="fichier"><input name="mode" type="radio" value="file"> Importer un fichier 3D</label></div>
 <div id="filebox" hidden><label for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL ou 3MF avec remplissage standard de 15 %. STEP sur devis. Envoi direct jusqu’à 5 Mo, par e-mail jusqu’à 20 Mo.</p><p id="fileinfo" class="status" role="status"></p></div>
 <label id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
@@ -414,5 +414,6 @@ root.addEventListener('input',e=>{if(e.target.id!=='file')render();});
 root.addEventListener('change',e=>{if(e.target.id==='file')parseFile();else render();});
 root.addEventListener('submit',e=>e.preventDefault());
 el('risk').addEventListener('click',()=>{special=!special;render();});
+if(location.hash==='#fichier')root.querySelector('[name="mode"][value="file"]').checked=true;
 render();
 </script></body></html>
