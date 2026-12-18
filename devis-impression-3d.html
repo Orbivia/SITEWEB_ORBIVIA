@@ -22,7 +22,8 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D à Lille</a><span aria-hidden="true">/</span><span>Estimateur FDM</span></div><div class="intro"><div class="eyebrow">Impression 3D à Lille · Filament uniquement</div><h1>Devis impression 3D en ligne<span class="accent">.</span></h1><p>Obtenez une estimation HT en PLA ou PETG, puis demandez un devis confirmé.</p></div>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>1 · Votre pièce</legend><div class="choice"><label><input name="mode" type="radio" value="dims" checked> Indiquer les dimensions</label><label><input name="mode" type="radio" value="file"> Importer un fichier 3D</label></div>
-<div id="filebox" hidden><label for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL ou 3MF pour le calcul, STEP sur devis. Envoi direct jusqu’à 5 Mo, par e-mail jusqu’à 20 Mo.</p><p id="fileinfo" class="status" role="status"></p></div>
+<div id="filebox" hidden><label for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL ou 3MF avec remplissage standard de 15 %. STEP sur devis. Envoi direct jusqu’à 5 Mo, par e-mail jusqu’à 20 Mo.</p><p id="fileinfo" class="status" role="status"></p></div>
+<label id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
 <p class="hint" id="volume-h2s">Volume maximal de la H2S : 340 × 320 × 340 mm. Au-delà, devis uniquement.</p><fieldset><legend>2 · Matière, couleur et quantité</legend><div class="split"><label>Filament<select id="material"><optgroup label="Courants · estimation"><option value="pla">PLA · maquette, aspect</option><option value="petg">PETG · pièce fonctionnelle courante</option></optgroup><optgroup label="Techniques et usages exigeants · sur devis"><option value="abs">ABS</option><option value="asa">ASA</option><option value="tpu">TPU · flexible</option><option value="pa">PA / Nylon</option><option value="pc">PC · polycarbonate</option><option value="cf">Chargé carbone / fibre de verre</option><option value="other">Autre filament / non déterminé</option></optgroup></select></label>
@@ -49,47 +50,83 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div class="stagefoot"><span id="viewinfo">Importez votre fichier pour voir votre pièce</span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
 <p class="viewerhint">Glissez pour tourner · boutons + / − pour zoomer</p>
 </div></div>
-<p class="note">Prix indicatif hors modélisation et livraison. Le devis définitif est établi après vérification de la pièce.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
+<p class="note">Minimum de 12 € HT par commande. Remise progressive jusqu’à 20 % avant application du minimum. Calcul indicatif par couches de 0,2 mm, hors supports, modélisation et livraison. Prix confirmé après vérification de la pièce.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
 <script type="module">
 'use strict';
 const colors={noir:'#282b29',blanc:'#fff',gris:'#969c99',rouge:'#ae333e',bleu:'#426fb4',vert:'#477954',jaune:'#e7a116',perso:'#f5d6a5'};
-const mats={pla:{label:'PLA',factor:1},petg:{label:'PETG',factor:1.16},abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}};
+const mats={pla:{label:'PLA',gram:0.06,density:1.24,flow:9},petg:{label:'PETG',gram:0.08,density:1.27,flow:7},abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}};
 const limitBytes=20*1024*1024;
 const directLimit=5000000;
 import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs';
 const directDeliveryEnabled=deliveryEnabled();
-const saleRates={"pla":[[7.288888,1.422222,0.030144,5.266086],[10.933334,2.133334,0.045218,7.899131]],"petg":[[7.288888,1.422222,0.030144,5.266086],[10.933334,2.133334,0.045218,7.899131]]};
+const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
+const estimates=new WeakMap();
+// Sections horizontales du maillage : longueur des contours par couche.
+// Les faces projetées sur XY donnent une approximation des peaux pleines.
+function sections(mesh){
+ if(estimates.has(mesh))return estimates.get(mesh);
+ const a=mesh.preview, [x,y,z]=mesh.dims, base=mesh.center[2]-z/2;
+ const n=Math.ceil(z/layer), perimeters=new Float64Array(n);
+ const step=z/n;
+ let projected=0,work=0;
+ if(!(mesh.volume>0 && mesh.volume<=x*y*z*1.001))return null;
+ function at(i,j,k,h){
+  return a[i+k]+(h-a[i+2])/(a[j+2]-a[i+2])*(a[j+k]-a[i+k]);
+ }
+ for(let i=0;i<a.length;i+=9){
+  let l=i,m=i+3,u=i+6;
+  if(a[l+2]>a[m+2])[l,m]=[m,l];
+  if(a[m+2]>a[u+2])[m,u]=[u,m];
+  if(a[l+2]>a[m+2])[l,m]=[m,l];
+  projected+=Math.abs((a[m]-a[l])*(a[u+1]-a[l+1])-(a[u]-a[l])*(a[m+1]-a[l+1]))/2;
+  const first=Math.max(0,Math.ceil((a[l+2]-base)/step-.5));
+  const end=Math.min(n,Math.ceil((a[u+2]-base)/step-.5));
+  work+=end-first;
+  if(work>2500000)return null;
+  for(let j=first;j<end;j++){
+   const h=base+(j+.5)*step;
+   const b=h<a[m+2]?l:m,c=b===l?m:u;
+   perimeters[j]+=Math.hypot(at(l,u,0,h)-at(b,c,0,h),at(l,u,1,h)-at(b,c,1,h));
+  }
+ }
+ const shell=perimeters.reduce((sum,v)=>sum+v,0)*step*wall+projected*skin;
+ if(!Number.isFinite(shell)||shell<=0)return null;
+ const result=Math.min(mesh.volume, shell*.85+mesh.volume*.15);
+ estimates.set(mesh,result);
+ return result;
+}
 
 const round=(v)=>Math.round(v*10)/10;
 const fmt=(v)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);
 function compute(s){
  const m=mats[s.material];
  if(!m) return {kind:'contact',reason:'Filament à confirmer.'};
- if(!m.factor) return {kind:'contact',reason:'Ce filament est traité sur devis. Nous vérifions le matériau et les conditions d’impression selon votre pièce.'};
+ if(!m.gram) return {kind:'contact',reason:'Ce filament est traité sur devis. Nous vérifions le matériau et les conditions d’impression selon votre pièce.'};
  if(s.risk) return {kind:'contact',reason:'Cet usage demande une étude préalable. Décrivez les contraintes : aucun prix automatique ne serait fiable ici.'};
  if(s.color==='perso') return {kind:'contact',reason:'La teinte exacte et sa disponibilité sont à confirmer sur devis.'};
  if(s.qty>30) return {kind:'contact',reason:'Pour plus de 30 pièces, nous chiffrons la série sur devis.'};
- if(!saleRates) return {kind:'contact',reason:'Le barème n’est pas encore configuré. Votre pièce peut être visualisée et envoyée pour devis.'};
-
  if(s.loading) return {kind:'pending',reason:'Analyse du fichier en cours…'};
  if(s.fileError) return {kind:'contact',reason:'Fichier non analysable automatiquement. Saisissez les dimensions pour obtenir un ordre de grandeur, ou demandez un devis.'};
  if(!Number.isInteger(s.qty)||s.qty<1||!s.dims?.every(x=>Number.isFinite(x)&&x>=1&&x<=2000)) return {kind:'pending',reason:'Indiquez les trois dimensions ou choisissez un fichier, ainsi qu’une quantité entière.'};
  const [x,y,z]=s.dims;
  const fit=z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
  if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume imprimable de la H2S (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
- if(!s.mesh && s.geo==='unknown') return {kind:'contact',reason:'La forme de la pièce influence trop le résultat pour estimer à partir des dimensions seules.'};
- const v=s.dims.reduce((a,b)=>a*b,1)/1000;
- const geom={hollow:[.07,.26],simple:[.12,.42],dense:[.23,.65]};
- const density=s.mesh?.volume ? [Math.min(.6,.04+.21*s.mesh.volume/(v*1000)),Math.min(.92,.10+.55*s.mesh.volume/(v*1000))] : geom[s.geo] || [.10,.44];
- const [low,high]=saleRates[s.material];
- const gPerCm3=s.material==='pla'?1.24:1.27;
- // Estimate bounds for uncomplicated parts; no slicer or measured throughput.
- const volume=density.map(d=>v*d);
- const h=[volume[0]*1000/(3600*8)+s.dims[2]*.006,volume[1]*1000/(3600*3.4)+s.dims[2]*.016];
- const handling=0.78+0.22/Math.sqrt(s.qty); // mise en série : mutualisation partielle de la manipulation
- const rate=(c,i)=>c[0]+s.qty*(c[1]*handling+c[2]*volume[i]*gPerCm3+c[3]*h[i]);
- const total=Math.max(12,Math.ceil((rate(low,0)+rate(high,1))/2));
- return {kind:'price',total};
+ const outer=x*y*z;
+ let plastic;
+ if(s.mesh)plastic=sections(s.mesh);
+ else if(s.geo==='box'){
+  if(x<=4||y<=4||z<=2)return {kind:'contact',reason:'Dimensions insuffisantes pour des parois de 2 mm.'};
+  plastic=outer-(x-4)*(y-4)*(z-2);
+ }else if(s.geo==='solid')plastic=outer;
+ else plastic=outer-.85*Math.max(0,x-2*wall)*Math.max(0,y-2*wall)*Math.max(0,z-2*skin);
+ if(!(plastic>0 && Number.isFinite(plastic)))return {kind:'contact',reason:'Maillage à vérifier avant chiffrage.'};
+ // Débit effectif en mm³/s, déplacements, changement de couche et chauffe par impression.
+ const grams=plastic*m.density/1000;
+ const hours=(plastic/m.flow*1.15+Math.ceil(z/layer)*1.5+300)/3600;
+ const discount=Math.min(20,s.qty-1);
+ const gross=s.qty*(hours*machineRate+grams*m.gram);
+ const total=Math.max(minimum,Math.ceil(gross*(100-discount)/100));
+ return {kind:'price',total,grams,hours,discount:total===minimum?0:discount};
 }
 function bounds(){
  let mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity],origin=null,vs=0,count=0,preview=[];
@@ -267,15 +304,15 @@ for(const qty of tiers){
 function lotPrice(r){return fmt(r.total);}
 function render(){
  const file=mode()==='file', inputs=['x','y','z'].map(x=>el(x));
- el('filebox').hidden=!file;el('dims').hidden=file;
+ el('filebox').hidden=!file;el('dims').hidden=file;el('shapeBox').hidden=file;
  el('swatch').style.background=colors[el('color').value];
  const liveDims=file?mesh?.dims:inputs.map(x=>x.valueAsNumber);
  const dims=liveDims;
- const s={material:el('material').value,color:el('color').value,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,geo:'simple',loading:file&&loading,fileError:file&&fileError};
+ const s={material:el('material').value,color:el('color').value,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  const r=compute(s), has=r.kind==='price';
  el('headline').textContent=has?lotPrice(r)+' HT':r.kind==='contact'?'Sur devis':'Prix indicatifs';
- el('message').textContent=has?'Estimation pour '+s.qty+' '+(s.qty===1?'pièce':'pièces')+'.':r.reason;
+ el('message').textContent=has?s.qty+' '+(s.qty===1?'pièce':'pièces')+' · '+(r.total===minimum?'Minimum de commande':r.discount?'Remise série de '+r.discount+' % incluse':'Prix estimé'):r.reason;
  el('tierBox').hidden=!has;
  const readouts=el('tierRows').rows;
  for(const [i,n] of tiers.entries()){
@@ -288,6 +325,7 @@ function render(){
  el('risk').setAttribute('aria-pressed',String(special));
  el('risk').textContent=special?'Revenir à l’estimation standard':'Pièce à risque ou usage réglementé ? Sur devis ›';
  const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+choose('color'),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
+ if(!file)lines.push('Forme : '+choose('shape'));
  if(has)lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
  if(special)lines.push('La pièce présente des contraintes de sécurité ou un usage réglementé.');
  if(liveDims?.every(x=>Number.isFinite(x)&&x>0))lines.push('Dimensions : '+liveDims.map(round).join(' × ')+' mm');
