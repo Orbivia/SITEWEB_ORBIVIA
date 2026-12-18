@@ -34,8 +34,7 @@ function render() {
     const copy = document.createElement('div'); copy.className = 'project-copy';
     const tag = document.createElement('span'); tag.className = 'eyebrow'; tag.textContent = labels[project.category] + (project.status ? ' · ' + project.status : '');
     const title = document.createElement('h3'); title.textContent = project.title + ' →';
-    const summary = document.createElement('p'); summary.textContent = description(project);
-    copy.append(tag, title, summary); button.append(frame, copy);
+    copy.append(tag, title); button.append(frame, copy);
     button.addEventListener('click', () => openProject(project, button)); gallery.append(button);
   }
 }
