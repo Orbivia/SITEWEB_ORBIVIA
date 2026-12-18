@@ -40,6 +40,14 @@ function render() {
   }
 }
 
+const cases = {
+ 'Aegis RF Pro':['Réaliser des audits radio sur site.','Intégrer récepteur SDR, ordinateur, écran et antennes.','Une station transportable dans une seule unité.'],
+ 'Panoptès AI':['Porter un assistant vocal en pendentif.','Réunir microphone, haut-parleur, batterie et Bluetooth LE sur une carte dédiée.','Un prototype audio miniature au format pendentif.'],
+ 'ECG Reader':['Recueillir un signal ECG et le transmettre sans câble de données.','Associer le circuit d’acquisition à une liaison Bluetooth.','Un prototype de transmission sans fil du signal ECG.'],
+ 'Photobooth V2':['Déplacer une borne photo entre plusieurs événements.','Revoir la borne à partir des essais sur le terrain.','Six exemplaires fabriqués.'],
+ 'SensorForge':['Comparer des mesures prises par plusieurs capteurs du téléphone.','Synchroniser les acquisitions sur une base de temps commune.','Une application Android avec visualisation et export CSV.'],
+ 'NFC Matcher':['Faciliter le réglage des antennes NFC.','Automatiser le réglage et la calibration.','Un dispositif dédié à la calibration des antennes.']
+};
 function openProject(project, button) {
   opener = button;
   document.querySelector('#dialog-title').textContent = project.title;
@@ -47,6 +55,17 @@ function openProject(project, button) {
   image.src = project.detailImg || project.img; image.alt = project.title;
   document.querySelector('#dialog-category').textContent = labels[project.category] + (project.status ? ' · ' + project.status : '');
   document.querySelector('#dialog-description').textContent = description(project);
+  dialog.querySelector('.project-facts')?.remove();
+  const facts=cases[project.title], summary=document.querySelector('#dialog-description');
+  summary.hidden=Boolean(facts);
+  if(facts){
+    const dl=document.createElement('dl');dl.className='project-facts';
+    facts.forEach((value,i)=>{
+      const dt=document.createElement('dt'),dd=document.createElement('dd');
+      dt.textContent=['Besoin','Conception','Résultat'][i];dd.textContent=value;dl.append(dt,dd);
+    });
+    summary.after(dl);
+  }
   const similar = dialog.querySelector('a[href*="contact.html"]');
   if (similar) { similar.href = 'contact.html?projet=' + encodeURIComponent(project.title) + '#contact-form'; similar.textContent = 'J’ai un besoin similaire →'; }
   const links = document.querySelector('#dialog-link'); links.replaceChildren();

@@ -36,11 +36,12 @@
  function scroll(){
   if(!active)return;
   const y=scrollY;
+  if(!playing&&y>area.offsetTop+area.offsetHeight)return;
   if(playing&&Math.abs(y-playY)<3)return;
   if(playing)pause();
   resume=false;const [a,b,c]=stops;
   target=y<a?.12+.35*clamp(y/a):y<b?.47+.27*clamp((y-a)/Math.max(1,b-a)):.74+.26*clamp((y-b)/Math.max(1,c-b));
-  cue();
+  if(Math.abs(p-target)>.0005)cue();
  }
  function ready(){
   if(active||reduce.matches)return;
@@ -58,7 +59,7 @@
  addEventListener('resize',()=>{layout();scroll()});
  new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(visible)cue();else if(playing){target=p;pause()}}).observe(area);
  reduce.addEventListener('change',()=>{if(reduce.matches)fallback()});
- const script=document.createElement('script');script.src='js/assembly-v4.js?v=5';
+ const script=document.createElement('script');script.src='js/assembly-v4.js?v=6';
  script.onload=()=>{try{draw=window.orbiviaAssembly(ready,fallback,p)}catch{fallback()}};
  document.head.append(script);
 })();

@@ -12,6 +12,8 @@
 <link rel="canonical" href="https://orbivia.fr/contact.html">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="Orbivia"><meta property="og:title" content="Contact — Bureau d’études électronique à Lille | Orbivia"><meta property="og:description" content="Contactez Orbivia à Wattignies, dans la métropole lilloise, pour votre projet électronique, embarqué ou de prototypage."><meta property="og:url" content="https://orbivia.fr/contact.html"><meta property="og:image" content="https://orbivia.fr/img/logo.webp">
 <link rel="stylesheet" href="css/contact.css?v=20261215-design"><style>#contact-form[hidden],#contact-draft[hidden]{display:none}#contact-draft-text{width:100%;margin-top:12px;padding:10px;font:inherit;resize:vertical;border:1px solid #dce0e3}.contact-direct{margin-top:24px;padding:16px 20px;border-left:3px solid var(--yellow,#e7a116);background:var(--soft,#f7f7f5);display:grid;justify-items:start;gap:4px;max-width:680px}.contact-direct p{margin:0}.contact-direct-label{font-size:.77rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.contact-direct-address{font-weight:750;font-size:clamp(1rem,2.4vw,1.35rem);color:var(--ink,#191919);overflow-wrap:anywhere;max-width:100%;text-decoration:underline;text-underline-offset:.18em}.contact-direct .text-link{padding-block:8px;font-size:.86rem}#formulaire{scroll-margin-top:100px}</style><link rel="stylesheet" href="/css/parcours.css">
+<link rel="stylesheet" href="/css/studio.css">
+<script defer src="/js/conversions.js"></script>
 </head>
 <body class="contact-page">
 <a class="skip" href="#contenu">Aller au contenu</a>
@@ -121,6 +123,7 @@ form.addEventListener('submit', async event=>{
   try {
    const kind=v.estimation||v.projet_reference?'projet':'contact';
    const ref=await sendRequest(form,kind);
+   document.dispatchEvent(new Event('orbivia:transmis'));
    feedback.textContent='Demande transmise à Orbivia. Référence : '+ref.slice(0,8)+'.';feedback.focus();
    return;
   }catch(error){feedback.textContent=failure(error);}
