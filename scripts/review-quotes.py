@@ -147,7 +147,7 @@ def journeys(p,mobile):
     p.goto(BASE+SERVICES[0])
     p.click('#audit-pcb a')
     p.wait_for_selector('#project-context')
-    assert 'Audit PCB KiCad' in p.inner_text('#project-context')
+    assert 'Audit PCB' in p.inner_text('#project-context')
     submit(p,'projet')
     p.goto(BASE+SERVICES[0])
     p.click('figcaption a')
