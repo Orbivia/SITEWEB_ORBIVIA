@@ -335,6 +335,40 @@ if(probe.visible){
  cyl(probe,ink,0,36,0,4.1,27);cyl(probe,tin,0,51,0,3,4);cyl(probe,black,0,100,0,1.75,96);
  for(let i=0;i<5;i++)cyl(probe,black,0,26+i*2,0,4.25,.68);
 }
+// Build the enclosure layer by layer, then seat the board.
+let printBase;
+if(mode==='print'){
+ const bed=group(root),head=group(root);
+ slab(bed,trim,153,153,-15,3,6);
+ for(let i=-70;i<=70;i+=10){
+  box(bed,al,i,-12,0,.12,.08,143);
+  box(bed,al,0,-12,i,143,.08,.12);
+ }
+ mesh(head,new T.CylinderGeometry(3,.45,4,24),gold,0,2,0);
+ box(head,al,0,8,0,12,8,11);
+ cyl(head,deep,0,16,0,4,9);
+ for(let i=0;i<5;i++)cyl(head,trim,0,14+i*2,0,7,1);
+ box(head,amber,0,27,0,19,10,19);
+ cyl(head,black,0,49,0,2,34);
+ const wall=group(root);
+ for(let i=0;i<18;i++)slab(wall,i===17?amber:ink,133,132,i*.5,.5,7,i<8?0:3);
+ wall.position.y=-12;
+ const path=contour(130,129,5);
+ printBase=t=>{
+  const progress=clamp(t/.72),lift=ease((t-.72)/.1),seat=ease((t-.83)/.17);
+  const point=path.getPointAt(progress*6%1);
+  head.position.set(point.x,-12+9*progress+55*lift,-point.y);
+  head.visible=lift<1;
+  wall.children.forEach((layer,i)=>layer.visible=i<=Math.floor(progress*18));
+  pcb.visible=t>.8;
+  pcb.position.y=44*(1-seat);
+  pcb.scale.setScalar(ease((t-.8)/.045));
+  bed.position.y=-12*seat;
+  bed.visible=seat<1;
+  revealBase(ease((t-.8)/.05));
+  base.children[0].visible=base.children[1].visible=false;
+ };
+}
 function render(progress){
 let p=mode==='pcb' ? .015+progress*.54 : mode==='case' ? .555+progress*.445 : mode ? .555 : progress;
 if(probe.visible)probe.position.set(-29+58*progress,14,15*Math.cos(progress*2*Math.PI));
@@ -368,6 +402,11 @@ root.position.set((wide>1.45?-5:0)*close,-7*close-10*ramp(.49,.59)*(1-ramp(.62,.
 let ratio=wide,w=Math.max(101,ratio*(80+10*ramp(.51,.61)+10*ramp(.731,.825)-18*ramp(.84,.966)))*(1-(wide>1.45?.34:.055)*close);
 if(probe.visible)root.position.y=-8;else if(signal.visible)root.position.y=-2;
 if(mode==='pcb')w*=.9;
+if(printBase){
+ printBase(progress);
+ root.position.y=-3;
+ w=Math.max(112,ratio*91);
+}
 Object.assign(cam,{left:-w/2,right:w/2,top:w/ratio/2,bottom:-w/ratio/2});cam.updateProjectionMatrix();gl.render(scene,cam)}
 
 const pos=()=>current;
