@@ -27,7 +27,7 @@
  };
  caption.textContent=alt;
  if(reduce.matches||navigator.connection?.saveData||!window.WebGLRenderingContext||!window.ResizeObserver||!window.IntersectionObserver)return;
- const script=document.createElement('script');script.src='js/assembly-v4.js?v=6';
+ const script=document.createElement('script');script.src='js/assembly-v4.js?v=7';
  script.onload=()=>{try{draw=window.orbiviaAssembly(ready,fallback,0)}catch{fallback()}};
  new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
