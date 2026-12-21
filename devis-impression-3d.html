@@ -29,24 +29,80 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 #send-status:empty{display:none}
 #send-go:disabled{opacity:.7;cursor:wait}
 #mailFallback{display:block;margin:10px 0}
+
+#form fieldset{margin:0 0 16px}
+#form legend{font-size:1rem;margin:0 0 8px;padding:0}
+.resins{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.resins label,#palette label{position:relative;cursor:pointer;margin:0}
+.resins input,#palette input{position:absolute;inset:0;width:100%;height:100%;margin:0;cursor:pointer;opacity:0}
+.resins span{display:block;height:100%;border:1px solid #c8cfd4;padding:10px 12px;font-size:13px;font-weight:400;line-height:1.35;color:#465363}
+.resins b{display:block;color:var(--ink);font-size:16px;margin-bottom:3px}
+.resins b:after{content:'';float:right;width:14px;height:14px;border:1px solid #8a9399;border-radius:50%;margin-top:3px}
+.resins :checked+span,#material:has(option:checked:not([value=""])){border-color:#ce8900;background:#fffaed;box-shadow:inset 0 0 0 1px #ce8900}
+.resins :checked+span b:after{background:var(--ink);box-shadow:inset 0 0 0 3px #fff;border-color:var(--ink)}
+#material{margin-top:8px;font-size:14px;min-height:42px}
+#tintName{font-size:14px;font-weight:400;margin-left:6px;color:#49525c}
+#palette{display:grid;grid-template-columns:repeat(8,1fr);max-width:420px;gap:2px}
+#palette label{display:grid;place-items:center;height:44px}
+#palette span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--paint);box-shadow:inset 0 0 0 1px #0002}
+#palette input:checked+span{outline:2px solid #17212b;outline-offset:3px}
+#palette input:checked+span:after{content:'';width:6px;height:12px;border:solid var(--tick,white);border-width:0 2px 2px 0;transform:translateY(-2px) rotate(45deg)}
+#palette input:focus-visible+span,.resins input:focus-visible+span{outline:3px solid #165db4;outline-offset:3px}
+#customBox{display:block;margin-top:8px}
+.qty-line,.stepper{display:flex;align-items:center}
+.qty-line{justify-content:space-between;gap:8px;border-top:1px solid var(--line);padding-top:14px}
+.qty-line label{font-size:16px;font-weight:650;margin:0}
+.stepper{border:1px solid #b4bdc5}
+.stepper button{background:#f5f6f7;color:var(--ink);width:42px;height:42px;font-size:21px;padding:0}
+.stepper button:hover{background:#ffedc4}
+.stepper button:disabled{opacity:.45}
+.stepper #qty{width:60px;height:42px;text-align:center;border:0;padding:0;margin:0;appearance:textfield;font-size:16px}
+#qty::-webkit-inner-spin-button,#qty::-webkit-outer-spin-button{appearance:none}
+@media(max-width:440px){#palette{grid-template-columns:repeat(4,1fr);gap:4px} .resins span{padding:9px;font-size:12px}#material{font-size:16px}}
+@media(min-width:721px){
+ .layout .right{display:grid;grid-column:2;grid-row:1;align-content:start}
+ .right .stage{grid-area:auto;order:-2;grid-template-rows:auto 246px auto}
+ .right .viewerhint{grid-area:auto;order:-1}
+ .right #panel{grid-area:auto}
+}
+@media(min-width:721px) and (max-width:920px){#palette{grid-template-columns:repeat(4,1fr)}}
+@media(max-width:720px){.right .stage{order:-2}.right .viewerhint{order:-1}}
+.status:empty{display:none}
 </style></head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header><div class="wrap site-head"><a class="brand" href="https://orbivia.fr/" aria-label="Orbivia, accueil">Orbivia</a><nav aria-label="Navigation principale"><a href="https://orbivia.fr/#expertises">Expertises</a><a href="https://orbivia.fr/realisations.html">Réalisations</a><a href="https://orbivia.fr/outils/">Outils</a><a class="head-contact" href="https://orbivia.fr/contact.html">Demander un devis ›</a></nav></div></header>
-<main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D à Lille</a><span aria-hidden="true">/</span><span>Estimateur FDM</span></div><div class="intro"><div class="eyebrow">Impression 3D à Lille · Filament uniquement</div><h1>Devis impression 3D en ligne<span class="accent">.</span></h1><p>Obtenez une estimation HT en PLA ou PETG, puis demandez un devis confirmé.</p></div>
+<main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D à Lille</a><span aria-hidden="true">/</span><span>Estimateur FDM</span></div><div class="intro"><div class="eyebrow">Impression 3D à Lille · Filament uniquement</div><h1>Devis impression 3D en ligne<span class="accent">.</span></h1><p>Estimation immédiate en PLA et PETG. Autres filaments sur devis.</p></div>
 <section id="receipt" tabindex="-1" aria-labelledby="done-title" hidden>
 <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#e1f4e9"/><path d="m13 24 7 7 15-15" fill="none" stroke="#14633f" stroke-width="3"/></svg>
 <h2 id="done-title">Demande envoyée</h2><p>Votre demande de devis a été transmise à Orbivia.</p>
 <p id="reference"></p><a class="cta" href="devis-impression-3d.html">Nouvelle demande</a>
 </section>
 <div class="layout"><form id="form" autocomplete="off">
-<fieldset><legend>1 · Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
+<fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
 <div id="filebox"><label class="sr" for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL et 3MF pour un prix immédiat. STEP sur devis.</p><p id="fileinfo" class="status" role="status"></p></div>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div hidden id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
-<fieldset><legend>2 · Matière, couleur et quantité</legend><div class="split"><label>Filament<select id="material"><optgroup label="Courants · estimation"><option value="pla">PLA · maquette, aspect</option><option value="petg">PETG · pièce fonctionnelle courante</option></optgroup><optgroup label="Techniques et usages exigeants · sur devis"><option value="abs">ABS</option><option value="asa">ASA</option><option value="tpu">TPU · flexible</option><option value="pa">PA / Nylon</option><option value="pc">PC · polycarbonate</option><option value="cf">Chargé carbone / fibre de verre</option><option value="other">Autre filament / non déterminé</option></optgroup></select></label>
-<label><span id="swatch" class="swatch" aria-hidden="true"></span>Couleur<select id="color"><option value="noir">Noir</option><option value="blanc">Blanc</option><option value="gris">Gris</option><option value="rouge">Rouge</option><option value="bleu">Bleu</option><option value="vert">Vert</option><option value="jaune" selected>Jaune</option><option value="perso">Autre teinte / référence précise</option></select></label></div><p class="hint">Teintes indicatives. La disponibilité est confirmée au devis.</p>
-<label style="margin-top:10px;max-width:150px">Quantité personnalisée<input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"></label>
-<details class="usage"><summary>Usage particulier</summary><label>Usage de la pièce<select id="risk"><option value="standard">Standard</option><option value="special">Sécurité ou usage réglementé — sur devis</option></select></label></details></fieldset>
+<fieldset class="materials"><legend>Filament</legend>
+<div class="resins">
+<label><input type="radio" name="stock" value="pla" checked><span><b>PLA</b>Maquettes et prototypes visuels</span></label>
+<label><input type="radio" name="stock" value="petg"><span><b>PETG</b>Boîtiers et pièces fonctionnelles</span></label>
+</div>
+<select id="material" aria-label="Autres filaments sur devis">
+<option value="">Autres filaments · sur devis</option>
+<option value="abs">ABS · pièces résistantes aux chocs</option>
+<option value="asa">ASA · extérieur et UV</option>
+<option value="tpu">TPU · pièces souples</option>
+<option value="pa">PA / Nylon · pièces d’usure</option>
+<option value="pc">PC · résistance thermique</option>
+<option value="cf">Filament chargé · carbone ou verre</option>
+<option value="other">Autre ou à déterminer</option></select>
+</fieldset>
+<fieldset class="tints"><legend>Couleur <span id="tintName"></span></legend>
+<div id="palette"></div>
+<label id="customBox" hidden>Teinte ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
+</fieldset>
+<div class="qty-line"><label for="qty">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
+<details class="usage"><summary>Usage particulier</summary><label>Usage de la pièce<select id="risk"><option value="standard">Standard</option><option value="special">Sécurité ou usage réglementé — sur devis</option></select></label></details>
 
 </form>
 <div class="right"><aside id="panel"><div class="eyebrow">Prix du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
@@ -68,7 +124,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div class="stagefoot"><span id="viewinfo">Importez votre fichier pour voir votre pièce</span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
 <p class="viewerhint">Glissez pour tourner · boutons + / − pour zoomer</p>
 </div></div>
-<p class="note">Minimum de 12 € HT par commande. Remise progressive jusqu’à 20 % avant application du minimum. Calcul indicatif par couches de 0,2 mm, hors supports, modélisation et livraison. Prix confirmé après vérification de la pièce.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
+<p class="note">Minimum de 12 € HT par commande. Remise progressive jusqu’à 20 % avant application du minimum. Calcul indicatif par couches de 0,2 mm, hors supports, modélisation et livraison. Prix et teinte confirmés après vérification.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
 <script type="module">
 'use strict';
 const colors={noir:'#282b29',blanc:'#fff',gris:'#969c99',rouge:'#ae333e',bleu:'#426fb4',vert:'#477954',jaune:'#e7a116',perso:'#f5d6a5'};
@@ -202,6 +258,26 @@ const el=(x)=>document.getElementById(x);
 let root=el('form'),mesh=null,epoch=0,loading=false,fileError=false;
 const mode=()=>root.querySelector('input[name=mode]:checked').value;
 const choose=(id)=>el(id).selectedOptions[0].textContent;
+const tintNames={noir:'Noir',blanc:'Blanc',gris:'Gris',rouge:'Rouge',bleu:'Bleu',vert:'Vert',jaune:'Jaune',perso:'Sur mesure'};
+for(const [key,name] of Object.entries(tintNames)){
+ const label=document.createElement('label'),radio=document.createElement('input'),chip=document.createElement('span');
+ label.title=name;
+ radio.type='radio';radio.name='color';radio.value=key;radio.defaultChecked=key==='jaune';
+ radio.setAttribute('aria-label',name);
+ chip.style.setProperty('--paint',key==='perso'?'conic-gradient(#e56857,#f2c442,#4caa76,#3d80c6,#9755be,#e56857)':colors[key]);
+ if(['blanc','jaune','gris'].includes(key))chip.style.setProperty('--tick','#121a20');
+ label.append(radio,chip);el('palette').append(label);
+}
+function pickMaterial(event){
+ if(event.target.id==='material'){
+  for(const item of root.elements.stock)item.checked=!el('material').value && item.value==='pla';
+ }else if(event.target.name==='stock')el('material').value='';
+}
+root.addEventListener('input',pickMaterial);
+root.addEventListener('change',pickMaterial);
+for(const [id,direction] of [['less',-1],['more',1]]){
+ el(id).onclick=()=>{el('qty').value=Math.min(9999,Math.max(1,Math.trunc(el('qty').valueAsNumber||0)+direction));render()};
+}
 function createViewer(){
  const canvas=el('meshcanvas'), labels=el('viewlabel'), info=el('viewinfo'), colorLabel=el('viewcolor');
  let gl;try{gl=canvas.getContext('webgl',{antialias:true,alpha:true,preserveDrawingBuffer:false});}catch{}
@@ -288,14 +364,14 @@ function createViewer(){
   const valid=mode==='dims'&&dims?.every(v=>Number.isFinite(v)&&v>0&&v<=2000);
   const actual=mode==='file'&&mesh?.preview?.length;
   paintColor=colors[color]||colors.noir;
-  colorLabel.textContent=choose('color');
+  colorLabel.textContent=tintNames[color];
   colorLabel.style.setProperty('--selected',paintColor);
   const next=actual?mesh:valid?dims.join(','):'empty';
-  labels.textContent=actual?'MODÈLE IMPORTÉ':valid?'GABARIT INDICATIF':'APERÇU 3D';
+  labels.textContent=actual?'MODÈLE IMPORTÉ':valid?'GABARIT INDICATIF':'EXEMPLE 3D';
   const dim=actual?mesh.dims:dims;
-  info.textContent=(actual||valid?dim.map(round).join(' × ')+' mm · ':'')+(actual?'Géométrie du fichier':valid?'Volume extérieur, pas la forme réelle':'Importez votre fichier pour voir votre pièce');
-  canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Aperçu du gabarit':'Aucun modèle chargé')+'. Flèches pour tourner, plus et moins pour zoomer.');
-  if(next!==key){key=next;if(actual)shape(mesh.preview,mesh.dims,mesh.center);else if(valid){const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else count=0;}
+  info.textContent=(actual||valid?dim.map(round).join(' × ')+' mm · ':'')+(actual?'Géométrie du fichier':valid?'Volume extérieur, pas la forme réelle':'Support de démonstration');
+  canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Aperçu du gabarit':'Exemple de support imprimé')+'. Flèches pour tourner, plus et moins pour zoomer.');
+  if(next!==key){key=next;if(actual)shape(mesh.preview,mesh.dims,mesh.center);else if(valid){const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else shape(example(),[80,48,40],[0,0,20]);}
   queue();
  }
  canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
@@ -328,10 +404,14 @@ function render(){
  el('mailFallback').hidden=true;
  const file=mode()==='file', inputs=['x','y','z'].map(x=>el(x));
  el('filebox').hidden=!file;el('dims').hidden=file;el('shapeBox').hidden=file;
- el('swatch').style.background=colors[el('color').value];
+ const color=root.elements.color.value;
+ el('tintName').textContent=tintNames[color];
+ el('customBox').hidden=color!=='perso';
+ el('less').disabled=el('qty').valueAsNumber<=1;
+ el('more').disabled=el('qty').valueAsNumber>=9999;
  const liveDims=file?mesh?.dims:inputs.map(x=>x.valueAsNumber);
  const dims=liveDims;
- const s={material:el('material').value,color:el('color').value,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
+ const s={material:el('material').value||root.elements.stock.value,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  const r=compute(s), has=r.kind==='price';
  el('headline').textContent=has?lotPrice(r)+' HT':r.kind==='contact'?'Sur devis':'Prix indicatifs';
@@ -345,7 +425,7 @@ function render(){
   row.cells[1].textContent=lotPrice(q);
   row.cells[2].textContent=eachFmt(q.total/n)+' €';
  }
- const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+choose('color'),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
+ const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+tintNames[color]+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
  if(!file)lines.push('Forme : '+choose('shape'));
  if(has)lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
  if(special)lines.push('La pièce présente des contraintes de sécurité ou un usage réglementé.');
