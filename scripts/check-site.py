@@ -4,6 +4,7 @@ from pathlib import Path
 import re
 import subprocess
 import sys
+from xml.etree import ElementTree
 from urllib.parse import unquote, urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -20,11 +21,23 @@ class Page(HTMLParser):
     def __init__(self, text):
         super().__init__()
         self.ids = set()
+        self.canonical = None
+        self.noindex = False
+        self.main_links = set()
+        self.in_main = False
         self.refs = []
         self.feed(text)
 
     def handle_starttag(self, tag, attrs):
         attrs = dict(attrs)
+        if tag == 'main':
+            self.in_main = True
+        if self.in_main and tag == 'a' and attrs.get('href'):
+            self.main_links.add(attrs['href'])
+        if tag == 'link' and attrs.get('rel') == 'canonical':
+            self.canonical = attrs.get('href')
+        if tag == 'meta' and attrs.get('name') == 'robots':
+            self.noindex |= 'noindex' in attrs.get('content', '').lower()
         if attrs.get('id'):
             self.ids.add(attrs['id'])
         for name in ('href', 'src', 'poster'):
@@ -37,10 +50,16 @@ class Page(HTMLParser):
             if match:
                 self.refs.append(match[1].strip())
 
+    def handle_endtag(self, tag):
+        if tag == 'main':
+            self.in_main = False
+
 
 def check(source, ref, base=None):
     global checked
     url = urlsplit(ref)
+    if url.netloc == 'orbivia.fr':
+        url = url._replace(scheme='', netloc='', path=url.path or '/')
     if url.scheme or url.netloc or ref.startswith(('data:', 'blob:')):
         return
     target = (ROOT / unquote(url.path).lstrip('/') if url.path.startswith('/')
@@ -71,6 +90,31 @@ for p in public:
         for ref in re.findall(r'[\'"]((?:\.\./|/)?img/[^\'"\s]+)[\'"]', p.read_text(encoding='utf-8')):
             check(p, ref, ROOT)
 
+origin = 'https://orbivia.fr'
+plan = pages[ROOT / 'plan-du-site.html']
+sitemap = ElementTree.parse(ROOT / 'sitemap.xml')
+locations = [node.text for node in sitemap.findall('{*}url/{*}loc')]
+if len(locations) != len(set(locations)):
+    errors.append('sitemap.xml: duplicate URL')
+expected = set()
+for path, page in pages.items():
+    if page.noindex or re.fullmatch(r'google[0-9a-f]+\.html', path.name):
+        continue
+    route = '/' + path.relative_to(ROOT).as_posix().removesuffix('index.html')
+    expected.add(origin + route)
+    if page.canonical != origin + route:
+        errors.append(f'{route}: missing or inconsistent canonical')
+    if page is not plan and route not in plan.main_links:
+        errors.append(f'plan-du-site.html: missing {route}')
+for url in expected.symmetric_difference(locations):
+    errors.append(f'sitemap.xml: check {url}')
+test_path = ROOT / 'test-estimateur-impression-3d.html'
+if not pages[test_path].noindex or any(test_path.name in ref for ref in plan.main_links):
+    errors.append('Test estimator must stay noindex and outside the site plan')
+if f'Sitemap: {origin}/sitemap.xml' not in (ROOT / 'robots.txt').read_text():
+    errors.append('robots.txt: missing sitemap')
 if errors:
     raise SystemExit('\n'.join(errors))
 print(f'{len(pages)} HTML pages, {checked} local dependencies and anchors checked.')
+
+print(f'{len(expected)} canonical URLs checked against sitemap.xml and plan-du-site.html.')
