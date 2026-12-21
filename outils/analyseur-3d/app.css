@@ -1,0 +1,16 @@
+*{box-sizing:border-box}body{max-width:1230px;margin:auto;padding:0 4% 32px;color:#19222b;font:15px/1.45 Arial,sans-serif}
+header,.top,.tools,label,#modes button{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+header{height:74px;border-bottom:1px solid #ddd}a{color:inherit;text-underline-offset:4px}header a{text-decoration:none}.logo{font-size:29px;font-weight:bold;letter-spacing:-2px}.logo:after{content:'';display:block;width:31px;height:4px;background:#eda914}
+.top{margin:24px 0 12px}h1{font-size:clamp(34px,4vw,54px);letter-spacing:-.06em;line-height:1;margin:0}h1 span{color:#e7a116}
+p,small,#hint{color:#505e68;margin:8px 0}small{display:block;font-size:12px}
+section{display:grid;grid-template-columns:minmax(0,1fr) 322px;gap:24px}aside,.view{min-width:0}
+button,select{border:1px solid #d5dadf;border-radius:7px;background:white;padding:10px 12px;font:600 14px Arial;cursor:pointer;color:inherit}button:hover,select:hover{border-color:#b88000}.primary,#best{background:#ffbb32;border:none;padding:14px 20px;width:100%}
+#stage{height:clamp(400px,60vh,650px);background:linear-gradient(#f5f7f9,#e7ebee);position:relative;border-radius:12px;overflow:hidden}
+canvas{display:block;touch-action:none}#name,#nav{position:absolute;left:14px;max-width:90%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#nav{bottom:14px}#name{top:14px;pointer-events:none;background:#ffffffec;padding:5px 9px;border-radius:5px}
+.tools{margin:12px 0;justify-content:flex-start}#hint,#info,label,#comparison,#status{font-size:14px}
+#status{color:#993b10;margin-bottom:12px}#status:empty{display:none}
+#modes{margin:12px 0;display:grid;gap:5px}#modes button{width:100%;border-left:6px solid var(--tone)}button[aria-pressed=true]{background:#1b2731;color:white}
+label{margin:12px 0}input[type=range]{width:100%;accent-color:#b27600;margin:0}select{padding:6px 12px}
+#comparison{margin-top:9px}details{margin-top:22px;border-top:1px solid #ddd;padding-top:16px}summary{cursor:pointer;font-weight:bold}
+@media(max-width:800px){section{grid-template-columns:1fr;gap:10px}#stage{height:38vh;min-height:274px}.tools button,#nav button{font-size:12px;padding:8px}.tools{gap:4px}header{height:57px}.top{margin:16px 0 6px}.top>div{width:100%}#hint{font-size:12px}}
+@media print{header,.tools,#nav,.top>div+div,#best,details,input{display:none}section{display:block}#stage{height:320px}body{font-size:12px}button{color:black!important}label{margin:4px}}
