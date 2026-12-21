@@ -1,25 +1,44 @@
-.service-hero { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:5%; padding:28px 0 42px }
+.service-hero { display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:5%; padding:18px 0 26px }
 .service-hero h1 { text-wrap:balance; font-size:clamp(2.6rem,5vw,4.7rem); line-height:1.04; letter-spacing:-.055em }
 .service-hero h1 span { color:var(--yellow) }
-.service-hero p { font-size:clamp(1rem,1.5vw,1.2rem); color:var(--muted); max-width:42ch; margin:22px 0 26px }
+.service-hero p { font-size:clamp(1rem,1.5vw,1.2rem); color:var(--muted); max-width:39ch; margin:16px 0 22px }
 .service-hero figure { min-width:0 }
 .service-hero figcaption { text-align:center; color:var(--muted); font-size:.84rem }
 .service-hero .demo:not(.loaded) figcaption div:has(button[hidden]) { display:none }
 .service-hero figcaption div { display:flex; justify-content:center; align-items:center; gap:12px; min-height:44px }
-.service-hero figcaption a { font-size:.85rem; color:var(--ink) }
-.service-info { display:grid; grid-auto-flow:column; grid-auto-columns:1fr; gap:5%; border-top:1px solid var(--line); padding:36px 0 52px }
-.service-info h2 { font-size:clamp(1.45rem,2.4vw,2rem) }
-.service-info p { color:var(--muted); margin:12px 0; max-width:75ch }
+.service-hero .button { font-size:15px }
+.service-hero .demo #assembly-stage { height:clamp(280px,26vw,375px) }
+.service-actions { display:flex; align-items:center; gap:6px 20px; flex-wrap:wrap }
+.service-actions .text-link { min-height:44px }
+.service-hero small { display:block; font-size:.88rem; color:var(--muted); margin-top:8px }
+#audit-pcb { scroll-margin-block-start:18px }
+.service-info { display:grid; grid-template-columns:1.15fr 1fr; gap:5%; border-top:1px solid var(--line); padding:30px 0 }
+.service-info h2 { font-size:1.5rem }
+.service-info p { color:var(--muted); margin:12px 0; max-width:55ch }
 .service-info summary { cursor:pointer; padding:10px 0; font-weight:600 }
 .service-info details { margin-bottom:8px }
 .service-info details[open] { padding-bottom:12px }
 .service-info details p { font-size:.94rem }
 .service-info a { min-height:44px; display:inline-flex; align-items:center }
+.service-info .service-case { background:#f6f7f7; padding:15px; display:flex; gap:20px; align-self:start; border-radius:12px }
+.service-case img { width:37%; height:130px; object-fit:contain; mix-blend-mode:multiply }
+.service-case small { font-weight:700; font-size:11px; letter-spacing:1.3px; color:#755207 }
+.service-case b { font-size:19px; display:block; margin:4px 0 }
+.service-case span { font-size:14px; color:#414c55; line-height:1.45; display:block }
+.service-case strong { display:block; color:#805600; margin-top:8px; font-size:14px }
+.service-case:is(:hover,:focus-visible) strong { text-decoration:underline }
+.service-info .machines { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.service-info .machine { height:155px }
 @media(max-width:768px) {
-  .service-hero,.service-info { grid-template-columns:1fr; grid-auto-flow:row; gap:22px; padding:24px 0 }
+  .service-hero,.service-info { grid-template-columns:1fr; gap:12px; padding:20px 0 }
   .service-hero h1 { font-size:clamp(2rem,9vw,3rem) }
   .service-hero p { margin:14px 0 18px }
   .service-hero .print-actions { margin:0 }
-  .service-hero #assembly-stage { height:clamp(200px,62vw,300px) }
+  .service-hero .button { font-size:14px }
+  .service-actions { gap:4px 14px }
+  .service-info .service-case { gap:12px }
+  .service-case img { height:105px }
+  .service-case b { font-size:17px }
+  .service-hero .demo #assembly-stage { height:190px }
   .service-hero figcaption div { font-size:.78rem }
 }

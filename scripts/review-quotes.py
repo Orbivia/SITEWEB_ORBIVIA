@@ -124,12 +124,26 @@ def journeys(p,mobile):
                     p.tap('.menu')
                 p.click('#navigation .nav-cta')
             assert p.url==BASE+'contact.html'
+            assert not p.is_visible('#contact-form')
             assert p.is_visible('.direct-line a[href^="mailto:"]')
             p.click('.quote-paths a[href="#formulaire"]' if kind=='projet' else '.quote-paths a[href*="3d"]')
             assert p.url.endswith('#formulaire' if kind=='projet' else 'devis-impression-3d.html#fichier')
             submit(p,kind)
         print(start, 'projet et FDM OK',flush=True)
 
+    for path in SERVICES[:-1]:
+        p.goto(BASE+path)
+        p.click('.service-actions .button')
+        p.wait_for_selector('#project-context')
+        assert p.is_visible('#contact-form')
+        assert p.input_value('#project-reference')
+    p.goto(BASE+'realisations.html')
+    p.wait_for_selector('#show-all')
+    assert p.locator('.project-card').count()==6
+    p.click('#show-all')
+    assert p.locator('.project-card').count()>20
+    p.click('[data-filter="Logiciel"]')
+    assert p.locator('.project-card').count()==4
     p.goto(BASE+'outils/')
     p.click('.orbivia-tool-item[href*="estimer-mon-projet"]')
     p.fill('#description','Prototype fictif de carte autonome')
@@ -145,23 +159,24 @@ def journeys(p,mobile):
     submit(p,'projet',report=True)
 
     p.goto(BASE+SERVICES[0])
+    p.click('.service-actions a[href="#audit-pcb"]')
     p.click('#audit-pcb a')
     p.wait_for_selector('#project-context')
     assert 'Audit PCB' in p.inner_text('#project-context')
     submit(p,'projet')
     p.goto(BASE+SERVICES[0])
-    p.click('figcaption a')
+    p.click('.service-case')
     p.wait_for_selector('#project-dialog[open]')
     assert 'ECG Reader' in p.inner_text('#dialog-title')
     p.goto(BASE+SERVICES[-1])
-    p.click('figcaption a')
+    p.click('.service-case')
     assert 'PETG' in p.inner_text('main')
     p.click('main a[href*="impression-3d-lille"]')
     p.click('.print-actions .button')
     submit(p,'fdm')
     for result in ['confirmed','empty','refused','offline','disabled']:
         response=result
-        p.goto(BASE+'contact.html')
+        p.goto(BASE+'contact.html#contact-form')
         submit(p,'contact',result)
         if result not in ('disabled','confirmed'):
             p.goto(BASE+'devis-impression-3d.html')

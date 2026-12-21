@@ -38,3 +38,7 @@
 @media (max-width:768px) {
   .pcb-review article { grid-template-columns:1fr; gap:8px; padding:16px 0 }
 }
+
+.portfolio #show-all:not([hidden]) { display:flex; margin:28px auto 0 }
+.portfolio .project-copy .eyebrow { letter-spacing:.045em; line-height:1.55 }
+#show-all[hidden] { display: none; }
