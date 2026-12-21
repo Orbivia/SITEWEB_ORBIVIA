@@ -120,7 +120,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 </form>
 <div class="right"><aside id="panel"><div class="eyebrow">Prix du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
 <div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col">Quantité</th><th scope="col">Total HT</th><th scope="col">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table><p class="caveat">Le coût de préparation est réparti sur le lot.</p></div>
-<a id="contact" class="cta" href="https://orbivia.fr/contact.html#contact-form">Demander un devis ›</a>
+<a id="contact" class="cta" href="/contact.html#contact-form">Demander un devis ›</a>
 <p id="quoteHelp" class="caveat" role="status">Prix confirmé au devis. Modélisation et livraison non incluses.</p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
 <input type="hidden" name="recapitulatif" id="send-summary">
@@ -144,7 +144,7 @@ const colors={noir:'#282b29',blanc:'#fff',gris:'#969c99',rouge:'#ae333e',bleu:'#
 const mats={pla:{label:'PLA',gram:0.06,density:1.24,flow:9},petg:{label:'PETG',gram:0.08,density:1.27,flow:7},abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}};
 const limitBytes=20*1024*1024;
 const directLimit=5000000;
-import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs';
+import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261221';
 const directDeliveryEnabled=deliveryEnabled();
 const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
 const estimates=new WeakMap();
@@ -486,7 +486,6 @@ el('fdm-send').addEventListener('submit',async e=>{
  let ref;
  try{
   ref=await sendRequest(form,'fdm');
-  if(!ref.trim())throw Error('incertain');
  }catch(error){
   const uncertain=error.message==='incertain';
   state=uncertain?'uncertain':'editing';

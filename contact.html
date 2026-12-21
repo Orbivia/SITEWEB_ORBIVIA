@@ -11,7 +11,7 @@
 </script>
 <link rel="canonical" href="https://orbivia.fr/contact.html">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="Orbivia"><meta property="og:title" content="Contact — Bureau d’études électronique à Lille | Orbivia"><meta property="og:description" content="Contactez Orbivia à Wattignies, dans la métropole lilloise, pour votre projet électronique, embarqué ou de prototypage."><meta property="og:url" content="https://orbivia.fr/contact.html"><meta property="og:image" content="https://orbivia.fr/img/logo.webp">
-<link rel="stylesheet" href="css/contact.css?v=20261215-design"><style>#contact-form[hidden],#contact-draft[hidden]{display:none}#contact-draft-text{width:100%;margin-top:12px;padding:10px;font:inherit;resize:vertical;border:1px solid #dce0e3}.contact-direct{margin-top:24px;padding:16px 20px;border-left:3px solid var(--yellow,#e7a116);background:var(--soft,#f7f7f5);display:grid;justify-items:start;gap:4px;max-width:680px}.contact-direct p{margin:0}.contact-direct-label{font-size:.77rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}.contact-direct-address{font-weight:750;font-size:clamp(1rem,2.4vw,1.35rem);color:var(--ink,#191919);overflow-wrap:anywhere;max-width:100%;text-decoration:underline;text-underline-offset:.18em}.contact-direct .text-link{padding-block:8px;font-size:.86rem}#formulaire{scroll-margin-top:100px}</style><link rel="stylesheet" href="/css/parcours.css">
+<link rel="stylesheet" href="css/contact.css?v=20261221-devis"><style>#contact-form[hidden],#contact-draft[hidden]{display:none}#contact-draft-text{width:100%;margin-top:12px;padding:10px;font:inherit;resize:vertical;border:1px solid #dce0e3}#formulaire{scroll-margin-top:100px}</style><link rel="stylesheet" href="/css/parcours.css">
 <link rel="stylesheet" href="/css/studio.css">
 <link rel="stylesheet" href="/css/navigation.css">
 </head>
@@ -35,11 +35,17 @@
 <main id="contenu">
 <section class="page-intro wrap">
 <span class="eyebrow">Contact</span>
-<h1>Contactez Orbivia.</h1>
-<div class="contact-direct" aria-label="Contact direct par e-mail"><p class="contact-direct-label">Adresse e-mail</p><a class="contact-direct-address" href="mailto:pierre.charlier@orbivia.fr">pierre.charlier@orbivia.fr</a><a class="text-link" href="#formulaire">Utiliser le formulaire ↓</a></div>
+<h1>Demander un devis<span class="accent">.</span></h1>
+<div class="quote-paths">
+  <a href="#formulaire"><strong>Décrire mon projet</strong>
+    <span>Carte électronique, logiciel embarqué, prototype ou essais.</span></a>
+  <a href="devis-impression-3d.html#fichier"><strong>Déposer mon fichier 3D</strong>
+    <span>Estimation pour un STL ou un 3MF. Fichier STEP sur devis.</span></a>
+</div>
+<p class="direct-line">Contact direct <a class="text-link" href="mailto:pierre.charlier@orbivia.fr">pierre.charlier@orbivia.fr</a></p>
 </section>
 <section class="contact-conversion wrap" aria-label="Contacter Orbivia">
-<div class="contact-form-panel" id="formulaire"><span class="eyebrow">Votre projet</span><h2>Préparer votre message</h2><p class="contact-form-intro">Décrivez votre besoin. Le formulaire prépare un e-mail à envoyer depuis votre messagerie.</p>
+<div class="contact-form-panel" id="formulaire" tabindex="-1"><span class="eyebrow">Votre projet</span><h2>Préparer votre message</h2><p class="contact-form-intro">Décrivez votre besoin. Le formulaire prépare un e-mail à envoyer depuis votre messagerie.</p>
 <form id="contact-form" action="mailto:pierre.charlier@orbivia.fr" method="post" enctype="text/plain" hidden>
 <input type="hidden" name="projet_reference" id="project-reference"><input type="hidden" name="page_origine" id="contact-source"><div class="contact-honey" aria-hidden="true"><label>Ne pas remplir<input type="text" name="_honey" tabindex="-1" autocomplete="off"></label></div>
 <section id="quote-context" class="quote-context" aria-labelledby="quote-context-title" hidden><h3 id="quote-context-title">Votre estimation est reprise</h3><p>Vérifiez le récapitulatif et ajoutez vos coordonnées.</p><details><summary>Voir le récapitulatif</summary><label for="quote-report" class="contact-label">Projet et estimation indicative</label><textarea id="quote-report" name="recapitulatif" rows="10" maxlength="16000" disabled></textarea></details></section><p id="quote-transfer-feedback" class="contact-context" role="status" hidden></p><p id="project-context" class="contact-context" hidden></p>
@@ -51,12 +57,12 @@
 </form>
 <div id="contact-draft" class="contact-confirmation" hidden tabindex="-1"><span class="eyebrow">Votre message</span><h2>E-mail prêt à envoyer.</h2><p>Ouvrez votre messagerie pour l’envoyer. Si elle ne s’ouvre pas, copiez le texte et envoyez-le à <a class="text-link" href="mailto:pierre.charlier@orbivia.fr">pierre.charlier@orbivia.fr</a>.</p><textarea id="contact-draft-text" rows="8" readonly aria-label="Texte de votre demande"></textarea><p><a class="button" id="contact-open-mail" href="mailto:pierre.charlier@orbivia.fr">Ouvrir ma messagerie →</a> <button type="button" class="button" id="contact-copy-draft">Copier le texte</button></p><p id="contact-copy-status" role="status"></p></div>
 </div>
-<aside class="contact-aside"><div class="contact-aside-block"><h3>Vous explorez encore votre idée ?</h3><a class="text-link" href="estimer-mon-projet.html">Demander un devis →</a><a class="text-link" href="estimer-mon-projet.html">Estimer mon projet →</a><br><a class="text-link" href="devis-impression-3d.html">Devis impression 3D →</a></div><div class="contact-aside-block"><span class="eyebrow">Métropole lilloise</span><h3>Basé à Wattignies</h3><p>27 rue du Maréchal Boufflers<br>59139 Wattignies</p><a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=27+rue+du+Mar%C3%A9chal+Boufflers+59139+Wattignies" target="_blank" rel="noopener noreferrer">Ouvrir la carte →</a></div></aside></section></main>
+<aside class="contact-aside"><div class="contact-aside-block"><h3>Quel budget prévoir ?</h3><p>Obtenez une première fourchette de prix avant de détailler votre besoin.</p><a class="text-link" href="estimer-mon-projet.html">Estimer mon projet R&amp;D →</a></div><div class="contact-aside-block"><span class="eyebrow">Métropole lilloise</span><h3>Basé à Wattignies</h3><p>27 rue du Maréchal Boufflers<br>59139 Wattignies</p><a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=27+rue+du+Mar%C3%A9chal+Boufflers+59139+Wattignies" target="_blank" rel="noopener noreferrer">Ouvrir la carte →</a></div></aside></section></main>
 <footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-prestations.html">Conditions générales</a><a href="/confidentialite.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a></nav></footer>
 <script type="module">
 import { readQuote } from './js/quote-transfer.mjs?v=20261021-devis';
 import { cleanContext } from './js/contact-core.mjs?v=20261218';
-import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs';
+import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261221';
 const form = document.querySelector('#contact-form');
 const params = new URLSearchParams(location.search);
 const project = cleanContext(params.get('projet'));
@@ -102,12 +108,13 @@ const copyStatus=document.querySelector('#contact-copy-status');
 const submit=document.querySelector('#contact-submit'), feedback=document.querySelector('#contact-feedback');
 const direct=deliveryEnabled();
 if(direct){
- document.querySelector('#formulaire h2').textContent='Envoyer votre message';
+ document.querySelector('#formulaire h2').textContent='Décrivez votre besoin';
  document.querySelector('.contact-form-intro').hidden=true;
  document.querySelector('.contact-privacy').replaceChildren('Votre message est transmis à Orbivia pour répondre à votre demande. ',Object.assign(document.createElement('a'),{href:'confidentialite.html',textContent:'Politique de confidentialité'}));
  submit.textContent='Envoyer mon message →';
 }
 form.hidden=false;
+if(location.hash==='#contact-form') form.scrollIntoView({block:'start',behavior:'instant'});
 let busy=false;
 form.addEventListener('submit', async event=>{
  event.preventDefault();
@@ -122,7 +129,7 @@ form.addEventListener('submit', async event=>{
  if(v.name?.trim())lines.push('Prénom / entreprise : '+cleanContext(v.name,100));
  lines.push('E-mail : '+cleanContext(v.email,254));
  if(v.telephone?.trim())lines.push('Téléphone : '+cleanContext(v.telephone,40));
- if(v.retour==='rappel')lines.push('Je souhaite être rappelé.'+(v.disponibilites?.trim()?' Disponibilités : '+cleanContext(v.disponibilites,180):''));
+ if(v.retour==='rappel')lines.push('Rappel téléphonique souhaité.'+(v.disponibilites?.trim()?' Disponibilités : '+cleanContext(v.disponibilites,180):''));
  lines.push('','Merci.');
  const body=lines.join('\r\n');
  draftText.value=body;
@@ -133,14 +140,14 @@ form.addEventListener('submit', async event=>{
  if(direct){
   busy=true;submit.disabled=true;feedback.textContent='Transmission en cours…';
   try {
-   const kind=v.recapitulatif||v.projet_reference?'projet':'contact';
+   const kind=v.recapitulatif||v.projet_reference||location.hash==='#formulaire'?'projet':'contact';
    const ref=await sendRequest(form,kind);
    feedback.textContent='Demande transmise à Orbivia. Référence : '+ref.slice(0,8)+'.';feedback.focus();
    return;
-  }catch(error){feedback.textContent=failure(error);}
+  }catch(error){feedback.textContent=failure(error);feedback.focus();}
   finally{busy=false;submit.disabled=false;}
  }
- draft.hidden=false;draft.focus();
+ draft.hidden=false;if(!direct)draft.focus();
 });
 document.querySelector('#contact-copy-draft').addEventListener('click',async()=>{
  try {await navigator.clipboard.writeText(draftText.value);copyStatus.textContent='Texte copié.';}

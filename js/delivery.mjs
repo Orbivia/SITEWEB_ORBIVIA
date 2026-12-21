@@ -36,8 +36,9 @@ export async function sendRequest(form,kind){
       response=await fetch(DELIVERY.endpoint,{method:'POST',body:data,credentials:'omit',signal:AbortSignal.timeout(24000)});
       result=await response.json();
     }catch{throw Error('incertain');}
-    if(!response.ok||result?.ok!==true||typeof result.ref!=='string')throw Error(result?.error==='verification'?'verification':'relais');
-    return result.ref;
+    if(!response.ok||result?.ok!==true)throw Error(result?.error==='verification'?'verification':'relais');
+    if(typeof result.ref!=='string'||!result.ref.trim())throw Error('incertain');
+    return result.ref.trim();
   } finally {clearTimeout(guard); if(widget!==undefined)window.turnstile?.remove(widget);el.remove();}
 }
 export function failure(e) {

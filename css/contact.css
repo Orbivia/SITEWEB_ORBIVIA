@@ -20,5 +20,23 @@
 .quote-context{padding:20px;border:1px solid #deded8;border-left:4px solid var(--yellow);background:#fafaf7;margin:22px 0}.quote-context h3{font-size:1.05rem}.quote-context p{font-size:.86rem;line-height:1.6;color:var(--muted);margin-top:8px}.quote-context summary{cursor:pointer;font-size:.88rem;font-weight:600;padding-block:14px;min-height:44px}.quote-context textarea{background:#fff!important}.quote-context details[open] summary{border-bottom:1px solid #deded8}
 
 .contact-form-panel{padding:28px;border:1px solid var(--line);border-radius:14px;background:#fafbfb}
-.contact-aside{padding:24px;border-left:0}.contact-direct{border-radius:12px}
+.contact-aside{padding:24px;border-left:0}
 @media(max-width:768px){.contact-form-panel{padding:20px}.contact-aside{padding:16px 0}.contact-conversion{gap:24px}}
+
+.quote-paths { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:18px; margin:26px 0 18px }
+.quote-paths a {
+  padding:22px; border:1px solid var(--line); border-top:4px solid var(--yellow); border-radius:12px;
+}
+.quote-paths a:is(:hover,:focus-visible) { background:#fff8e9; border-color:var(--yellow) }
+.quote-paths strong { display:flex; justify-content:space-between; gap:10px; font-size:1.2rem; letter-spacing:-.025em }
+.quote-paths strong::after { content:"→"; color:var(--orbivia-yellow) }
+.quote-paths span,.direct-line { font-size:.94rem; color:var(--muted) }
+.quote-paths span { display:block; margin-top:6px }
+.direct-line a { margin-left:8px; color:var(--ink); overflow-wrap:anywhere }
+@media (max-width:768px) {
+  .quote-paths { grid-template-columns:1fr; gap:12px; margin:20px 0 12px }
+  .quote-paths a { padding:14px 16px }
+  .quote-paths strong { font-size:1.05rem }
+  .quote-paths span { font-size:.86rem }
+  .direct-line a { margin:0; display:block; width:fit-content; padding-block:6px }
+}
