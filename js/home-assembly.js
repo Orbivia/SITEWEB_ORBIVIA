@@ -4,13 +4,9 @@
  if(reduce.matches||navigator.connection?.saveData||!window.WebGLRenderingContext||!window.ResizeObserver||!window.IntersectionObserver)return;
  let resume=false,playY=0,draw,frame=0,playing=false,start=0,p=.12,target=p,lastTime=0,visible=false,active=false,canLoad=false;
  const clamp=x=>Math.max(0,Math.min(1,x));
- const steps=[...area.querySelectorAll('article')];
- let stops=[];
+ let scrollRange=1;
  function layout(){
-  const mobile=matchMedia('(max-width:768px)').matches;
-  const line=mobile?Math.min(innerHeight*.79,hero.offsetHeight+135):innerHeight*.54;
-  stops=steps.map(a=>a.getBoundingClientRect().top+scrollY+a.offsetHeight*.47-line);
-  stops[0]=Math.max(120,stops[0]);
+  scrollRange=Math.max(200,hero.getBoundingClientRect().bottom+scrollY-80);
  }
  function pause(){
   playing=false;btn.classList.remove('playing');btn.textContent=p>=.998?'Revoir':'Lire l’animation';
@@ -39,8 +35,8 @@
   if(!playing&&y>area.offsetTop+area.offsetHeight)return;
   if(playing&&Math.abs(y-playY)<3)return;
   if(playing)pause();
-  resume=false;const [a,b,c]=stops;
-  target=y<a?.12+.35*clamp(y/a):y<b?.47+.27*clamp((y-a)/Math.max(1,b-a)):.74+.26*clamp((y-b)/Math.max(1,c-b));
+  resume=false;
+  target=.12+.88*clamp(y/scrollRange);
   if(Math.abs(p-target)>.0005)cue();
  }
  function ready(){
@@ -76,3 +72,4 @@
  });
  observer.observe(hero);
 })();
+
