@@ -16,7 +16,7 @@ body{font-family:"Segoe UI",Arial,sans-serif;line-height:1.55}.wrap{max-width:12
 aside{background:#fffaf0;color:var(--ink);border:1px solid #e8dfcb;border-top:4px solid var(--amber)}aside .eyebrow{color:var(--accentText)}aside h2{font-weight:650;line-height:1.14}aside p{color:#4b5056}.tiers th,.tiers td{border-color:#ddd9ce}.tiers thead{color:#4b5056}.tiers button{background:#fff;color:var(--ink);border:1px solid #bab8af;font-weight:650}.tiers button:hover{border-color:var(--ink)}.tiers button[aria-pressed=true]{border-color:var(--ink);background:var(--ink);color:#fff}.risk{color:var(--accentText);background:none;font-weight:650;font-size:13px}.risk:hover{text-decoration-color:var(--ink)}
 .stage{background:radial-gradient(ellipse at 48% 35%,#3b4752 0%,#28323b 53%,#20272e 100%);border-color:#33414c}.stage:after{background:repeating-linear-gradient(90deg,transparent 0 34px,#afbbc927 35px 36px),repeating-linear-gradient(0deg,transparent 0 34px,#afbbc927 35px 36px)}.stagehead span:first-child{color:#ffd27c}.stagehead span:last-child{border-radius:0;border-color:#86909a}.stagefoot{color:#e0e5e9}.orbit button{border-color:#86909a}.viewerhint{margin-top:-9px}.stage,.stage canvas{min-width:0}.skip{position:absolute;top:-100px;left:12px;background:var(--ink);color:#fff;padding:9px;z-index:5}.skip:focus{top:12px}
 footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-between;align-items:center;padding-block:20px;font-size:12px;gap:16px}.foot div{display:flex;flex-wrap:wrap;gap:14px}.foot div a{color:#e0e5e9}
-@media(max-width:760px){.wrap{padding-inline:19px}.site-head{min-height:65px}.brand{font-size:26px}.brand:after{height:4px;width:28px}.site-head nav>a:not(.head-contact){display:none}.head-contact{font-size:12px;padding:8px 11px}.trail{padding:11px 0}.intro{padding:21px 0}.intro p{font-size:15px}form,aside{padding:16px 15px}.layout{gap:14px}.foot{flex-wrap:wrap}}
+@media(max-width:760px){.wrap{padding-inline:19px}.site-head{min-height:65px}.brand{font-size:26px}.brand:after{height:4px;width:28px}.head-contact{font-size:12px;padding:8px 11px}.trail{padding:11px 0}.intro{padding:21px 0}.intro p{font-size:15px}form,aside{padding:16px 15px}.layout{gap:14px}.foot{flex-wrap:wrap}}
 .send-form{margin:12px 0;padding:13px;border:1px solid #e8dfcb;background:#fff}.send-form label{margin-top:7px}.send-form textarea{display:block;border:1px solid #b4bdc5;padding:8px;width:100%;resize:vertical;font:inherit}.send-form .cta{margin-top:8px}.send-form .hint a{text-decoration:underline}.send-form label[for=send-email]{margin-top:0}#mailFallback{display:block;width:max-content;max-width:100%;margin-bottom:9px}#mailFallback[hidden],#emlFallback[hidden]{display:none}#emlFallback{display:block;width:max-content;max-width:100%;margin-bottom:9px}#contact{max-width:100%;white-space:normal}
 #receipt{margin:50px auto 110px;text-align:center;max-width:560px;padding:38px 16px;border-top:4px solid var(--amber);background:#fafbf9;outline:none}
 #receipt h2{margin:10px 0;font-size:clamp(1.6rem,4vw,2.1rem)}
@@ -68,8 +68,21 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 @media(min-width:721px) and (max-width:920px){#palette{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:720px){.right .stage{order:-2}.right .viewerhint{order:-1}}
 .status:empty{display:none}
-</style></head>
-<body><a class="skip" href="#contenu">Aller au contenu</a><header><div class="wrap site-head"><a class="brand" href="https://orbivia.fr/" aria-label="Orbivia, accueil">Orbivia</a><nav aria-label="Navigation principale"><a href="https://orbivia.fr/#expertises">Expertises</a><a href="https://orbivia.fr/realisations.html">Réalisations</a><a href="https://orbivia.fr/outils/">Outils</a><a class="head-contact" href="https://orbivia.fr/contact.html">Demander un devis ›</a></nav></div></header>
+</style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
+</head>
+<body><a class="skip" href="#contenu">Aller au contenu</a><header><div class="wrap site-head header standalone"><a class="brand" href="/" aria-label="Orbivia — Accueil">Orbivia</a><button type="button" class="menu" aria-expanded="false" aria-controls="navigation" aria-label="Ouvrir le menu">☰</button><nav id="navigation" aria-label="Navigation principale">
+<details class="services-menu"><summary>Prestations</summary>
+<div class="services-links">
+<a href="/conception-electronique.html">Électronique</a>
+<a href="/systemes-embarques.html">Embarqué</a>
+<a href="/prototypage-produit.html">Prototypage</a>
+<a href="/accompagnement-reglementaire-ce.html">Essais et marquage CE</a>
+<a href="/impression-3d-lille.html">Impression 3D à Lille</a>
+</div></details>
+<a href="/realisations.html">Réalisations</a>
+<a href="/outils/">Outils</a>
+<a href="/contact.html" class="nav-cta" aria-current="location">Demander un devis <span aria-hidden="true">→</span></a>
+</nav></div></header>
 <main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D à Lille</a><span aria-hidden="true">/</span><span>Estimateur FDM</span></div><div class="intro"><div class="eyebrow">Impression 3D à Lille · Filament uniquement</div><h1>Devis impression 3D en ligne<span class="accent">.</span></h1><p>Estimation immédiate en PLA et PETG. Autres filaments sur devis.</p></div>
 <section id="receipt" tabindex="-1" aria-labelledby="done-title" hidden>
 <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#e1f4e9"/><path d="m13 24 7 7 15-15" fill="none" stroke="#14633f" stroke-width="3"/></svg>

@@ -1,31 +1,37 @@
-// Navigation partagée par l’ensemble des pages.
-const menu = document.querySelector('.menu');
-const nav = document.querySelector('#navigation');
+// Le sous-menu natif conserve le comportement clavier de <details>.
+(() => {
+  const menu = document.querySelector('.menu');
+  const nav = document.querySelector('#navigation');
+  if (!menu || !nav) return;
+  const services = nav.querySelector('.services-menu');
+  const header = nav.closest('.header');
 
-function closeMenu() {
-  nav?.classList.remove('open');
-  menu?.setAttribute('aria-expanded', 'false');
-  menu?.setAttribute('aria-label', 'Ouvrir le menu');
-}
-
-menu?.addEventListener('click', () => {
-  if (!nav) return;
-  const open = menu.getAttribute('aria-expanded') !== 'true';
-  menu.setAttribute('aria-expanded', String(open));
-  menu.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
-  nav.classList.toggle('open', open);
-});
-
-nav?.addEventListener('click', event => {
-  if (event.target.closest('a')) closeMenu();
-});
-document.addEventListener('keydown', event => {
-  if (event.key === 'Escape' && menu?.getAttribute('aria-expanded') === 'true') {
-    closeMenu();
-    menu.focus();
+  function setMenu(open) {
+    if (!open && services) services.open = false;
+    nav.classList.toggle('open', open);
+    menu.setAttribute('aria-expanded', String(open));
+    menu.setAttribute('aria-label', open ? 'Fermer le menu' : 'Ouvrir le menu');
   }
-});
-document.addEventListener('click', event => {
-  if (!event.target.closest('.header')) closeMenu();
-});
-window.matchMedia('(min-width:769px)').addEventListener('change', closeMenu);
+
+  menu.addEventListener('click', () => setMenu(!nav.classList.contains('open')));
+  nav.addEventListener('click', event => {
+    if (event.target.closest('a')) setMenu(false);
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape') return;
+    if (services?.open) {
+      services.open = false;
+      services.querySelector('summary').focus();
+    } else if (nav.classList.contains('open')) {
+      setMenu(false);
+      menu.focus();
+    }
+  });
+  for (const type of ['click', 'focusin']) {
+    document.addEventListener(type, event => {
+      if (!header.contains(event.target)) setMenu(false);
+      else if (services && !services.contains(event.target)) services.open = false;
+    });
+  }
+  window.matchMedia('(min-width:769px)').addEventListener('change', () => setMenu(false));
+})();
