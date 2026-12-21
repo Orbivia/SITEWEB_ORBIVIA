@@ -366,6 +366,7 @@ if(mode==='print'){
   bed.position.y=-12*seat;
   bed.visible=seat<1;
   revealBase(ease((t-.8)/.05));
+  base.position.set(0,0,0);
   base.children[0].visible=base.children[1].visible=false;
  };
 }
