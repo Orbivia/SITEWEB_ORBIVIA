@@ -23,30 +23,30 @@
 .home .home-showcase{padding-block:clamp(36px,5vw,70px) clamp(30px,4vw,55px)}
 .home .home-showcase .home-heading{margin-bottom:18px}
 .home .home-showcase h2{margin-top:5px}
-.home .showcase-grid{display:grid;grid-template-columns:1.28fr 1fr;gap:16px}
-.home .showcase-side{display:grid;grid-template-rows:1fr 1fr;gap:16px;min-width:0}
+.home .showcase-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+
 .home .showcase-card{color:inherit;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden;min-width:0;transition:border-color .15s}
 .home .showcase-card:hover,.home .showcase-card:focus-visible{border-color:#ad7317}
 .home .showcase-feature{display:flex;flex-direction:column;background:#2e2a25;color:#fff;border-color:#2e2a25}
-.home .showcase-feature .showcase-image{aspect-ratio:1.75}
-.home .showcase-small{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1fr);min-height:180px}
+.home .showcase-card .showcase-image{aspect-ratio:1.75}
+
 .home .showcase-image{background:#f5f2eb;overflow:hidden;min-width:0;position:relative}
 .home .showcase-image img{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .home .showcase-feature .showcase-image img{object-position:center 55%}
 .home .showcase-ecg{background:#f7f6f2}
 .home .showcase-ecg img{object-fit:contain;mix-blend-mode:multiply;padding:7px}
-.home .showcase-workshop .showcase-image img{object-position:center}
+
 .home .showcase-copy{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;padding:clamp(14px,2.1vw,25px)}
 .home .showcase-kicker{font-size:.66rem;font-weight:700;letter-spacing:.13em;text-transform:uppercase;color:#77501a;margin:0}
 .home .showcase-feature .showcase-kicker{color:#ffd48b}
 .home .showcase-copy h3{font-size:clamp(1.16rem,2vw,1.55rem);line-height:1.16;letter-spacing:-.035em;margin:7px 0 5px}
-.home .showcase-feature h3{font-size:clamp(1.65rem,3vw,2.4rem)}
+.home .showcase-card h3{font-size:clamp(1.65rem,3vw,2.4rem)}
 .home .showcase-copy p:not(.showcase-kicker){font-size:.88rem;margin:0;color:var(--muted)}
 .home .showcase-feature .showcase-copy p:not(.showcase-kicker){color:#e8e1d7}
 .home .showcase-copy h3 span{color:#96621a;font-size:.83em;white-space:nowrap}
 .home .showcase-feature h3 span{color:#ffd48b}
 .home .workshop-overview article h3{margin-top:0}
-@media(max-width:850px){.home #expertises article{padding-inline:9px}.home .showcase-grid{grid-template-columns:1fr}.home .showcase-side{grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:none}.home .showcase-small{min-height:155px}}
-@media(max-width:768px){.home #assembly .hero-copy{padding:10px 0 18px}.home #assembly h1{font-size:clamp(2.45rem,9vw,4.2rem)}.home #assembly.active .assembly-view{position:relative;box-shadow:none}.home #assembly.active #expertises{scroll-margin-top:24px}.home #assembly-stage{height:clamp(235px,40vw,345px)}.home .home-showcase .home-heading{gap:8px}.home #expertises .expertise-grid{grid-template-columns:1fr}.home #expertises article{padding:12px 0}.home #expertises article+article{border-left:0;border-top:1px solid var(--line)}}
-@media(max-width:520px){.home .showcase-side{grid-template-columns:1fr}.home .showcase-small{min-height:141px;grid-template-columns:minmax(0,.83fr) minmax(0,1fr)}.home .showcase-feature .showcase-image{aspect-ratio:1.55}}
+@media(max-width:850px){.home #expertises article{padding-inline:9px}}
+@media(max-width:768px){.home .showcase-grid{grid-template-columns:1fr}.home #assembly .hero-copy{padding:10px 0 18px}.home #assembly h1{font-size:clamp(2.45rem,9vw,4.2rem)}.home #assembly.active .assembly-view{position:relative;box-shadow:none}.home #assembly.active #expertises{scroll-margin-top:24px}.home #assembly-stage{height:clamp(235px,40vw,345px)}.home .home-showcase .home-heading{gap:8px}.home #expertises .expertise-grid{grid-template-columns:1fr}.home #expertises article{padding:12px 0}.home #expertises article+article{border-left:0;border-top:1px solid var(--line)}}
+@media(max-width:520px){.home .showcase-card .showcase-image{aspect-ratio:1.55}}
 

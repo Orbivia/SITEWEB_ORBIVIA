@@ -42,3 +42,7 @@
   .service-hero .demo #assembly-stage { height:190px }
   .service-hero figcaption div { font-size:.78rem }
 }
+.standards dl,.standards dd { margin:0 }
+.standards dt { font-weight:700; border-left:3px solid #e7a116; padding-left:10px }
+.standards dd { color:var(--muted); line-height:1.55; margin-top:5px }
+.standards dl div+div { margin-top:20px }
