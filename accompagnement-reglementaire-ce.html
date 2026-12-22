@@ -4,7 +4,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Accompagnement réglementaire et marquage CE","description":"À Lille, Orbivia accompagne la préparation du marquage CE des produits électroniques et des dispositifs médicaux, des exigences aux essais.","url":"https://orbivia.fr/accompagnement-reglementaire-ce.html","provider":{"@id":"https://orbivia.fr/#orbivia"}}</script><link rel="stylesheet" href="/css/parcours.css">
 <link rel="stylesheet" href="/css/studio.css">
 <link rel="stylesheet" href="/css/navigation.css">
-<link rel="stylesheet" href="/css/prestations.css?v=20261222d">
+<link rel="stylesheet" href="/css/prestations.css?v=20261222e">
 <script defer src="js/service-demo.js?v=7"></script>
 </head><body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
 <button type="button" class="menu" aria-expanded="false" aria-controls="navigation" aria-label="Ouvrir le menu">☰</button>
@@ -37,90 +37,109 @@
 </div>
 <section class="standards" aria-labelledby="standards-title">
   <h2 id="standards-title">Quelles normes pour votre produit ?</h2>
-  <p>Les références dépendent de l’usage prévu et des risques du produit. Ouvrez une catégorie pour voir des exemples d’accompagnement.</p>
+  <p>Choisissez un domaine pour découvrir les normes et les vérifications possibles selon votre produit.</p>
   <div class="standards-layout">
     <figure>
-      <svg viewBox="0 0 480 360" role="img" aria-labelledby="device-title device-desc" xmlns="http://www.w3.org/2000/svg">
-        <title id="device-title">Les points à examiner sur un moniteur médical</title>
-        <desc id="device-desc">L’alimentation, les perturbations électromagnétiques, le logiciel, l’interface et le dossier de conception correspondent aux cinq catégories détaillées ici.</desc>
+      <svg viewBox="0 0 540 410" role="img" aria-labelledby="device-title device-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="device-title">Moniteur médical et points de contrôle</title>
+        <desc id="device-desc">L’alimentation, les perturbations, le logiciel, l’interface et le dossier correspondent aux cinq domaines détaillés à côté du schéma.</desc>
         <defs>
-          <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#dfe4e5"/></pattern>
-          <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dee4e7"/></linearGradient>
+          <pattern id="ce-grid" width="22" height="22" patternUnits="userSpaceOnUse"><path d="M22 0H0V22" stroke="#90b4cc" stroke-opacity=".13" fill="none"/></pattern>
+          <radialGradient id="ce-halo"><stop stop-color="#395365"/><stop offset="1" stop-color="#14212b"/></radialGradient>
+          <linearGradient id="ce-shell" x2=".28" y2="1"><stop stop-color="#fff"/><stop offset=".52" stop-color="#e2e8eb"/><stop offset="1" stop-color="#acbcc6"/></linearGradient>
+          <linearGradient id="ce-glass" x2=".7" y2="1"><stop stop-color="#203642"/><stop offset="1" stop-color="#09151c"/></linearGradient>
+          <linearGradient id="ce-dial" x2=".9" y2="1"><stop stop-color="#506473"/><stop offset="1" stop-color="#0e1c26"/></linearGradient>
         </defs>
-        <rect width="480" height="360" rx="14" fill="#f7f9f9"/>
-        <rect width="480" height="360" rx="14" fill="url(#dots)"/>
-        <g stroke="#27343c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
-          <ellipse cx="225" cy="257" rx="145" ry="12" fill="#dce2e4" stroke="none"/>
-          <path d="M170 100V80Q170 65 185 65H260Q275 65 275 80V100" stroke-width="11"/>
-          <rect x="98" y="91" width="256" height="158" rx="19" fill="#acb8bf"/>
-          <rect x="90" y="85" width="258" height="159" rx="19" fill="url(#shell)"/>
-          <rect x="106" y="101" width="187" height="124" rx="9" fill="#16242e"/>
-          <path stroke="#30414b" d="M118 131H280M118 163H280M118 195H280M151 114V210M199 114V210M247 114V210"/>
-          <path stroke="#ffc042" stroke-width="3" d="M119 158H139L145 150L152 166L160 138L169 179L177 158H204L211 150L220 166L227 138L236 179L244 158H279"/>
-          <path stroke="#92c4c6" d="M119 199Q131 180 145 199T174 199T203 199T232 199T261 199T280 199"/>
-          <path stroke="#fff" d="M120 116H146M153 116H160"/>
-          <circle cx="320" cy="127" r="12" fill="#fff"/><path d="M320 117V126M315 122A7 7 0 1 0 325 122"/>
-          <circle cx="320" cy="178" r="15" fill="#32424d"/><path d="M320 166V171" stroke="#ffc042" stroke-width="3"/>
-          <path d="M312 213H328M312 218H328M312 223H328"/>
-          <path d="M95 211H74Q63 211 63 222V250Q63 264 77 264H125" stroke-width="5"/>
-          <rect x="110" y="255" width="25" height="18" rx="4" fill="white"/><path d="M135 260H145M135 268H145"/>
-          <path d="M359 113Q370 123 359 133M367 105Q385 123 367 141M375 97Q401 123 375 149" stroke="#ae7100" stroke-width="3"/>
-          <g transform="translate(288 220) rotate(9)">
-            <rect x="6" y="5" width="68" height="80" rx="4" fill="#cfd8da"/>
-            <rect width="68" height="80" rx="4" fill="white"/>
-            <path d="M11 16H40M11 27H55M11 37H55M11 47H33"/>
-            <path d="M42 60L48 66L59 52" stroke="#bf7c00" stroke-width="4"/>
+        <rect width="540" height="410" fill="url(#ce-halo)"/>
+        <rect width="540" height="410" fill="url(#ce-grid)"/>
+        <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+          <ellipse cx="255" cy="309" rx="157" ry="12" fill="#08131c" opacity=".6"/>
+          <path d="M182 123V99Q182 84 198 84H297Q312 84 312 99V123" stroke="#7f93a0" stroke-width="14"/>
+          <path d="M179 121V97Q179 81 195 81H294Q309 81 309 97V121" stroke="#d8e1e6" stroke-width="10"/>
+          <path d="M132 278V300H161V278M335 278V300H365V278" stroke="#718592" fill="#1e303e"/>
+          <rect x="107" y="110" width="308" height="184" rx="22" fill="#778c9c"/>
+          <rect x="101" y="105" width="307" height="184" rx="22" fill="url(#ce-shell)" stroke="#fff"/>
+          <rect x="114" y="119" width="229" height="155" rx="13" fill="#071119" stroke="#91a2ae" stroke-width="3"/>
+          <rect x="120" y="125" width="217" height="143" rx="9" fill="url(#ce-glass)"/>
+          <path d="M130 151H327M130 207H327M130 253H327" stroke="#42535d" stroke-width=".8"/>
+          <path d="M130 180H144L149 175L154 183L160 160L166 195L171 180H199L204 175L209 183L215 160L221 195L226 180H252L257 175L262 183L268 160L274 195L279 180H282" stroke="#ffbf35" stroke-width="2.4"/>
+          <path d="M130 238C142 238 145 210 153 221S163 238 179 238S195 210 203 221S213 238 229 238S245 210 253 221S263 238 281 238" stroke="#73ddd4" stroke-width="2.4"/>
+          <g font-family="monospace" font-weight="bold">
+            <text x="132" y="143" fill="#e1ebef" font-size="10">ECG</text>
+            <text x="290" y="188" fill="#ffbf35" font-size="27">72</text>
+            <text x="290" y="239" fill="#73ddd4" font-size="27">98</text>
+          </g>
+          <path d="M304 137h17v7h-17zM323 139v3" stroke="#dfe9ee"/><path d="M307 140.5h9" stroke="#73ddd4" stroke-width="4"/>
+          <circle cx="374" cy="145" r="13" fill="#b5c3cb" stroke="#fff"/>
+          <path d="M374 137V144M369 140A7 7 0 1 0 379 140" stroke="#2b404d" stroke-width="2"/>
+          <circle cx="374" cy="199" r="23" fill="#8799a6" stroke="white"/>
+          <circle cx="374" cy="197" r="20" fill="url(#ce-dial)"/><path d="M381 183l-3 6" stroke="#ffbd30" stroke-width="3"/>
+          <path d="M364 239h20M364 245h20M364 251h20" stroke="#738997" stroke-width="3"/>
+          <path d="M102 240H82Q69 240 69 254V302Q69 318 84 318H131" stroke="#97acb9" stroke-width="5"/>
+          <path d="M139 313h17M139 323h17" stroke="#b3c9d6" stroke-width="3"/>
+          <rect x="115" y="306" width="29" height="24" rx="5" fill="#e1e8ec"/>
+          <path d="M425 123q12 11 0 22M433 115q21 19 0 38M441 107q30 27 0 54" stroke="#f8b634" stroke-width="3"/>
+          <g transform="translate(331 257) rotate(9)">
+            <rect x="6" y="4" width="75" height="87" rx="5" fill="#92a6b3"/>
+            <rect width="75" height="87" rx="5" fill="#f3f6f7"/>
+            <path d="M12 17H40M12 28H60M12 38H60M12 48H34" stroke="#49606d" stroke-width="3"/>
+            <path d="M40 64L47 71L62 54" stroke="#c78400" stroke-width="5"/>
           </g>
         </g>
         <g class="point point-1">
-          <path d="M120 264 V289 H33" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <circle cx="120" cy="264" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
-          <text x="24" y="310" font-size="17" font-weight="650" fill="currentColor">Alimentation</text>
+          <path d="M130 318V351H29" fill="none" stroke="currentColor"/>
+          <circle cx="130" cy="318" r="11" fill="#ffb31a" opacity=".27"/>
+          <circle cx="130" cy="318" r="5" fill="#ffb31a" stroke="#19232b" stroke-width="2"/>
+          <text x="28" y="375" font-size="19" font-weight="600" font-family="Arial,sans-serif" fill="currentColor">Alimentation</text>
         </g>
         <g class="point point-2">
-          <path d="M366 95 V41 H312" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <circle cx="366" cy="95" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
-          <text x="303" y="31" font-size="17" font-weight="650" fill="currentColor">Perturbations</text>
+          <path d="M437 133L470 100V53H344" fill="none" stroke="currentColor"/>
+          <circle cx="437" cy="133" r="11" fill="#ffb31a" opacity=".27"/>
+          <circle cx="437" cy="133" r="5" fill="#ffb31a" stroke="#19232b" stroke-width="2"/>
+          <text x="343" y="41" font-size="19" font-weight="600" font-family="Arial,sans-serif" fill="currentColor">Perturbations</text>
         </g>
         <g class="point point-3">
-          <path d="M173 132 V42 H31" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <circle cx="173" cy="132" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
-          <text x="22" y="32" font-size="17" font-weight="650" fill="currentColor">Logiciel</text>
+          <path d="M205 158L100 53H29" fill="none" stroke="currentColor"/>
+          <circle cx="205" cy="158" r="11" fill="#ffb31a" opacity=".27"/>
+          <circle cx="205" cy="158" r="5" fill="#ffb31a" stroke="#19232b" stroke-width="2"/>
+          <text x="28" y="41" font-size="19" font-weight="600" font-family="Arial,sans-serif" fill="currentColor">Logiciel</text>
         </g>
         <g class="point point-4">
-          <path d="M327 178 V203 H354" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <circle cx="327" cy="178" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
-          <text x="362" y="193" font-size="17" font-weight="650" fill="currentColor">Interface</text>
+          <path d="M374 198H516" fill="none" stroke="currentColor"/>
+          <circle cx="374" cy="198" r="11" fill="#ffb31a" opacity=".27"/>
+          <circle cx="374" cy="198" r="5" fill="#ffb31a" stroke="#19232b" stroke-width="2"/>
+          <text x="423" y="222" font-size="19" font-weight="600" font-family="Arial,sans-serif" fill="currentColor">Interface</text>
         </g>
         <g class="point point-5">
-          <path d="M324 274 V309 H287" fill="none" stroke="currentColor" stroke-width="1.8"/>
-          <circle cx="324" cy="274" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
-          <text x="278" y="334" font-size="17" font-weight="650" fill="currentColor">Dossier</text>
+          <path d="M349 301L399 351H510" fill="none" stroke="currentColor"/>
+          <circle cx="349" cy="301" r="11" fill="#ffb31a" opacity=".27"/>
+          <circle cx="349" cy="301" r="5" fill="#ffb31a" stroke="#19232b" stroke-width="2"/>
+          <text x="402" y="375" font-size="19" font-weight="600" font-family="Arial,sans-serif" fill="currentColor">Dossier</text>
         </g>
       </svg>
       <figcaption>Exemple d’un moniteur médical</figcaption>
     </figure>
     <div class="standard-groups">
-      <details class="topic-1" name="normes"><summary>Sécurité électrique</summary>
+      <details class="topic-1" name="normes"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M13 2L4 14H11L10 22L20 9H13Z"/></svg>Sécurité électrique</summary>
         <dl>
           <div><dt>IEC 60601-1</dt><dd>Revue des isolations et prétests de courants de fuite sur les appareils électromédicaux.</dd></div>
           <div><dt>IEC 60601-1-11</dt><dd>Analyse des conditions d’utilisation à domicile, notamment de l’alimentation et de l’environnement.</dd></div>
           <div><dt>IEC 62368-1</dt><dd>Identification des sources d’énergie et des protections sur les équipements audio, vidéo et informatiques.</dd></div>
         </dl>
       </details>
-      <details class="topic-2" name="normes"><summary>Compatibilité électromagnétique</summary>
+      <details class="topic-2" name="normes"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 9Q12 1 21 9M6 13Q12 7 18 13M9 17Q12 14 15 17M12 20v.2"/></svg>Compatibilité électromagnétique</summary>
         <dl>
           <div><dt>IEC 60601-1-2</dt><dd>Localisation des émissions parasites et préparation des essais d’immunité des appareils électromédicaux.</dd></div>
           <div><dt>IEC 61000-4-2</dt><dd>Repérage des points exposés aux décharges électrostatiques sur le boîtier et les connecteurs.</dd></div>
         </dl>
       </details>
-      <details class="topic-3" name="normes"><summary>Logiciel et cybersécurité</summary>
+      <details class="topic-3" name="normes"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 2L21 6V12Q21 18 12 22Q3 18 3 12V6ZM8 12l3 3 5-6"/></svg>Logiciel et cybersécurité</summary>
         <dl>
           <div><dt>IEC 62304</dt><dd>Lien entre les exigences du logiciel médical, les versions et les tests.</dd></div>
           <div><dt>IEC 81001-5-1</dt><dd>Intégration des exigences de cybersécurité au développement et à la maintenance du logiciel de santé.</dd></div>
         </dl>
       </details>
-      <details class="topic-4" name="normes"><summary>Utilisation et étiquetage</summary>
+      <details class="topic-4" name="normes"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 4H13L22 13L13 22L3 12ZM8 8h.1v.1H8Z"/></svg>Utilisation et étiquetage</summary>
         <dl>
           <div><dt>IEC 62366-1</dt><dd>Repérage des erreurs d’utilisation possibles et préparation de scénarios de test.</dd></div>
           <div><dt>IEC 60601-1-8</dt><dd>Revue des priorités et des signaux visuels et sonores des alarmes médicales.</dd></div>
@@ -128,7 +147,7 @@
           <div><dt>ISO 20417</dt><dd>Vérification de la cohérence entre les informations du fabricant, le marquage et la notice.</dd></div>
         </dl>
       </details>
-      <details class="topic-5" name="normes"><summary>Qualité, risques et dossier CE</summary>
+      <details class="topic-5" name="normes"><summary><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M8 5H5V22H19V5H16M8 3H16V7H8ZM8 14l3 3 5-6"/></svg>Qualité, risques et dossier CE</summary>
         <dl>
           <div><dt>ISO 9001</dt><dd>Management de la qualité, suivi des écarts et amélioration des processus.</dd></div>
           <div><dt>ISO 13485</dt><dd>Pour les dispositifs médicaux, organisation des revues de conception et traçabilité des modifications.</dd></div>
