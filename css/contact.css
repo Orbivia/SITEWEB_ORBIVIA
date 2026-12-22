@@ -40,3 +40,9 @@
   .quote-paths span { font-size:.86rem }
   .direct-line a { margin:0; display:block; width:fit-content; padding-block:6px }
 }
+.contact-conversion:has(#formulaire[hidden]) { display:block; padding-block:22px 38px }
+#formulaire[hidden] + .contact-aside { display:grid; grid-template-columns:1fr 1fr; gap:18px; padding:0; border:0 }
+#formulaire[hidden] + .contact-aside .contact-aside-block { border:0; margin:0; padding:12px 0 }
+@media(max-width:768px) {
+  #formulaire[hidden] + .contact-aside { grid-template-columns:1fr; gap:6px }
+}

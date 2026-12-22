@@ -69,8 +69,12 @@ test('un lien de projet fonctionne même avec un filtre incompatible', () => {
 test('une catégorie ou un projet inconnu revient à une galerie utilisable', () => {
   const p = page('?categorie=__proto__&projet=inconnu');
   assert.equal(p.node('#project-dialog').open, false);
-  assert.ok(p.node('#gallery').children.length > 20);
+  assert.equal(p.node('#gallery').children.length, 6);
   assert.equal(p.location.search, '');
+  p.node('#show-all').handlers.click();
+  assert.ok(p.node('#gallery').children.length > 20);
+  assert.equal(p.node('#gallery').children[6].focused, true);
+  assert.equal(page(p.location.search).node('#gallery').children.length, p.node('#gallery').children.length);
 });
 
 test('la navigation d’historique restaure le filtre et ferme le dialogue', () => {

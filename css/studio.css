@@ -19,9 +19,10 @@
 .project-facts{margin:12px 0 22px}
 .project-facts dt{font-size:.75rem;color:var(--orbivia-yellow);font-weight:650;margin:12px 0 3px}
 .project-facts dd{margin:0;line-height:1.5}
-@media(min-width:1050px){.portfolio .project-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.portfolio .project-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.portfolio .project-image{padding:1%;aspect-ratio:1.55}
 @media(max-width:850px){.process ol{display:block}.process li{display:grid;grid-template-columns:34px 1fr;padding:14px 0}.process h3{margin:0 0 5px}.process p{grid-column:2}.process{padding-block:30px}}
-@media(max-width:768px){.demo #assembly-stage{height:clamp(218px,31svh,310px)}.portfolio .project-grid{grid-template-columns:1fr;gap:16px}.portfolio .project-image{aspect-ratio:1.95}.portfolio .project-copy p{font-size:.91rem}.portfolio .project-copy{padding:14px 16px 18px}}
+@media(max-width:768px){.demo #assembly-stage{height:clamp(218px,31svh,310px)}.portfolio .project-grid{grid-template-columns:1fr;gap:16px}.portfolio .project-image{aspect-ratio:1.42}.portfolio .project-copy p{font-size:.91rem}.portfolio .project-copy{padding:14px 16px 18px}}
 @media(prefers-reduced-motion:no-preference){
  .home-image img,.project-image img,.orbivia-tool-item,.starting-grid article,.button{transition:transform .28s ease,background-color .2s ease}
  @media(hover:hover){.home-card:hover img,.project-card:hover img{transform:scale(1.045)}.orbivia-tool-item:hover,.button:hover{transform:translateY(-2px)}}
@@ -38,3 +39,7 @@
 @media (max-width:768px) {
   .pcb-review article { grid-template-columns:1fr; gap:8px; padding:16px 0 }
 }
+
+.portfolio #show-all:not([hidden]) { display:flex; margin:28px auto 0 }
+.portfolio .project-copy .eyebrow { letter-spacing:.045em; line-height:1.55 }
+#show-all[hidden] { display: none; }
