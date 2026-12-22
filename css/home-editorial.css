@@ -8,7 +8,6 @@
 .home .assembly-view{grid-row:1;position:relative;top:auto;border:1px solid #e8dfce;border-radius:12px;background:#f4efe4;align-self:center;overflow:hidden}
 .home #assembly-stage{height:clamp(285px,32vw,455px);isolation:isolate}
 .home #assembly-stage canvas{display:block}
-.home .assembly-view figcaption{background:transparent;min-height:47px;border-top:1px solid #e8dfce}
 .home #expertises{grid-column:1/-1;margin-top:clamp(24px,4vw,55px);padding-top:0}
 .home #expertises h2{margin-bottom:14px;font-size:1.55rem}
 .home #expertises .expertise-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-block:1px solid var(--line)}
