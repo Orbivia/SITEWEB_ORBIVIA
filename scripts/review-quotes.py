@@ -137,11 +137,13 @@ def journeys(p,mobile):
         p.wait_for_selector('#project-context')
         assert p.is_visible('#contact-form')
         assert p.input_value('#project-reference')
+    p.goto(BASE+'index.html')
+    assert [t.split(' →')[0] for t in p.locator('.showcase-card h3').all_text_contents()] == ['Hertz Strike','Photobooth V2']
+    p.click('.showcase-hertz')
+    assert 'Hertz Strike' in p.inner_text('#dialog-title')
+    p.keyboard.press('Escape')
     p.goto(BASE+'realisations.html')
-    p.wait_for_selector('#show-all')
-    assert p.locator('.project-card').count()==6
-    p.click('#show-all')
-    assert p.locator('.project-card').count()>20
+    assert p.locator('.project-card').count()==34
     p.click('[data-filter="Logiciel"]')
     assert p.locator('.project-card').count()==4
     p.goto(BASE+'outils/')

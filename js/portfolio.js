@@ -2,10 +2,10 @@ const gallery = document.querySelector('#gallery');
 const dialog = document.querySelector('#project-dialog');
 const filters = [...document.querySelectorAll('[data-filter]')];
 const labels = { Medical: 'Santé', IOT: 'Objets connectés', Autre: 'Conception produit', Logiciel: 'Logiciel' };
-const showAll = document.querySelector('#show-all');
 const highlights = new Map([
-  ['ECG Reader', 'Acquisition ECG par Bluetooth'],
+  ['Hertz Strike', 'Détection de drones par radiofréquence'],
   ['Photobooth V2', 'Bornes photo en petite série'],
+  ['ECG Reader', 'Acquisition ECG par Bluetooth'],
   ['Panoptès AI', 'Assistant vocal miniature'],
   ['ORBI', 'Vidéo déclenchée par le mouvement'],
   ['Luxohm', 'Testeur électrique de terrain'],
@@ -13,7 +13,6 @@ const highlights = new Map([
 ]);
 const featured = [...highlights.keys()].map(name => projets.find(p => p.title === name)).filter(Boolean);
 const ordered = [...featured, ...projets.filter(p => !highlights.has(p.title))];
-let expanded = false;
 let category = 'All';
 let opener;
 
@@ -25,8 +24,7 @@ function updateUrl(projectTitle) {
   const url = new URL(location.href);
   if (category === 'All') url.searchParams.delete('categorie');
   else url.searchParams.set('categorie', category);
-  if (expanded && category === 'All') url.searchParams.set('vue', 'tous');
-  else url.searchParams.delete('vue');
+  url.searchParams.delete('vue');
   if (projectTitle) url.searchParams.set('projet', projectTitle);
   else url.searchParams.delete('projet');
   history.replaceState(null, '', url);
@@ -34,11 +32,8 @@ function updateUrl(projectTitle) {
 
 function render() {
   gallery.replaceChildren();
-  filters.forEach(button => button.setAttribute('aria-pressed', String(!expanded && button.dataset.filter === category)));
-  const selection = category === 'All' && !expanded;
-  const selected = category !== 'All' ? projets.filter(p => p.category === category)
-    : selection ? featured : ordered;
-  showAll.hidden = !selection || featured.length === ordered.length;
+  filters.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === category)));
+  const selected = category === 'All' ? ordered : ordered.filter(p => p.category === category);
   document.querySelector('#result-count').textContent = `${selected.length} projet${selected.length === 1 ? '' : 's'} à découvrir`;
   for (const project of selected) {
     const button = document.createElement('button');
@@ -56,13 +51,6 @@ function render() {
   }
   return selected;
 }
-
-showAll.addEventListener('click', () => {
-  expanded = true;
-  render();
-  updateUrl();
-  gallery.children[featured.length]?.focus();
-});
 
 const cases = {
  'Aegis RF Pro':['Réaliser des audits radio sur site.','Intégrer récepteur SDR, ordinateur, écran et antennes.','Une station transportable dans une seule unité.'],
@@ -113,7 +101,6 @@ function restoreFromUrl() {
   const requested = projets.find(project => project.title === params.get('projet'));
   category = Object.hasOwn(labels, params.get('categorie')) ? params.get('categorie') : 'All';
   if (requested && category !== 'All' && requested.category !== category) category = 'All';
-  expanded = category === 'All' && (params.get('vue') === 'tous' || Boolean(requested && !featured.includes(requested)));
   const selected = render();
   if (requested) {
     openProject(requested, gallery.children[selected.indexOf(requested)]);
@@ -124,7 +111,6 @@ function restoreFromUrl() {
 }
 
 filters.forEach(button => button.addEventListener('click', () => {
-  expanded = false;
   category = button.dataset.filter; render(); updateUrl();
 }));
 dialog.querySelector('.close').addEventListener('click', () => dialog.close());
