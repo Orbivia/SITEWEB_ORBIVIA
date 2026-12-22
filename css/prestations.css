@@ -42,54 +42,53 @@
   .service-hero .demo #assembly-stage { height:190px }
   .service-hero figcaption div { font-size:.78rem }
 }
-.standards { border-top:1px solid var(--line); padding:clamp(24px,4vw,48px) 0 }
-.standards h2 { font-size:clamp(1.75rem,3.3vw,2.65rem); line-height:1.12; letter-spacing:-.045em; text-wrap:balance }
-.standards p { margin:12px 0 30px; color:var(--muted); line-height:1.55 }
-.standards-layout { display:grid; grid-template-columns: .98fr 1.02fr; gap:4%; align-items:start }
-.standards figure { margin:0; position:sticky; top:24px; overflow:hidden; background:#14212b; border-radius:18px }
+.standards { border-top:1px solid var(--line); padding:32px 0 }
+.standards h2 { font-size:clamp(1.55rem,2.7vw,2.15rem); line-height:1.15; letter-spacing:-.04em; text-wrap:balance }
+.standards p { margin:10px 0 24px; color:var(--muted); line-height:1.55 }
+.standards-layout { display:grid; grid-template-columns:.94fr 1.06fr; gap:5%; align-items:start }
+.standards figure { margin:0; position:sticky; top:24px; background:white }
 .standards figure svg { display:block; width:100%; height:auto }
-.standards figcaption { color:#dde5ea; text-align:center; font-size:.86rem; padding:13px; border-top:1px solid #394955 }
-.standards .point { color:#eef6fa }
-.standards .point path { stroke-width:1.3; opacity:.72 }
-.standards-layout:has(details[open]) .point { color:#aabdc8 }
+.standards figcaption { color:var(--muted); text-align:center; font-size:.84rem; padding:4px 0 }
+.standards .point { color:#263138 }
+.standards .point path { stroke-width:1.3; opacity:.64 }
+.standards-layout:has(details[open]) .point { color:#626c72 }
 .standards-layout:has(.topic-1[open]) .point-1,
 .standards-layout:has(.topic-2[open]) .point-2,
 .standards-layout:has(.topic-3[open]) .point-3,
 .standards-layout:has(.topic-4[open]) .point-4,
-.standards-layout:has(.topic-5[open]) .point-5 { color:#ffc450 }
+.standards-layout:has(.topic-5[open]) .point-5 { color:#734a00; font-weight:700 }
 .standards-layout:has(.topic-1[open]) .point-1 path,
 .standards-layout:has(.topic-2[open]) .point-2 path,
 .standards-layout:has(.topic-3[open]) .point-3 path,
 .standards-layout:has(.topic-4[open]) .point-4 path,
-.standards-layout:has(.topic-5[open]) .point-5 path { stroke-width:3; opacity:1 }
+.standards-layout:has(.topic-5[open]) .point-5 path { stroke:var(--yellow); stroke-width:2.5; opacity:1 }
 .standards-layout:has(.topic-1[open]) .point-1 circle:first-of-type,
 .standards-layout:has(.topic-2[open]) .point-2 circle:first-of-type,
 .standards-layout:has(.topic-3[open]) .point-3 circle:first-of-type,
 .standards-layout:has(.topic-4[open]) .point-4 circle:first-of-type,
-.standards-layout:has(.topic-5[open]) .point-5 circle:first-of-type { r:16px; opacity:.55 }
-.standards details { border:1px solid #dfe4e7; border-radius:14px; margin:0 0 12px; background:white }
-.standards summary { list-style:none; cursor:pointer; padding:17px; display:grid; grid-template-columns:42px 1fr 20px; align-items:center; gap:14px; font-size:clamp(1rem,1.35vw,1.15rem); letter-spacing:-.02em; font-weight:650; line-height:1.3 }
+.standards-layout:has(.topic-5[open]) .point-5 circle:first-of-type { r:16px; opacity:.4 }
+.standards details { border-bottom:1px solid var(--line); margin:0 }
+.standards summary { list-style:none; cursor:pointer; padding:22px 2px; display:grid; grid-template-columns:24px 1fr 18px; align-items:center; gap:16px; font-size:clamp(1rem,1.4vw,1.15rem); letter-spacing:-.025em; font-weight:650; line-height:1.3 }
 .standards summary::-webkit-details-marker { display:none }
-.standards summary svg { color:#815100; background:#fff4d9; padding:9px; width:42px; height:42px; border-radius:11px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round }
-.standards summary::after { content:''; width:9px; height:9px; border-right:2px solid; border-bottom:2px solid; transform:rotate(45deg); justify-self:center; margin-top:-4px }
-.standards details:hover,.standards details[open] { border-color:#daa12c }
-.standards details[open] summary svg { background:#f6b522; color:#17232a }
-.standards details[open] summary::after { transform:rotate(225deg); margin-top:5px }
-.standards summary:focus-visible { outline:3px solid #935f00; outline-offset:2px; border-radius:13px }
-.standards dl { margin:0 20px }
-.standards dl div { border-top:1px solid #e6eaed; padding:14px 0 }
-.standards dt { font-weight:700; font-size:.97rem; color:#293a46 }
+.standards summary svg { width:23px; height:23px; fill:none; stroke:currentColor; stroke-width:1.7; stroke-linecap:round; stroke-linejoin:round }
+.standards summary::after { content:''; width:14px; height:14px; background:linear-gradient(currentColor,currentColor) center/100% 2px no-repeat,linear-gradient(currentColor,currentColor) center/2px 100% no-repeat }
+.standards details[open] summary::after { background-size:100% 2px,0 0 }
+.standards details[open] summary svg,.standards summary:hover svg { color:#966100 }
+.standards details[open] { border-color:var(--yellow) }
+.standards summary:focus-visible { outline:2px solid #925b00; outline-offset:2px }
+.standards dl { margin:0 20px 20px 42px }
+.standards dl div+div { margin-top:16px }
+.standards dt { font-weight:700; font-size:.96rem }
 .standards dd { color:var(--muted); line-height:1.5; margin:4px 0 0; font-size:.94rem }
-.standards a { display:inline-block; padding-block:10px; line-height:1.4; font-weight:600; font-size:.94rem; white-space:normal }
+.standards a { display:inline-block; margin-top:20px; line-height:1.45; white-space:normal }
 @media (max-width:950px) {
-  .standards summary { padding:12px; gap:10px; grid-template-columns:34px 1fr 16px; font-size:.97rem }
-  .standards summary svg { width:34px; height:34px; padding:7px }
+  .standards summary { padding:17px 0; gap:10px; grid-template-columns:22px 1fr 16px; font-size:.98rem }
+  .standards summary svg { width:21px; height:21px }
+  .standards dl { margin:0 0 18px 32px }
 }
 @media (max-width:768px) {
-  .standards-layout { grid-template-columns:1fr; gap:18px }
-  .standards figure { width:min(100%,460px); margin:auto; position:static }
-  .standards p { font-size:.94rem; margin-bottom:18px }
-  .standards figcaption { padding:9px; font-size:.8rem }
-  .standards details { margin-bottom:9px }
-  .standards dl { margin:0 14px }
+  .standards-layout { grid-template-columns:1fr; gap:14px }
+  .standards figure { width:min(100%,440px); margin:auto; position:static }
+  .standards p { font-size:.94rem; margin-bottom:12px }
+  .standards figcaption { font-size:.8rem }
 }
