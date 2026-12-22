@@ -3,9 +3,6 @@
 .service-hero h1 span { color:var(--yellow) }
 .service-hero p { font-size:clamp(1rem,1.5vw,1.2rem); color:var(--muted); max-width:39ch; margin:16px 0 22px }
 .service-hero figure { min-width:0 }
-.service-hero figcaption { text-align:center; color:var(--muted); font-size:.84rem }
-.service-hero .demo:not(.loaded) figcaption div:has(button[hidden]) { display:none }
-.service-hero figcaption div { display:flex; justify-content:center; align-items:center; gap:12px; min-height:44px }
 .service-hero .button { font-size:15px }
 .service-hero .demo #assembly-stage { height:clamp(280px,26vw,375px) }
 .service-actions { display:flex; align-items:center; gap:6px 20px; flex-wrap:wrap }
@@ -40,7 +37,6 @@
   .service-case img { height:105px }
   .service-case b { font-size:17px }
   .service-hero .demo #assembly-stage { height:190px }
-  .service-hero figcaption div { font-size:.78rem }
 }
 .standards { border-top:1px solid var(--line); padding:32px 0 }
 .standards h2 { font-size:clamp(1.55rem,2.7vw,2.15rem); line-height:1.15; letter-spacing:-.04em; text-wrap:balance }
