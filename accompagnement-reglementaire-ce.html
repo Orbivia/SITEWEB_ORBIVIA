@@ -4,7 +4,7 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"Accompagnement réglementaire et marquage CE","description":"À Lille, Orbivia accompagne la préparation du marquage CE des produits électroniques et des dispositifs médicaux, des exigences aux essais.","url":"https://orbivia.fr/accompagnement-reglementaire-ce.html","provider":{"@id":"https://orbivia.fr/#orbivia"}}</script><link rel="stylesheet" href="/css/parcours.css">
 <link rel="stylesheet" href="/css/studio.css">
 <link rel="stylesheet" href="/css/navigation.css">
-<link rel="stylesheet" href="/css/prestations.css?v=20261222c">
+<link rel="stylesheet" href="/css/prestations.css?v=20261222d">
 <script defer src="js/service-demo.js?v=7"></script>
 </head><body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
 <button type="button" class="menu" aria-expanded="false" aria-controls="navigation" aria-label="Ouvrir le menu">☰</button>
@@ -35,16 +35,107 @@
 <section><h2>Prétests en atelier</h2><p>Orbivia localise les perturbations sur la carte et compare les corrections sur le prototype.</p></section>
 <section><h2>Essais formels en laboratoire</h2><p>Le laboratoire réalise les essais prévus et délivre les rapports pour le dossier technique.</p></section>
 </div>
-<section class="service-info standards" aria-labelledby="standards-title">
-  <div>
-    <h2 id="standards-title">Exemples de normes</h2>
-    <p>Orbivia prépare les essais avec vous selon l’usage du produit et les risques identifiés.</p>
-    <a class="text-link" href="outils/normes/">Explorer les normes des dispositifs médicaux →</a>
+<section class="standards" aria-labelledby="standards-title">
+  <h2 id="standards-title">Quelles normes pour votre produit ?</h2>
+  <p>Les références dépendent de l’usage prévu et des risques du produit. Ouvrez une catégorie pour voir des exemples d’accompagnement.</p>
+  <div class="standards-layout">
+    <figure>
+      <svg viewBox="0 0 480 360" role="img" aria-labelledby="device-title device-desc" xmlns="http://www.w3.org/2000/svg">
+        <title id="device-title">Les points à examiner sur un moniteur médical</title>
+        <desc id="device-desc">L’alimentation, les perturbations électromagnétiques, le logiciel, l’interface et le dossier de conception correspondent aux cinq catégories détaillées ici.</desc>
+        <defs>
+          <pattern id="dots" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1" fill="#dfe4e5"/></pattern>
+          <linearGradient id="shell" x2="0" y2="1"><stop stop-color="#fff"/><stop offset="1" stop-color="#dee4e7"/></linearGradient>
+        </defs>
+        <rect width="480" height="360" rx="14" fill="#f7f9f9"/>
+        <rect width="480" height="360" rx="14" fill="url(#dots)"/>
+        <g stroke="#27343c" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" fill="none">
+          <ellipse cx="225" cy="257" rx="145" ry="12" fill="#dce2e4" stroke="none"/>
+          <path d="M170 100V80Q170 65 185 65H260Q275 65 275 80V100" stroke-width="11"/>
+          <rect x="98" y="91" width="256" height="158" rx="19" fill="#acb8bf"/>
+          <rect x="90" y="85" width="258" height="159" rx="19" fill="url(#shell)"/>
+          <rect x="106" y="101" width="187" height="124" rx="9" fill="#16242e"/>
+          <path stroke="#30414b" d="M118 131H280M118 163H280M118 195H280M151 114V210M199 114V210M247 114V210"/>
+          <path stroke="#ffc042" stroke-width="3" d="M119 158H139L145 150L152 166L160 138L169 179L177 158H204L211 150L220 166L227 138L236 179L244 158H279"/>
+          <path stroke="#92c4c6" d="M119 199Q131 180 145 199T174 199T203 199T232 199T261 199T280 199"/>
+          <path stroke="#fff" d="M120 116H146M153 116H160"/>
+          <circle cx="320" cy="127" r="12" fill="#fff"/><path d="M320 117V126M315 122A7 7 0 1 0 325 122"/>
+          <circle cx="320" cy="178" r="15" fill="#32424d"/><path d="M320 166V171" stroke="#ffc042" stroke-width="3"/>
+          <path d="M312 213H328M312 218H328M312 223H328"/>
+          <path d="M95 211H74Q63 211 63 222V250Q63 264 77 264H125" stroke-width="5"/>
+          <rect x="110" y="255" width="25" height="18" rx="4" fill="white"/><path d="M135 260H145M135 268H145"/>
+          <path d="M359 113Q370 123 359 133M367 105Q385 123 367 141M375 97Q401 123 375 149" stroke="#ae7100" stroke-width="3"/>
+          <g transform="translate(288 220) rotate(9)">
+            <rect x="6" y="5" width="68" height="80" rx="4" fill="#cfd8da"/>
+            <rect width="68" height="80" rx="4" fill="white"/>
+            <path d="M11 16H40M11 27H55M11 37H55M11 47H33"/>
+            <path d="M42 60L48 66L59 52" stroke="#bf7c00" stroke-width="4"/>
+          </g>
+        </g>
+        <g class="point point-1">
+          <path d="M120 264 V289 H33" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="120" cy="264" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
+          <text x="24" y="310" font-size="17" font-weight="650" fill="currentColor">Alimentation</text>
+        </g>
+        <g class="point point-2">
+          <path d="M366 95 V41 H312" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="366" cy="95" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
+          <text x="303" y="31" font-size="17" font-weight="650" fill="currentColor">Perturbations</text>
+        </g>
+        <g class="point point-3">
+          <path d="M173 132 V42 H31" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="173" cy="132" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
+          <text x="22" y="32" font-size="17" font-weight="650" fill="currentColor">Logiciel</text>
+        </g>
+        <g class="point point-4">
+          <path d="M327 178 V203 H354" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="327" cy="178" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
+          <text x="362" y="193" font-size="17" font-weight="650" fill="currentColor">Interface</text>
+        </g>
+        <g class="point point-5">
+          <path d="M324 274 V309 H287" fill="none" stroke="currentColor" stroke-width="1.8"/>
+          <circle cx="324" cy="274" r="6" fill="currentColor" stroke="white" stroke-width="2"/>
+          <text x="278" y="334" font-size="17" font-weight="650" fill="currentColor">Dossier</text>
+        </g>
+      </svg>
+      <figcaption>Exemple d’un moniteur médical</figcaption>
+    </figure>
+    <div class="standard-groups">
+      <details class="topic-1" name="normes"><summary>Sécurité électrique</summary>
+        <dl>
+          <div><dt>IEC 60601-1</dt><dd>Revue des isolations et prétests de courants de fuite sur les appareils électromédicaux.</dd></div>
+          <div><dt>IEC 60601-1-11</dt><dd>Analyse des conditions d’utilisation à domicile, notamment de l’alimentation et de l’environnement.</dd></div>
+          <div><dt>IEC 62368-1</dt><dd>Identification des sources d’énergie et des protections sur les équipements audio, vidéo et informatiques.</dd></div>
+        </dl>
+      </details>
+      <details class="topic-2" name="normes"><summary>Compatibilité électromagnétique</summary>
+        <dl>
+          <div><dt>IEC 60601-1-2</dt><dd>Localisation des émissions parasites et préparation des essais d’immunité des appareils électromédicaux.</dd></div>
+          <div><dt>IEC 61000-4-2</dt><dd>Repérage des points exposés aux décharges électrostatiques sur le boîtier et les connecteurs.</dd></div>
+        </dl>
+      </details>
+      <details class="topic-3" name="normes"><summary>Logiciel et cybersécurité</summary>
+        <dl>
+          <div><dt>IEC 62304</dt><dd>Lien entre les exigences du logiciel médical, les versions et les tests.</dd></div>
+          <div><dt>IEC 81001-5-1</dt><dd>Intégration des exigences de cybersécurité au développement et à la maintenance du logiciel de santé.</dd></div>
+        </dl>
+      </details>
+      <details class="topic-4" name="normes"><summary>Utilisation et étiquetage</summary>
+        <dl>
+          <div><dt>IEC 62366-1</dt><dd>Repérage des erreurs d’utilisation possibles et préparation de scénarios de test.</dd></div>
+          <div><dt>IEC 60601-1-8</dt><dd>Revue des priorités et des signaux visuels et sonores des alarmes médicales.</dd></div>
+          <div><dt>ISO 15223-1</dt><dd>Choix des symboles sur les étiquettes des dispositifs médicaux.</dd></div>
+          <div><dt>ISO 20417</dt><dd>Vérification de la cohérence entre les informations du fabricant, le marquage et la notice.</dd></div>
+        </dl>
+      </details>
+      <details class="topic-5" name="normes"><summary>Risques et qualité</summary>
+        <dl>
+          <div><dt>ISO 14971</dt><dd>Analyse des risques du dispositif et vérification des mesures de protection.</dd></div>
+          <div><dt>ISO 13485</dt><dd>Structuration du dossier de conception, des revues et du suivi des modifications.</dd></div>
+        </dl>
+      </details>
+      <a class="text-link" href="outils/normes/">Explorer les normes des dispositifs médicaux →</a>
+    </div>
   </div>
-  <dl>
-    <div><dt>IEC 60601-1</dt><dd>Sécurité des appareils électromédicaux. Revue des isolations et prétests de courants de fuite.</dd></div>
-    <div><dt>IEC 60601-1-2</dt><dd>Compatibilité électromagnétique des appareils électromédicaux. Recherche des sources de perturbations sur la carte.</dd></div>
-    <div><dt>IEC 61000-4-2</dt><dd>Immunité aux décharges électrostatiques. Repérage des points à tester sur le boîtier et les connecteurs.</dd></div>
-  </dl>
 </section>
 </main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-prestations.html">Conditions générales</a><a href="/confidentialite.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a></nav></footer></body></html>
