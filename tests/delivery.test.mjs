@@ -71,3 +71,41 @@ test('le relais reçoit le champ du devis de contact.html avec ou sans précisio
   if(message)assert.ok(messages.at(-1).body.includes(message));
  }
 });
+
+test('confirmation client uniquement après transmission acceptée ; erreur SMTP ambiguë', async()=>{
+  const tasks=[], acknowledgements=[], messages=[];
+  const h=createHandler({verify:async()=>true,send:async(_,m)=>{messages.push(m);if(m.body.includes('REFUS'))throw Error('smtp final timeout');},acknowledge:async(_,m)=>acknowledgements.push(m)});
+  const ctx={waitUntil:p=>tasks.push(p)};
+  let r=await h(await makeRequest('projet',{message:'REFUS'}),{},ctx);
+  assert.equal(r.status,502);assert.equal((await r.json()).error,'incertain');assert.equal(tasks.length,0);
+  r=await h(await makeRequest('fdm',{attachment:new File(['test synthétique'],'test.stl')}),{},ctx);
+  const ok=await r.json(); assert.equal(ok.ok,true);
+  await Promise.all(tasks);assert.equal(acknowledgements.length,1);assert.equal(acknowledgements[0].ref,ok.ref);
+  assert.deepEqual(Object.keys(acknowledgements[0]).sort(),['ip','kind','ref','reply']);
+});
+test('SMTP accusé : destinataire, référence et texte fixe, aucun fichier ni contenu client',async()=>{
+ const {sendAcknowledgement}=await import('../services/formulaires/smtp.mjs');
+ const commands=[],enc=new TextEncoder(),dec=new TextDecoder();
+ const scripted=['220 ready','250 AUTH LOGIN','334 username','334 password','235 authenticated','250 accepted','250 accepted','354 send data','250 message queued'];
+ const fakeConnect=()=>{let stream;return {readable:new ReadableStream({start(c){stream=c;c.enqueue(enc.encode(scripted.shift()+'\r\n'));}}),writable:new WritableStream({write(bytes){commands.push(dec.decode(bytes));if(scripted.length)stream.enqueue(enc.encode(scripted.shift()+'\r\n'));}}),close:async()=>{}};};
+ const env={SMTP_USER:'formulaires@orbivia.fr',SMTP_PASSWORD:'secret-de-test'};
+ const ref='db2fd234-1c9a-4f4e-9f7d-be9b1b8e3fc3';
+ await sendAcknowledgement(fakeConnect,env,{reply:'test@example.com',kind:'fdm',ref,body:'NE_PAS_INCLURE',attachment:new File(['NE_PAS_INCLURE'],'a.stl')});
+ assert.equal(commands[5],'RCPT TO:<test@example.com>\r\n');
+ const raw=commands.at(-1);assert.match(raw,/Reply-To: pierre.charlier@orbivia.fr/);assert.match(raw,/Auto-Submitted: auto-replied/);assert.doesNotMatch(raw,/multipart|attachment|NE_PAS_INCLURE/);assert.match(raw,/-ack@orbivia.fr>/);
+ const encoded=raw.split('\r\n\r\n')[1].replace(/\r\n\.\r\n$/,'').replace(/\s/g,'');const body=Buffer.from(encoded,'base64').toString('utf8');
+ assert.match(body,/demande de devis impression 3D/);assert.ok(body.includes(ref));assert.doesNotMatch(body,/NE_PAS_INCLURE/);
+ await assert.rejects(async()=>sendAcknowledgement(fakeConnect,env,{reply:'x@example.com\r\nBcc: spam@example.com',kind:'fdm',ref}));
+});
+
+test('accusé : activation explicite et trois limiteurs obligatoires, adresses hachées',async()=>{
+ const {acknowledge}=await import('../services/formulaires/ack.mjs');
+ const calls=[],sent=[]; const limiter=(success=true)=>({limit:async v=>{calls.push(v.key);return {success};}});
+ const enabled={ACKNOWLEDGEMENTS_ENABLED:'1',ACK_GLOBAL:limiter(),ACK_IP:limiter(),ACK_EMAIL:limiter()};
+ const msg={reply:'client@example.com',kind:'contact',ref:'db2fd234-1c9a-4f4e-9f7d-be9b1b8e3fc3',ip:'192.0.2.1'};
+ const send=async(_,m)=>sent.push(m);
+ await acknowledge({...enabled,ACKNOWLEDGEMENTS_ENABLED:'0'},msg,send);assert.equal(calls.length,0);
+ await acknowledge({...enabled,ACK_EMAIL:undefined},msg,send);assert.equal(calls.length,0);
+ await acknowledge({...enabled,ACK_IP:limiter(false)},msg,send);assert.equal(sent.length,0);
+ await acknowledge(enabled,msg,send);assert.equal(sent.length,1);assert.equal(calls[0],'ack');assert.match(calls.at(-1),/^[a-f0-9]{64}$/);assert.notEqual(calls.at(-2),msg.ip);
+});
