@@ -182,7 +182,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <option value="pc">PC · résistance thermique</option>
 <option value="cf">Filament chargé · carbone ou verre</option>
 <option value="other">Autre ou à déterminer</option></optgroup></select>
-<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique fabricant · PDF ↗</a></p>
+<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique PLA Basic · PDF ↗</a></p>
 </fieldset>
 <fieldset class="tints"><legend>Couleur <span id="tintName"></span></legend>
 <div id="palette" role="group" aria-label="Teintes du filament"></div><div class="palette-note"><p id="color-availability">Disponibilité au devis.</p><p id="stock-offer">Remises cumulables.</p></div>
@@ -254,6 +254,15 @@ function defaultColor(material){
 function colorDetails(material,color){
  const palette=paletteFor(material);
  return Object.hasOwn(palette,color)?palette[color]:palette.perso;
+}
+// Libellé présenté au visiteur, distinct du libellé de référence transmis au devis.
+function displayColorName(material,color){
+ const names={noir:'Noir',blanc:'Blanc',rouge:'Rouge',orange:'Orange',jaune:'Jaune',vert:'Vert',bleu:'Bleu',cyan:'Cyan',violet:'Violet',abricot:'Abricot',or:'Or'};
+ return color!=='perso'&&Object.hasOwn(names,color)&&Object.hasOwn(colors[material]??{},color)?names[color]:Object.hasOwn(colors,material)?'Autre':'À préciser';
+}
+function displayColorRef(material,color){
+ const code=colorDetails(material,color).code;
+ return displayColorName(material,color)+(code?' ('+code+')':'');
 }
 const mats={
  pla:{label:'PLA Basic',gram:0.06,density:1.24,flow:9,tds:'https://store.bblcdn.eu/s8/default/073e722a4aa44f7cbfdc419d597475cc/Bambu_PLA_Basic_Technical_Data_Sheet.pdf'},
@@ -405,14 +414,14 @@ function populatePalette(material){
  for(const [key,choice] of Object.entries(palette)){
   const label=document.createElement('label'),radio=document.createElement('input'),chip=document.createElement('span'),caption=document.createElement('span');
   const privileged=hasStockBadge(material,key);
-  label.title=choice.label;label.className='color-option';
+  label.title=displayColorRef(material,key);label.className='color-option';
   radio.type='radio';radio.name='color';radio.value=key;radio.checked=key===first;
-  radio.setAttribute('aria-label',choice.label+(choice.code?' · '+choice.code:'')+(privileged?' · Tarif privilégié : −10 %':''));
+  radio.setAttribute('aria-label',displayColorRef(material,key)+(privileged?' · Tarif privilégié : −10 %':''));
   chip.className='color-chip';
   chip.style.setProperty('--paint',key==='perso'?'conic-gradient(#e56857,#f2c442,#4caa76,#3d80c6,#9755be,#e56857)':choice.hex);
   if(['blanc','jaune','abricot','or','perso'].includes(key))chip.style.setProperty('--tick','#121a20');
   caption.className='color-caption';
-  caption.textContent=key==='perso'?(Object.hasOwn(colors,material)?'Autre':'À préciser'):choice.label.replace(/\s*\([^)]*\)/g,'');
+  caption.textContent=displayColorName(material,key);
   label.append(radio,chip,caption);
   if(privileged){
    const badge=document.createElement('span');badge.className='color-discount';badge.textContent='−10 %';badge.setAttribute('aria-hidden','true');label.append(badge);
@@ -423,8 +432,11 @@ function populatePalette(material){
  el('color-availability').hidden=!Object.hasOwn(colors,material);
  const tds=mats[material]?.tds, link=el('material-tds');
  el('material-tds-row').hidden=!tds;
- if(tds){link.href=tds;link.setAttribute('aria-label','Fiche technique fabricant du '+mats[material].label+' (PDF, nouvel onglet)');}
- else {link.removeAttribute('href');link.removeAttribute('aria-label');}
+ if(tds){
+  link.href=tds;link.textContent='Fiche technique '+mats[material].label+' · PDF ↗';
+  link.setAttribute('aria-label','Fiche technique fabricant du '+mats[material].label+' (PDF, nouvel onglet)');
+ }
+ else {link.removeAttribute('href');link.removeAttribute('aria-label');link.textContent='';}
 }
 function pickMaterial(event){
  if(event.target.id==='material'){
@@ -537,7 +549,7 @@ function createViewer(){
   const choice=colorDetails(state.material,color);
   paintColor=choice.hex;
   canvas.closest('.stage').classList.toggle('dark-filament',paintColor.toLowerCase()==='#000000');
-  colorLabel.textContent=color==='perso'?'Teinte à préciser':choice.label;
+  colorLabel.textContent=displayColorName(state.material,color);
   colorLabel.style.setProperty('--selected',paintColor);
   const next=actual?mesh:valid?dims.join(','):'empty';
   labels.textContent=actual?'MODÈLE 3D':valid?'GABARIT INDICATIF':'APERÇU 3D';
@@ -582,7 +594,7 @@ function render(){
  populatePalette(material);
  const color=root.querySelector('input[name=color]:checked')?.value||'perso';
  const choice=colorDetails(material,color);
- el('tintName').textContent=choice.label+(choice.code?' · '+choice.code:'');
+ el('tintName').textContent=displayColorRef(material,color);
  el('customBox').hidden=color!=='perso';
  el('less').disabled=el('qty').valueAsNumber<=1;
  el('more').disabled=el('qty').valueAsNumber>=9999;
