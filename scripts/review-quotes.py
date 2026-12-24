@@ -222,9 +222,18 @@ def stock_color(p):
     assert '−10 %' not in p.get_attribute('#palette input[value=jaune]','aria-label')
     assert p.locator('#palette input[value=noir]').is_checked()
     assert p.locator('#palette input[value=gris]').count()==0
-    assert '10101' in p.inner_text('#tintName')
+    assert p.inner_text('#tintName')=='Noir (10101)'
+    assert p.inner_text('#viewcolor')=='Noir'
+    assert p.get_attribute('#palette label:has(input[value="noir"])','title')=='Noir (10101)'
+    assert p.inner_text('#palette label:has(input[value="vert"]) .color-caption')=='Vert'
+    p.click('#palette label:has(input[value="blanc"])')
+    assert p.inner_text('#tintName')=='Blanc (10100)'
+    assert p.inner_text('#viewcolor')=='Blanc'
+    assert 'Blanc Jade (Jade White) · Réf. Bambu 10100' in p.input_value('#send-summary')
+    p.click('#palette label:has(input[value="noir"])')
     assert 'PLA_Basic' in p.get_attribute('#material-tds','href')
-    p.click('#palette label[title="Jaune"]')
+    assert p.inner_text('#material-tds')=='Fiche technique PLA Basic · PDF ↗'
+    p.click('#palette label:has(input[value="jaune"])')
     yellow=p.inner_text('#headline')
     assert '10400' in p.input_value('#send-summary')
     p.click('label:has([name="stock"][value="petg"])')
@@ -234,11 +243,13 @@ def stock_color(p):
     assert p.locator('#palette input[value=jaune]').count()==0
     assert '30105' in p.input_value('#send-summary')
     assert 'PETG_Basic' in p.get_attribute('#material-tds','href')
+    assert p.inner_text('#material-tds')=='Fiche technique PETG Basic · PDF ↗'
     assert '53' in p.inner_text('#headline')
     p.evaluate('window.__captureColorFrame=true')
-    p.click('#palette label[title="Blanc"]')
+    p.click('#palette label:has(input[value="blanc"])')
     assert '53' in p.inner_text('#headline')
     assert '30106' in p.input_value('#send-summary')
+    assert p.inner_text('#tintName')=='Blanc (30106)'
     assert '−10 % noir/blanc' in p.inner_text('#message')
     assert '−4 % série' in p.inner_text('#message')
     # Un rendu opaque blanc est achromatique, quel que soit l'angle des faces.
@@ -249,7 +260,7 @@ def stock_color(p):
     assert p.locator('#palette input[value=noir]').is_checked()
     assert p.inner_text('#headline')!=yellow
     assert '10101' in p.input_value('#send-summary')
-    p.click('#palette label[title="Autre couleur sur devis"]')
+    p.click('#palette label:has(input[value="perso"])')
     p.fill('#custom','RAL 5015')
     assert 'Sur devis' in p.inner_text('#headline')
     assert 'RAL 5015' in p.input_value('#send-summary')
@@ -258,9 +269,10 @@ def stock_color(p):
         assert p.locator('#palette input[name=color]').count()==count
         palette_layout(p,0)
         assert p.locator('#palette input[value='+first+']').is_checked()
-        assert code in p.inner_text('#tintName')
+        assert p.inner_text('#tintName')=={'noir':'Noir','blanc':'Blanc','or':'Or'}[first]+' ('+code+')'
         assert code in p.input_value('#send-summary')
         assert tds in p.get_attribute('#material-tds','href')
+        assert p.inner_text('#material-tds')=='Fiche technique '+{'plaPure':'PLA Pure','petgMatte':'PETG Matte','plaSilk':'PLA Silk+'}[material]+' · PDF ↗'
         assert 'Sur devis' in p.inner_text('#headline')
         assert not p.is_visible('#tierBox')
         assert not p.is_visible('#stock-offer')
@@ -268,7 +280,7 @@ def stock_color(p):
     p.select_option('#material','abs')
     assert p.locator('#palette input[name=color]').count()==1
     assert p.locator('#palette input[value=perso]').is_checked()
-    assert 'Couleur à préciser' in p.inner_text('#tintName')
+    assert p.inner_text('#tintName')=='À préciser'
     assert not p.is_visible('#material-tds-row')
     assert 'Sur devis' in p.inner_text('#headline')
     assert not p.is_visible('#tierBox')
