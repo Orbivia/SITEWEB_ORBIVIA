@@ -1,7 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
-const src=fs.readFileSync(require('node:path').join(__dirname,'../devis-impression-3d.html'),'utf8');
+const src=fs.readFileSync(require('node:path').join(__dirname,'../impression-3d-lille.html'),'utf8');
 const {compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails,hasStockBadge,displayColorName,displayColorRef}=require('node:vm').runInNewContext(
  src.slice(src.indexOf('const colors='),src.indexOf('const limitBytes='))+
  src.slice(src.indexOf('const machineRate='),src.indexOf('function stl('))+
@@ -199,4 +199,27 @@ test('Libellés simples FR et référence entre parenthèses sans modifier le de
  assert.match(src,/el\('tintName'\)\.textContent=displayColorRef\(material,color\)/);
  assert.match(src,/link\.textContent='Fiche technique '\+mats\[material\]\.label\+' · PDF ↗'/);
  assert.match(src,/'Couleur : '\+choice\.label\+\(choice\.code\?' · Réf\. Bambu '\+choice\.code/);
+});
+
+test('Print unifiée : page canonique, ancien lien sans second formulaire, query et ancre conservées',()=>{
+ const path=require('node:path'),vm=require('node:vm');
+ const read=name=>fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+ const legacy=read('devis-impression-3d.html'),site=read('sitemap.xml');
+ assert.match(src,/<link rel="canonical" href="https:\/\/orbivia\.fr\/impression-3d-lille\.html">/);
+ assert.match(src,/<meta property="og:url" content="https:\/\/orbivia\.fr\/impression-3d-lille\.html">/);
+ assert.equal((src.match(/id="fdm-send"/g)||[]).length,1);
+ assert.match(src,/id="geometry-check"/);assert.match(src,/id="cas"/);
+ assert.match(legacy,/<meta name="robots" content="noindex,follow">/);
+ assert.match(legacy,/<link rel="canonical" href="https:\/\/orbivia\.fr\/impression-3d-lille\.html">/);
+ assert.doesNotMatch(legacy,/<form\b/);
+ const script=legacy.match(/<script>([\s\S]*?)<\/script>/)[1];
+ for(const search of ['','?x=1&y=abc%20def'])for(const hash of ['','#fichier','#dimensions','#panel']){
+  let target;vm.runInNewContext(script,{location:{search,hash,replace:v=>target=v}});
+  assert.equal(target,'/impression-3d-lille.html'+search+hash);
+ }
+ assert.match(legacy,/href="\/impression-3d-lille.html#fichier"/);
+ assert.match(legacy,/href="\/impression-3d-lille.html#dimensions"/);
+ assert.match(site,/<loc>https:\/\/orbivia\.fr\/impression-3d-lille\.html<\/loc>/);
+ assert.doesNotMatch(site,/devis-impression-3d\.html/);
+ for(const name of ['index.html','contact.html','outils/index.html','plan-du-site.html','test-estimateur-impression-3d.html'])assert.doesNotMatch(read(name),/devis-impression-3d\.html/,name);
 });
