@@ -5,6 +5,14 @@
   if (!menu || !nav) return;
   const services = nav.querySelector('.services-menu');
   const header = nav.closest('.header');
+  // Sur les pages de prestation, marquer l'activité sans varier le header partagé.
+  const currentService = [...nav.querySelectorAll('.nav-service[href], .services-links a[href]')]
+    .find(link => new URL(link.href, location.href).pathname === location.pathname);
+  if (currentService) {
+    currentService.setAttribute('aria-current', 'page');
+    if (services?.contains(currentService)) services.dataset.active = 'true';
+  }
+
 
   function setMenu(open) {
     if (!open && services) services.open = false;

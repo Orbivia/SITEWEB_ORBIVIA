@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,mkdir,readFile,writeFile,rm} from 'node:fs/promises';
 import {tmpdir} from 'node:os';
 import {dirname,resolve,join,extname,sep} from 'node:path';
 import {fileURLToPath} from 'node:url';
@@ -38,6 +38,14 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   const evalJS=async expression=>{const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error('Chrome: '+r.exceptionDetails.text+' '+r.exceptionDetails.exception?.description);return r.result.value;};
   await call('Page.enable');await call('Runtime.enable');
   await call('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'reduce'}]});
+  const previewDir=globalThis.process.env.ORBIVIA_NAV_PREVIEW_DIR;
+  async function capture(name,width,height){
+   if(!previewDir)return;
+   await mkdir(previewDir,{recursive:true});
+   const shot=await call('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width,height,scale:1},captureBeyondViewport:false});
+   await writeFile(join(previewDir,name+'.png'),Buffer.from(shot.data,'base64'));
+  }
+
   async function navigate(path){
    await call('Page.navigate',{url:origin+path});
    for(let i=0;i<70;i++){if(await evalJS(`location.pathname===${JSON.stringify(path)}&&document.readyState==='complete'&&!!document.querySelector('#navigation')`))return;await delay(100);}
@@ -50,12 +58,22 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
    const base=await evalJS(`(()=>{const q=s=>document.querySelector(s),visible=e=>e&&e.getClientRects().length>0,r=e=>e.getBoundingClientRect();return {width:document.documentElement.scrollWidth,inner:innerWidth,navVisible:visible(q('#navigation')),quick:visible(q('.home-universe-nav')),links:[...document.querySelectorAll('.home-universe-nav a')].map(e=>({h:r(e).height,bottom:r(e).bottom,left:r(e).left,right:r(e).right})),cards:document.querySelectorAll('#expertises article').length}})()`);
    assert.ok(base.width<=base.inner+2,`débordement ${w}: ${base.width}`);assert.equal(base.cards,3);
    assert.equal(base.navVisible,!mobile,`menu initial ${w}`);assert.equal(base.quick,mobile,`accès mobile ${w}`);
-   if(mobile){
+   if(!mobile){
+    const cards=await evalJS(`(()=>[...document.querySelectorAll('#navigation .nav-service')].map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,left:r.left,right:r.right,icon:e.querySelector('.nav-icon').getBoundingClientRect().width,subtitle:getComputedStyle(e.querySelector('.nav-subtitle')).display}}))()`);
+    assert.equal(cards.length,3);for(const r of cards)assert.ok(r.h>=44&&r.icon>=16&&r.left>=0&&r.right<=w,`carte de navigation ${w}: ${JSON.stringify(r)}`);
+    assert.ok(cards.every(r=>(w>1100)===(r.subtitle!=='none')),`sous-libellés ${w}`);
+   }
+
+   if(w===1440)await capture('menu-desktop',w,145);
+   if(w===390)await capture('menu-mobile',w,168);
+  if(mobile){
     assert.equal(base.links.length,3);for(const l of base.links)assert.ok(l.h>=44&&l.bottom<=h&&l.left>=0&&l.right<=w,`raccourci hors viewport ${w}: ${JSON.stringify(l)}`);
     await evalJS(`document.querySelector('.menu').click()`);
    }
    await evalJS(`document.querySelector('#navigation summary').click()`);
-   const opened=await evalJS(`(()=>{const nav=document.querySelector('#navigation');const summary=nav.querySelector('summary');const links=[...nav.querySelectorAll('.services-links a')];const visible=e=>e.getClientRects().length>0;return {open:summary.parentElement.open,sub:links.map(e=>({text:e.textContent,h:e.getBoundingClientRect().height,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,visible:visible(e)})),direct:[...nav.querySelectorAll(':scope > a')].map(e=>({text:e.textContent.trim(),visible:visible(e),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))}})()`);
+   const opened=await evalJS(`(()=>{const nav=document.querySelector('#navigation');const summary=nav.querySelector('summary');const links=[...nav.querySelectorAll('.services-links a')];const visible=e=>e.getClientRects().length>0;return {open:summary.parentElement.open,sub:links.map(e=>({text:e.textContent,h:e.getBoundingClientRect().height,left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right,visible:visible(e)})),direct:[...nav.querySelectorAll(':scope > a')].map(e=>({text:e.querySelector('.nav-label')?.textContent.trim()||e.textContent.trim(),visible:visible(e),left:e.getBoundingClientRect().left,right:e.getBoundingClientRect().right}))}})()`);
+   if(w===1440)await capture('project-desktop',w,310);
+   if(w===390)await capture('project-mobile',w,660);
    assert.equal(opened.open,true,`Project ouvre ${w}`);assert.equal(opened.sub.length,3);
    for(const l of opened.sub)assert.ok(l.visible&&l.h>=44&&l.left>=0&&l.right<=w,`sous-lien ${w} ${JSON.stringify(l)}`);
    assert.deepEqual(opened.direct.slice(0,4).map(x=>x.text),['Lab','Print','Réalisations','Outils']);
@@ -71,10 +89,12 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   await navigate('/index.html');await evalJS(`document.querySelector('.home-universe-nav a[href="accompagnement-reglementaire-ce.html"]').click()`);
   for(let i=0;i<50;i++){if(await evalJS(`location.pathname==='/accompagnement-reglementaire-ce.html'&&!!document.querySelector('.service-universe')`))break;await delay(100);}
   assert.equal(await evalJS(`document.querySelector('.service-universe')?.textContent`),'Orbivia Lab');
+  assert.equal(await evalJS(`document.querySelector('#navigation a[href="/accompagnement-reglementaire-ce.html"]').getAttribute('aria-current')`),'page');
   await evalJS(`document.querySelector('a[href="conception-electronique.html#audit-pcb"]').click()`);
   for(let i=0;i<50;i++){if(await evalJS(`location.pathname==='/conception-electronique.html'&&location.hash==='#audit-pcb'&&!!document.querySelector('#audit-pcb')`))break;await delay(100);}
   assert.equal(await evalJS(`location.hash`),'#audit-pcb');
   assert.equal(await evalJS(`document.querySelector('#audit-pcb h2')?.textContent`),'Audit PCB avant fabrication');
+  assert.equal(await evalJS(`document.querySelector('#navigation .services-menu').dataset.active`),'true');
   // Capturer uniquement les teintes et plages réellement dessinées par le viewer WebGL local.
   await call('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const P=WebGLRenderingContext.prototype,loc=P.getUniformLocation,u=P.uniform3f,d=P.drawArrays,c=P.clear,tints=new WeakSet();P.getUniformLocation=function(program,name){const l=loc.call(this,program,name);if(name==='tint'&&l)tints.add(l);return l};P.uniform3f=function(l,x,y,z){if(tints.has(l))this.__orbiviaTint=[x,y,z];return u.call(this,l,x,y,z)};P.clear=function(...args){if(this.canvas.id==='meshcanvas')window.__orbiviaDraw=[];return c.apply(this,args)};P.drawArrays=function(mode,start,count){if(this.canvas.id==='meshcanvas'&&count>0){(window.__orbiviaDraw??=[]).push({start,count,tint:this.__orbiviaTint})}return d.call(this,mode,start,count)}})()`});
   // Page Print unifiée, vraie redirection et navigation, géométrie synthétique locale.

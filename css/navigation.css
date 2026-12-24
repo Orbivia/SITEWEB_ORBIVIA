@@ -1,41 +1,72 @@
-/* Le devis FDM et l’analyseur 3D ont leurs propres styles de page. */
+/* En-tête : trois activités, puis navigation générale et action principale. */
 .header.standalone { position:relative; z-index:5; --yellow:#e7a116 }
+.header .menu { border-radius:6px }
 .standalone .menu { display:none; background:white; border:1px solid #ddd; color:inherit; font-size:20px; min-width:44px; min-height:44px }
-.standalone #navigation { display:flex; align-items:center; gap:24px; font-size:.82rem; font-weight:500 }
-.standalone #navigation .nav-cta { padding:12px 18px; background:var(--yellow) }
-.header #navigation .nav-cta { display:inline-flex; align-items:center; gap:.4em }
-.header .services-menu { position:relative; padding:0; margin:0; border:0 }
-.header .services-menu summary {
-  display:flex; align-items:center; gap:.65em; min-height:44px; list-style:none;
-  font-size:.82rem; font-weight:500; cursor:pointer; color:inherit;
+.header #navigation, .standalone #navigation { display:flex; align-items:center; gap:14px; font-size:.82rem; font-weight:500 }
+.header #navigation a.nav-cta {
+  display:inline-flex; align-items:center; justify-content:center; gap:.55em;
+  min-height:46px; padding:11px 17px; border-radius:6px;
+  background:var(--yellow,#e7a116); color:#171d23; font-weight:700; white-space:nowrap;
 }
+.header #navigation .nav-cta:hover { background:#f6bf3c }
+.header .services-menu { position:relative; padding:0; margin:0; border:0 }
+.header #navigation .nav-service {
+  display:flex; align-items:center; gap:9px; min-height:51px; padding:7px 10px;
+  background:#f7f8f8; border:1px solid #e0e4e6; border-radius:6px;
+  font-size:.85rem; line-height:1.15; cursor:pointer; color:#20272e;
+  white-space:nowrap; list-style:none; text-decoration:none;
+}
+.header #navigation .nav-service:is(:hover,:focus-visible,[aria-current]),
+.header .services-menu[data-active] .nav-service,
+.header .services-menu[open] .nav-service {
+  background:#fff8e9; border-color:#d6b466; text-decoration:none;
+}
+.nav-icon {
+  flex:0 0 auto; width:20px; height:20px; color:#91610f; fill:none; stroke:currentColor;
+  stroke-width:1.55; stroke-linecap:round; stroke-linejoin:round;
+}
+.nav-service-copy { display:flex; flex-direction:column; gap:3px }
+.nav-label { display:block; font-size:.87rem; font-weight:700; letter-spacing:-.02em }
+.nav-subtitle { display:block; color:#616b73; font-size:.67rem; font-weight:500; line-height:1.15 }
 .services-menu summary::-webkit-details-marker { display:none }
 .services-menu summary::after {
-  content:""; width:.45em; height:.45em; border:solid currentColor;
-  border-width:0 1.5px 1.5px 0; transform:translateY(-15%) rotate(45deg);
+  content:""; flex:0 0 auto; width:.42em; height:.42em; border:solid currentColor;
+  border-width:0 1.5px 1.5px 0; transform:translateY(-15%) rotate(45deg); margin-left:2px;
 }
 .services-menu[open] summary::after { transform:translateY(15%) rotate(225deg) }
 .services-links {
-  position:absolute; top:100%; left:-16px; min-width:240px; padding:6px; background:white;
-  box-shadow:0 10px 24px #17202a1c; border:1px solid var(--line,#ddd); border-top:3px solid var(--yellow);
+  position:absolute; top:calc(100% + 6px); left:0; min-width:220px; padding:5px; background:white;
+  box-shadow:0 10px 24px #17202a1c; border:1px solid #dfe3e5; border-top:3px solid var(--yellow,#e7a116); border-radius:6px;
 }
-.header #navigation .services-links a { display:flex; align-items:center; min-height:44px; padding:8px 12px }
-.header #navigation .services-links a:is(:hover,:focus-visible) { background:#fff6e3 }
+.header #navigation .services-links a {
+  display:flex; align-items:center; min-height:44px; padding:8px 12px; text-decoration:none; border-radius:3px;
+}
+.header #navigation .services-links a:is(:hover,:focus-visible,[aria-current]) { background:#fff6e3 }
+.header #navigation > a:not(.nav-service):not(.nav-cta) { font-weight:550; color:#45505a }
 .header :is(a,summary,button):focus-visible { outline:2px solid #805600; outline-offset:2px }
 @media (min-width:769px) and (max-width:1100px) {
-  .header .services-menu summary { font-size:.76rem }
-  .standalone #navigation { gap:16px }
+  .header #navigation, .standalone #navigation { gap:11px }
+  .header #navigation .nav-service { gap:6px; min-height:44px; padding:7px 8px }
+  .header #navigation .nav-icon { width:17px; height:17px }
+  .header #navigation .nav-label { font-size:.81rem }
+  .header #navigation .nav-subtitle { display:none }
+  .header #navigation a.nav-cta { min-height:44px; padding-inline:11px }
 }
 @media (max-width:768px) {
   .standalone .menu { display:block }
+  .header #navigation, .standalone #navigation { display:none; gap:6px }
   .standalone #navigation {
-    display:none; position:absolute; top:100%; inset-inline:0; flex-direction:column; align-items:stretch;
-    gap:2px; padding:16px; max-height:calc(100dvh - 90px); overflow-y:auto; background:white; box-shadow:0 12px 20px #171d2314;
+    position:absolute; top:100%; inset-inline:0; flex-direction:column; align-items:stretch;
+    padding:16px; max-height:calc(100dvh - 90px); overflow-y:auto; background:white; box-shadow:0 12px 20px #171d2314;
   }
-  .standalone #navigation.open { display:flex }
+  .header #navigation.open { display:flex }
   .standalone #navigation a { display:flex; align-items:center; min-height:44px; padding:10px; font-size:.9rem }
-  .header .services-menu summary { padding:10px; font-size:.9rem }
-  .services-links { position:static; min-width:0; padding:0 0 0 6px; margin-left:12px; box-shadow:none; border:0; border-left:3px solid var(--yellow) }
+  .header #navigation .nav-service { min-height:54px; padding:8px 12px }
+  .header #navigation .nav-service-copy { flex:1 }
+  .header #navigation .nav-label { font-size:.92rem }
+  .header #navigation .nav-subtitle { font-size:.74rem; display:block }
+  .services-links { position:static; min-width:0; padding:0 0 0 6px; margin:5px 0 0 14px; box-shadow:none; border:0; border-left:3px solid var(--yellow,#e7a116); border-radius:0 }
+  .header #navigation a.nav-cta { width:100%; margin-top:3px }
 }
 
 /* Marque de service, sans retirer le titre descriptif de la prestation. */
@@ -48,19 +79,22 @@
   .home #expertises .expertise-links a { min-height:44px }
 }
 
-/* Sur mobile, les trois univers sont accessibles sans déplier le menu. */
+/* Les trois activités restent visibles sur l'accueil mobile, sans ouvrir le menu. */
 .home-universe-nav { display:none }
 @media (max-width:768px) {
   .home-universe-nav {
-    display:grid; grid-template-columns:repeat(3,minmax(0,1fr));
-    border-block:1px solid var(--line); margin-top:4px;
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px;
+    margin-top:4px;
   }
   .home-universe-nav a {
     display:flex; flex-direction:column; align-items:center; justify-content:center;
-    min-height:54px; padding:6px 3px; line-height:1.25; text-align:center;
+    min-height:59px; padding:7px 3px; border:1px solid #dfe3e5; border-radius:6px;
+    background:#f7f8f8; line-height:1.25; text-align:center; text-decoration:none;
   }
-  .home-universe-nav a+a { border-left:1px solid var(--line) }
-  .home-universe-nav strong { font-size:.94rem; font-weight:650 }
-  .home-universe-nav small { font-size:.72rem; color:var(--muted); margin-top:3px }
-  .home-universe-nav a:focus-visible { outline:2px solid #805600; outline-offset:-2px }
+  .home-universe-nav a:is(:hover,:focus-visible) { background:#fff8e9; border-color:#d6b466 }
+  .home-nav-label { display:flex; align-items:center; gap:4px }
+  .home-nav-label .nav-icon { width:16px; height:16px }
+  .home-universe-nav strong { font-size:.88rem; font-weight:700; letter-spacing:-.02em }
+  .home-universe-nav small { font-size:.70rem; color:#616b73; margin-top:3px }
+  .home-universe-nav a:focus-visible { outline:2px solid #805600; outline-offset:2px }
 }
