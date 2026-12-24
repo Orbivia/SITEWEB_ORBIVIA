@@ -188,34 +188,75 @@ def journeys(p,mobile):
 
 def stock_color(p):
     p.goto(BASE+'devis-impression-3d.html#dimensions')
-    p.click('label:has([name="stock"][value="petg"])')
     p.fill('#x','100')
     p.fill('#y','60')
     p.fill('#z','30')
     p.fill('#qty','5')
+    assert p.locator('#palette input[name=color]').count()==10
+    assert p.locator('#palette input[value=noir]').is_checked()
+    assert p.locator('#palette input[value=gris]').count()==0
+    assert '10101' in p.inner_text('#tintName')
+    assert 'PLA_Basic' in p.get_attribute('#material-tds','href')
     p.click('#palette label[title="Jaune"]')
-    assert '59' in p.inner_text('#headline')
+    yellow=p.inner_text('#headline')
+    assert '10400' in p.input_value('#send-summary')
+    p.click('label:has([name="stock"][value="petg"])')
+    assert p.locator('#palette input[name=color]').count()==3
+    assert p.locator('#palette input[value=noir]').is_checked()
+    assert p.locator('#palette input[value=jaune]').count()==0
+    assert '30105' in p.input_value('#send-summary')
+    assert 'PETG_Basic' in p.get_attribute('#material-tds','href')
+    assert '53' in p.inner_text('#headline')
     p.evaluate('window.__captureColorFrame=true')
     p.click('#palette label[title="Blanc"]')
     assert '53' in p.inner_text('#headline')
+    assert '30106' in p.input_value('#send-summary')
     assert '−10 % noir/blanc' in p.inner_text('#message')
     assert '−4 % série' in p.inner_text('#message')
     # Un rendu opaque blanc est achromatique, quel que soit l'angle des faces.
     p.wait_for_function('window.__colorFrameStats && window.__colorFrameStats.opaque > 10')
     stats=p.evaluate('window.__colorFrameStats')
     assert stats['spread']<=2,stats
-    p.click('#palette label[title="Noir"]')
-    assert '53' in p.inner_text('#headline')
+    p.click('label:has([name="stock"][value="pla"])')
+    assert p.locator('#palette input[value=noir]').is_checked()
+    assert p.inner_text('#headline')!=yellow
+    assert '10101' in p.input_value('#send-summary')
+    p.click('#palette label[title="Autre couleur sur devis"]')
+    p.fill('#custom','RAL 5015')
+    assert 'Sur devis' in p.inner_text('#headline')
+    assert 'RAL 5015' in p.input_value('#send-summary')
+    for material,count,first,code,tds in [('plaPure',4,'noir','17101','PLA_PURE'),('petgMatte',2,'blanc','35100','PETG_Matte'),('plaSilk',2,'or','13405','PLA_Silk')]:
+        p.select_option('#material',material)
+        assert p.locator('#palette input[name=color]').count()==count
+        assert p.locator('#palette input[value='+first+']').is_checked()
+        assert code in p.inner_text('#tintName')
+        assert code in p.input_value('#send-summary')
+        assert tds in p.get_attribute('#material-tds','href')
+        assert 'Sur devis' in p.inner_text('#headline')
+        assert not p.is_visible('#tierBox')
+        assert not p.is_visible('#stock-offer')
+        assert p.input_value('#custom')==''
+    p.select_option('#material','abs')
+    assert p.locator('#palette input[name=color]').count()==1
+    assert p.locator('#palette input[value=perso]').is_checked()
+    assert 'Couleur à préciser' in p.inner_text('#tintName')
+    assert not p.is_visible('#material-tds-row')
+    assert 'Sur devis' in p.inner_text('#headline')
+    assert not p.is_visible('#tierBox')
+    p.click('label:has([name="stock"][value="petg"])')
     p.fill('#x','10')
     p.fill('#y','10')
     p.fill('#z','10')
     p.fill('#qty','1')
     assert '12' in p.inner_text('#headline')
     assert 'Minimum de commande' in p.inner_text('#message')
-    p.select_option('#material','abs')
+    p.locator('details.usage summary').click()
+    p.select_option('#risk','special')
     assert 'Sur devis' in p.inner_text('#headline')
-    assert not p.is_visible('#tierBox')
-    print('Tarif stock, minimum et fragment blanc neutre OK',flush=True)
+    p.select_option('#risk','standard')
+    p.fill('#qty','31')
+    assert 'Sur devis' in p.inner_text('#headline')
+    print('Palette par matière, références, TDS, tarif et blanc neutre OK',flush=True)
 
 if __name__=='__main__':
     response='confirmed'
