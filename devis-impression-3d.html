@@ -135,6 +135,16 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 .stagefoot{justify-content:space-between}
 .stagefoot .orbit{margin-left:auto}
 @media(max-width:720px){.intro{padding:14px 0 14px}.intro h1{font-size:clamp(32px,8vw,44px)}}
+/* Pré-analyse locale : sous l’aperçu, sans verdict de fabrication. */
+#geometry-check{order:-1;border:1px solid var(--line);border-left:3px solid #aeb8bf;padding:12px 14px;background:#fff;font-size:13px;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+#geometry-check[data-status=blocked]{border-left-color:#b84338}
+#geometry-check[data-status=warning],#geometry-check[data-status=not_executed]{border-left-color:var(--amber)}
+#geometry-check[data-status=ok]{border-left-color:#3b8560}
+#geometry-title{font-size:14px;font-weight:650;margin:0}
+#geometry-note{color:var(--muted);font-size:12px;margin:6px 0 0}
+#geometry-issues{margin:8px 0 0;padding-left:19px}
+#geometry-issues:empty{display:none}
+#geometry-issues li{margin:3px 0}
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header><div class="wrap site-head header standalone"><a class="brand" href="/" aria-label="Orbivia — Accueil">Orbivia</a><button type="button" class="menu" aria-expanded="false" aria-controls="navigation" aria-label="Ouvrir le menu">☰</button><nav id="navigation" aria-label="Navigation principale">
@@ -210,10 +220,16 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span></div>
 <canvas id="meshcanvas" tabindex="0" role="img"></canvas>
 <div class="stagefoot"><span id="viewinfo"></span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
+<section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
+<h2 id="geometry-title">Pré-analyse géométrique</h2>
+<ul id="geometry-issues"></ul>
+<p id="geometry-note">Contrôle local indicatif, non exhaustif. Validation dans Bambu Studio avant devis.</p>
+</section>
 </div></div>
 <p class="note">Minimum 12 € HT · Remise série jusqu’à 20 %. Hors supports, modélisation et livraison. Prix confirmé au devis.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
 <script type="module">
 'use strict';
+import {analyzePrintabilityAsync} from './js/printability.mjs';
 // Teintes des références physiquement recensées. Codes/couleurs : catalogue officiel Bambu Lab.
 // Le volume en stock et la disponibilité ne sont pas estimés à partir de cette palette.
 const colors={
@@ -324,6 +340,7 @@ function compute(s){
  if(s.qty>30||(s.mesh?.partCount??1)*s.qty>30) return {kind:'contact',reason:'Pour plus de 30 pièces au total, nous chiffrons la série sur devis.'};
  if(s.loading) return {kind:'pending',reason:'Analyse du fichier en cours…'};
  if(s.fileError) return {kind:'contact',reason:'Fichier non analysable automatiquement. Saisissez les dimensions pour obtenir un ordre de grandeur, ou demandez un devis.'};
+ if(s.diagnostic?.blocking)return {kind:'contact',reason:'Défaut géométrique détecté : vérification nécessaire avant chiffrage.'};
  if(s.mesh?.manualReason)return {kind:'contact',reason:s.mesh.manualReason};
  if(!Number.isInteger(s.qty)||s.qty<1||!s.dims?.every(x=>Number.isFinite(x)&&x>=1&&x<=2000)) return {kind:'pending',reason:'Indiquez les trois dimensions ou choisissez un fichier, ainsi qu’une quantité entière.'};
  const [x,y,z]=s.dims;
@@ -613,6 +630,31 @@ async function model3mf(buf){
 }
 const el=(x)=>document.getElementById(x);
 let root=el('form'),mesh=null,epoch=0,loading=false,fileError=false;
+let diagnostic=null, diagnosticController=null, selectedMode='file';
+function cancelAnalysis(){
+ ++epoch;
+ diagnosticController?.abort();
+ diagnosticController=null;diagnostic=null;mesh=null;loading=false;fileError=false;
+}
+function renderDiagnostic(file){
+ const panel=el('geometry-check');
+ panel.hidden=!file||!mesh;
+ if(panel.hidden)return;
+ const title=el('geometry-title'), list=el('geometry-issues');
+ list.replaceChildren();
+ const status=diagnostic?.status||'pending';
+ panel.dataset.status=status;
+ title.textContent=({pending:'Pré-analyse en cours…',blocked:'Maillage à vérifier · Sur devis',warning:'Points à vérifier',not_executed:'Pré-analyse non concluante',ok:'Aucun défaut détecté lors du contrôle'})[status]||'Pré-analyse géométrique';
+ const issues=diagnostic?.issues||[];
+ // Défauts avant avertissements ; conserver l’indice de pièce, sans envoyer les données.
+ const ordered=[...issues].sort((a,b)=>(a.severity==='error'?0:1)-(b.severity==='error'?0:1));
+ for(const issue of ordered.slice(0,5)){
+  const li=document.createElement('li');
+  li.textContent=(Number.isInteger(issue.pieceIndex)&&mesh.partCount>1?'Pièce '+(issue.pieceIndex+1)+' : ':'')+issue.message;
+  list.append(li);
+ }
+ if(ordered.length>5){const li=document.createElement('li');li.textContent=(ordered.length-5)+' autre(s) point(s) à vérifier dans le trancheur.';list.append(li);}
+}
 const mode=()=>root.querySelector('input[name=mode]:checked').value;
 const choose=(id)=>el(id).selectedOptions[0].textContent;
 let paletteMaterial='';
@@ -812,8 +854,9 @@ function render(){
  el('more').disabled=el('qty').valueAsNumber>=9999;
  const liveDims=file?mesh?.dims:inputs.map(x=>x.valueAsNumber);
  const dims=liveDims;
- const s={material,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
+ const s={material,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,diagnostic:file?diagnostic:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
+ renderDiagnostic(file);
  const r=compute(s), has=r.kind==='price';
  const partCount=file?(mesh?.partCount??1):1, multi=partCount>1, instanceLabel=mesh?.assemblyUncertain?'instances':'pièces';
  el('qty-label').textContent=multi?'Quantité de lots du fichier':'Quantité';
@@ -839,6 +882,7 @@ function render(){
  if(file&&mesh?.plates>1)lines.push('Nombre de plateaux détectés : '+mesh.plates);
  if(file&&mesh?.skipped)lines.push('Instances non imprimables ignorées : '+mesh.skipped);
  if(file&&mesh?.manualReason)lines.push('Chiffrage manuel : '+mesh.manualReason);
+ else if(file&&diagnostic?.blocking)lines.push('Chiffrage manuel : défaut géométrique détecté, contrôle dans Bambu Studio nécessaire.');
  if(has){
   lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
   if(r.stockDiscount)lines.push('Tarif noir/blanc : −'+r.stockDiscount+' % sur la fabrication.');
@@ -917,7 +961,7 @@ el('fdm-send').addEventListener('submit',async e=>{
  el('receipt').scrollIntoView({block:'center',behavior:'instant'});
 });
 async function parseFile(){
- const my=++epoch,fl=el('file').files[0];mesh=null;loading=!!fl;fileError=false;
+ cancelAnalysis();const my=epoch,fl=el('file').files[0];loading=!!fl;fileError=false;
  el('file-name').textContent=fl?.name||'Aucun fichier sélectionné';
  el('file-name').title=fl?.name||'';
  el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
@@ -928,13 +972,29 @@ async function parseFile(){
  mesh=found;
  const multi=found.partCount>1, details=multi?found.partCount+(found.assemblyUncertain?' instances':' pièces')+' · encombrement global du lot : ':'Dimensions détectées : ';
  el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
+ render();
+ const controller=new AbortController();diagnosticController=controller;
+ try{
+  const result=await analyzePrintabilityAsync(Array.isArray(found.parts)?found.parts:found,{}, {signal:controller.signal});
+  if(my===epoch&&!controller.signal.aborted)diagnostic=result;
+ }catch{
+  if(my===epoch&&!controller.signal.aborted)diagnostic={status:'not_executed',blocking:false,issues:[{severity:'warning',message:'Pré-analyse locale indisponible.'}]};
+ }
  }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=/\.st(?:e)?p$/i.test(fl.name)?'Fichier STEP prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
- finally{if(my===epoch){loading=false;render();}}
+ finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('risk').addEventListener('change',render);
-root.addEventListener('input',e=>{if(e.target.id!=='file')render();});
-root.addEventListener('change',e=>{if(e.target.id==='file')parseFile();else render();});
+function handleMode(){
+ const next=mode();
+ if(next===selectedMode)return false;
+ selectedMode=next;
+ if(next==='dims'){cancelAnalysis();render();}
+ else parseFile();
+ return true;
+}
+root.addEventListener('input',e=>{if(e.target.name==='mode'){handleMode();return;}if(e.target.id!=='file')render();});
+root.addEventListener('change',e=>{if(e.target.id==='file')parseFile();else if(e.target.name==='mode'){if(!handleMode())render();}else render();});
 root.addEventListener('submit',e=>e.preventDefault());
 if(location.hash==='#dimensions')root.querySelector('[name="mode"][value="dims"]').checked=true;
-render();
+selectedMode=mode();render();
 </script></body></html>
