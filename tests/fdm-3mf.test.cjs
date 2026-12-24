@@ -148,6 +148,7 @@ test('3MF lot : rendu réel des quantités, prix unitaire par lot et récapitula
  const tiers=[1,5,10,20,30];el('tierRows').rows=tiers.map(()=>({cells:[{firstChild:{setAttribute(){}}},{},{}]}));
  let state='editing',directReady=false,directDeliveryEnabled=true,mesh=fixtureMesh,loading=false,fileError=false;
  const root={querySelector(){return {value:'noir'}}};
+ let diagnostic=null; const renderDiagnostic=()=>{};
  const mode=()=> 'file',selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
  const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6;
  `;
@@ -155,8 +156,8 @@ test('3MF lot : rendu réel des quantités, prix unitaire par lot et récapitula
  source.slice(source.indexOf('const colors='),source.indexOf('const limitBytes='))+
  source.slice(source.indexOf('const machineRate='),source.indexOf('function stl('))+program+
  source.slice(source.indexOf('function render()'),source.indexOf("el('contact').addEventListener('click'"))+
- '({el,render})',{fixtureMesh:m});
- const {el,render}=fixture;
+ '({el,render,setDiagnostic:d=>diagnostic=d})',{fixtureMesh:m});
+ const {el,render,setDiagnostic}=fixture;
  render();
  assert.equal(el('qty-label').textContent,'Quantité de lots du fichier');
  assert.equal(el('tier-unit').textContent,'Par lot HT');
@@ -168,4 +169,38 @@ test('3MF lot : rendu réel des quantités, prix unitaire par lot et récapitula
  el('qty').valueAsNumber=16;render();
  assert.equal(el('headline').textContent,'Sur devis');assert.equal(el('tierBox').hidden,true);
  assert.match(el('send-summary').value,/Pièces au total : 32/);assert.doesNotMatch(el('send-summary').value,/Estimation affichée/);
+ el('qty').valueAsNumber=3;
+ setDiagnostic({status:'warning',blocking:false});render();assert.match(el('headline').textContent,/ HT$/);
+ setDiagnostic({status:'not_executed',blocking:false});render();assert.match(el('headline').textContent,/ HT$/);
+ setDiagnostic({status:'blocked',blocking:true});render();assert.equal(el('headline').textContent,'Sur devis');assert.equal(el('tierBox').hidden,true);
+ assert.match(el('send-summary').value,/Chiffrage manuel : défaut géométrique détecté/);assert.doesNotMatch(el('send-summary').value,/Estimation affichée/);
+ setDiagnostic(null);render();assert.match(el('headline').textContent,/ HT$/);
+});
+
+test('Pré-analyse : annuler une lecture obsolète, masquer le diagnostic en mode dimensions et recalculer au retour',async()=>{
+ const code=source.slice(source.indexOf('function cancelAnalysis()'),source.indexOf('const mode=()=>root.querySelector'))+
+ source.slice(source.indexOf('async function parseFile()'),source.indexOf("el('risk').addEventListener('change',render);"))+
+ source.slice(source.indexOf('function handleMode()'),source.indexOf("root.addEventListener('input',e=>{if(e.target.name==='mode')"));
+ const fixture=vm.runInNewContext(`
+ let epoch=0,mesh=null,loading=false,fileError=false,diagnostic=null,diagnosticController=null,selectedMode='file';
+ let selection='file',mode=()=>selection;
+ const el=k=>elements[k]??=( {textContent:'',hidden:false,replaceChildren(){},dataset:{}} ),elements={};
+ const deferred=[];const render=()=>{renders.push({mesh,loading,diagnostic,mode:selection});};
+ const renders=[],limitBytes=2e7,round=x=>x;
+ const stl=data=>({dims:[10,10,10],preview:new Float32Array(9),volume:1000,partCount:1});
+ const analyzePrintabilityAsync=(input,opt,{signal})=>new Promise(resolve=>deferred.push({signal,resolve}));
+ `+code+`({el,deferred,renders,parseFile,handleMode,setMode:m=>selection=m,getState:()=>({mesh,loading,diagnostic})})`,{AbortController,Float32Array});
+ fixture.el('file').files=[{name:'a.stl',size:10,arrayBuffer:async()=>new ArrayBuffer(10)}];
+ let initial=fixture.parseFile();await new Promise(r=>setImmediate(r));
+ assert.equal(fixture.deferred.length,1);assert.equal(fixture.getState().loading,true);
+ fixture.setMode('dims');fixture.handleMode();assert.equal(fixture.deferred[0].signal.aborted,true);assert.equal(fixture.getState().mesh,null);
+ fixture.deferred[0].resolve({status:'blocked',blocking:true});await initial;
+ assert.equal(fixture.getState().diagnostic,null);
+ fixture.setMode('file');fixture.handleMode();await new Promise(r=>setImmediate(r));
+ assert.equal(fixture.deferred.length,2);
+ fixture.el('file').files=[{name:'b.stl',size:10,arrayBuffer:async()=>new ArrayBuffer(10)}];
+ let latest=fixture.parseFile();await new Promise(r=>setImmediate(r));
+ assert.equal(fixture.deferred[1].signal.aborted,true);assert.equal(fixture.deferred.length,3);
+ fixture.deferred[1].resolve({status:'blocked',blocking:true});fixture.deferred[2].resolve({status:'ok',blocking:false});await latest;
+ assert.equal(fixture.getState().diagnostic.status,'ok');assert.equal(fixture.getState().loading,false);
 });
