@@ -137,3 +137,35 @@ test('STL : le parser historique extrait toujours un cube',()=>{
  const lines=['solid cube'];for(const [a,b,c,d] of [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]])for(const tri of [[a,b,c],[a,c,d]])lines.push('facet normal 0 0 0','outer loop',...tri.map(i=>'vertex '+v[i].join(' ')),'endloop','endfacet');lines.push('endsolid cube');
  const b=Buffer.from(lines.join('\n')),m=stl(b.buffer.slice(b.byteOffset,b.byteOffset+b.byteLength));close(m.volume,1000);assert.equal(m.preview.length,12*9);
 });
+
+test('3MF lot : rendu réel des quantités, prix unitaire par lot et récapitulatif sans ambiguïté',async()=>{
+ const m=await model3mf(zip(bambu()));
+ const program=`
+ const els=new Proxy({}, {get(o,k){return o[k]??=({value:'',hidden:false,focus(){},scrollIntoView(){},reportValidity(){return true},addEventListener(){}})}});
+ const el=k=>els[k];
+ el('fdm-send').hidden=true;el('risk').checked=false;el('shape').value='simple';el('qty').valueAsNumber=3;
+ el('file').files=[{name:'fixture.3mf',size:2000}];
+ const tiers=[1,5,10,20,30];el('tierRows').rows=tiers.map(()=>({cells:[{firstChild:{setAttribute(){}}},{},{}]}));
+ let state='editing',directReady=false,directDeliveryEnabled=true,mesh=fixtureMesh,loading=false,fileError=false;
+ const root={querySelector(){return {value:'noir'}}};
+ const mode=()=> 'file',selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
+ const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6;
+ `;
+ const fixture=vm.runInNewContext(
+ source.slice(source.indexOf('const colors='),source.indexOf('const limitBytes='))+
+ source.slice(source.indexOf('const machineRate='),source.indexOf('function stl('))+program+
+ source.slice(source.indexOf('function render()'),source.indexOf("el('contact').addEventListener('click'"))+
+ '({el,render})',{fixtureMesh:m});
+ const {el,render}=fixture;
+ render();
+ assert.equal(el('qty-label').textContent,'Quantité de lots du fichier');
+ assert.equal(el('tier-unit').textContent,'Par lot HT');
+ assert.match(el('headline').textContent,/ HT$/);
+ assert.match(el('message').textContent,/3 lots · 6 pièces au total/);
+ assert.match(el('send-summary').value,/Quantité : 3\nUnité de quantité : lot du fichier \(2 pièces par lot\)\.\nPièces au total : 6/);
+ assert.equal(el('tierRows').rows[3].cells[1].textContent,'Sur devis');
+ assert.equal(el('tierRows').rows[3].cells[2].textContent,'—');
+ el('qty').valueAsNumber=16;render();
+ assert.equal(el('headline').textContent,'Sur devis');assert.equal(el('tierBox').hidden,true);
+ assert.match(el('send-summary').value,/Pièces au total : 32/);assert.doesNotMatch(el('send-summary').value,/Estimation affichée/);
+});
