@@ -182,7 +182,7 @@ test('Pré-analyse : annuler une lecture obsolète, masquer le diagnostic en mod
  source.slice(source.indexOf('async function parseFile()'),source.indexOf("el('risk').addEventListener('change',render);"))+
  source.slice(source.indexOf('function handleMode()'),source.indexOf("root.addEventListener('input',e=>{if(e.target.name==='mode')"));
  const fixture=vm.runInNewContext(`
- let epoch=0,mesh=null,loading=false,fileError=false,diagnostic=null,diagnosticController=null,selectedMode='file';
+ let epoch=0,mesh=null,loading=false,fileError=false,diagnostic=null,diagnosticController=null,selectedMode='file',showDiagnosticTint=true;
  let selection='file',mode=()=>selection;
  const el=k=>elements[k]??=( {textContent:'',hidden:false,replaceChildren(){},dataset:{}} ),elements={};
  const deferred=[];const render=()=>{renders.push({mesh,loading,diagnostic,mode:selection});};
@@ -203,4 +203,31 @@ test('Pré-analyse : annuler une lecture obsolète, masquer le diagnostic en mod
  assert.equal(fixture.deferred[1].signal.aborted,true);assert.equal(fixture.deferred.length,3);
  fixture.deferred[1].resolve({status:'blocked',blocking:true});fixture.deferred[2].resolve({status:'ok',blocking:false});await latest;
  assert.equal(fixture.getState().diagnostic.status,'ok');assert.equal(fixture.getState().loading,false);
+});
+
+test('Diagnostic visuel : pièces Bambu distinctes, rouge bloquant, orange heuristique, limitations neutres',async()=>{
+ const mesh=await model3mf(zip(bambu()));
+ const code=source.slice(source.indexOf('const diagnosticLabels='),source.indexOf('function renderDiagnostic(file)'));
+ const {diagnosticView,previewRanges}=vm.runInNewContext(code+'({diagnosticView,previewRanges})');
+ assert.deepEqual(JSON.parse(JSON.stringify(previewRanges(mesh))),[{index:0,start:0,count:36},{index:1,start:36,count:36}]);
+ const issues=[
+  {pieceIndex:0,code:'open_edges',severity:'error'},
+  {pieceIndex:0,code:'limited_bed_contact',severity:'warning'},
+  {pieceIndex:1,code:'outside_h2s_current_orientation',severity:'warning',metrics:{axisPermutationMayFit:true}},
+  {pieceIndex:1,code:'worker_timeout',severity:'warning'},
+  {pieceIndex:20,code:'downward_overhangs',severity:'warning'}
+ ];
+ const view=diagnosticView(mesh,{status:'blocked',blocking:true,issues});
+ assert.deepEqual(Array.from(view.levels),['error','warning']);
+ assert.match(view.rows[0].text,/Pièce 1 : Maillage ouvert/);
+ assert.ok(view.rows.some(r=>r.text==='Pièce 2 : Dimensions : autre orientation à essayer'));
+ assert.ok(view.rows.every(r=>!r.text.includes('Pièce 21')));
+ assert.deepEqual(Array.from(diagnosticView(mesh,{status:'not_executed',blocking:false,issues:[{code:'worker_timeout',severity:'warning'}]}).levels),[null,null]);
+ assert.deepEqual(Array.from(diagnosticView(mesh,{status:'not_executed',blocking:false,issues:[{pieceIndex:1,code:'complexity_limit',severity:'warning'}]}).levels),[null,null]);
+ assert.deepEqual(Array.from(diagnosticView(mesh,{status:'warning',blocking:false,issues:[{pieceIndex:1,code:'downward_overhangs',severity:'warning'}]}).levels),[null,'warning']);
+ assert.equal(previewRanges({...mesh,preview:new Float32Array(9)})[0].index,null);
+ const mono={preview:new Float32Array(108)};
+ assert.deepEqual(Array.from(diagnosticView(mono,{status:'warning',blocking:false,issues:[{code:'limited_bed_contact',severity:'warning'}]}).levels),['warning']);
+ assert.deepEqual(Array.from(diagnosticView(mono,{status:'blocked',blocking:true,issues:[{code:'open_edges',severity:'error'}]}).levels),['error']);
+ assert.equal(compute({...sample,mesh,dims:mesh.dims,diagnostic:{blocking:false,status:'warning'}}).kind,'price');
 });
