@@ -144,7 +144,15 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 #geometry-note{color:var(--muted);font-size:12px;margin:6px 0 0}
 #geometry-issues{margin:8px 0 0;padding-left:19px}
 #geometry-issues:empty{display:none}
-#geometry-issues li{margin:3px 0}
+#geometry-issues li{margin:3px 0;list-style:none;padding-left:13px;position:relative}
+#geometry-issues{padding-left:0}
+#geometry-issues li:before{content:'';position:absolute;left:0;top:.62em;width:7px;height:7px;border-radius:50%;background:#aeb8bf}
+#geometry-issues li[data-severity=error]:before,.geometry-swatch.error{background:#e34d48}
+#geometry-issues li[data-severity=warning]:before,.geometry-swatch.warning{background:#f5a524}
+#geometry-controls{display:flex;flex-wrap:wrap;align-items:center;gap:6px 12px;border-top:1px solid var(--line);margin-top:9px;padding-top:7px;font-size:12px}
+#geometry-controls label{font-size:12px;display:flex;align-items:center;gap:6px;min-height:44px;cursor:pointer}
+#geometry-controls input{width:17px;height:17px;margin:0;padding:0;accent-color:#805300}
+.geometry-swatch{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;border:1px solid #0002;vertical-align:-1px}
 /* En-tête et pied de page communs (structure identique aux autres prestations). */
 :root{--yellow:var(--amber)}
 .header{position:relative;z-index:5;display:flex;align-items:center;justify-content:space-between;gap:25px;width:min(1200px,calc(100% - 80px));margin:auto;padding:20px 0;background:#fff;border-bottom:1px solid var(--line)}
@@ -259,7 +267,8 @@ footer.site-footer a:hover{text-decoration:underline}
 <section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
 <h2 id="geometry-title">Pré-analyse géométrique</h2>
 <ul id="geometry-issues"></ul>
-<p id="geometry-note">Contrôle local indicatif, non exhaustif. Validation dans Bambu Studio avant devis.</p>
+<div id="geometry-controls" hidden><label><input id="geometry-highlight" type="checkbox" checked> Afficher les alertes sur le modèle</label><span id="geometry-red" hidden><i class="geometry-swatch error"></i> Défaut du maillage</span><span id="geometry-orange" hidden><i class="geometry-swatch warning"></i> Point à vérifier</span></div>
+<p id="geometry-note">Contrôle indicatif dans l’orientation du fichier. Validation dans Bambu Studio avant devis.</p>
 </section>
 </div></div>
 <p class="note">Minimum 12 € HT · Remise série jusqu’à 20 %. Hors supports, modélisation et livraison. Prix confirmé au devis.</p><div class="print-service-info" id="print-service-info">
@@ -682,29 +691,80 @@ async function model3mf(buf){
 const el=(x)=>document.getElementById(x);
 let root=el('form'),mesh=null,epoch=0,loading=false,fileError=false;
 let diagnostic=null, diagnosticController=null, selectedMode='file';
+let showDiagnosticTint=true;
 function cancelAnalysis(){
  ++epoch;
  diagnosticController?.abort();
- diagnosticController=null;diagnostic=null;mesh=null;loading=false;fileError=false;
+ diagnosticController=null;diagnostic=null;mesh=null;loading=false;fileError=false;showDiagnosticTint=true;
+}
+// Présentation synthétique. Un défaut avéré est rouge ; l'orientation et l'appui
+// restent des heuristiques orange, jamais une condamnation de la pièce.
+const diagnosticLabels={
+ triangle_buffer_invalid:'Maillage incomplet',non_finite_coordinate:'Coordonnées invalides',zero_envelope:'Volume absent',all_degenerate:'Maillage sans surface',
+ open_edges:'Maillage ouvert',non_manifold_edges:'Maillage incohérent',inconsistent_winding:'Maillage incohérent',
+ zero_or_cancelled_volume:'Volume à vérifier',suspect_volume:'Volume à vérifier',inverted_shell:'Faces inversées',
+ degenerate_triangles:'Triangles à vérifier',near_degenerate_triangles:'Triangles à vérifier',triangles_collapsed_by_tolerance:'Pré-analyse limitée',
+ thin_global_envelope:'Pièce fine à vérifier',limited_bed_contact:'Appui à vérifier',downward_overhangs:'Supports possibles selon orientation',
+ topology_weld_uncertain:'Pré-analyse limitée',overhang_unverified:'Surplombs non vérifiés',
+ preview_missing:'Pré-analyse limitée',preview_incomplete:'Pré-analyse limitée',complexity_limit:'Pré-analyse limitée',
+ preview_bounds_mismatch:'Pré-analyse limitée',coordinate_precision_limited:'Pré-analyse limitée',analysis_error:'Pré-analyse limitée',
+ pieces_missing:'Pré-analyse limitée',piece_limit:'Pré-analyse limitée',total_complexity_limit:'Pré-analyse limitée',
+ worker_unavailable:'Pré-analyse limitée',worker_timeout:'Pré-analyse limitée',worker_invalid_result:'Pré-analyse limitée',
+ worker_error:'Pré-analyse limitée',analysis_cancelled:'Pré-analyse limitée'
+};
+const localWarnCodes=new Set(['open_edges','non_manifold_edges','inconsistent_winding','zero_or_cancelled_volume','suspect_volume','inverted_shell','degenerate_triangles','near_degenerate_triangles','thin_global_envelope','limited_bed_contact','downward_overhangs','outside_h2s_current_orientation']);
+const localErrorCodes=new Set(['triangle_buffer_invalid','non_finite_coordinate','zero_envelope','all_degenerate','open_edges','non_manifold_edges','zero_or_cancelled_volume']);
+const alertPalette={error:'#E34D48',warning:'#F5A524'};
+function diagnosticView(mesh,result){
+ const parts=Array.isArray(mesh?.parts)?mesh.parts:null,count=parts?.length||1;
+ const levels=Array(count).fill(null), rows=[], seen=new Map();
+ for(const issue of result?.issues||[]){
+  if(!issue||issue.severity==='info')continue;
+  const local=parts?Number.isInteger(issue.pieceIndex)&&issue.pieceIndex>=0&&issue.pieceIndex<count:issue.pieceIndex===undefined||issue.pieceIndex===0;
+  const index=local?(parts?issue.pieceIndex:0):null;
+  const severity=result?.blocking&&issue.severity==='error'&&localErrorCodes.has(issue.code)?'error':localWarnCodes.has(issue.code)?'warning':'info';
+  // Les limitations d'analyse ne teintent aucune géométrie.
+  if(index!==null&&severity!=='info'&&(levels[index]!=='error'))levels[index]=severity;
+  const label=issue.code==='outside_h2s_current_orientation'?(issue.metrics?.axisPermutationMayFit?'Dimensions : autre orientation à essayer':'Dimensions hors volume dans cette orientation'):(diagnosticLabels[issue.code]||'Pré-analyse limitée');
+  const prefix=parts&&count>1&&index!==null?(mesh.assemblyUncertain?'Instance ':'Pièce ')+(index+1)+' : ':'';
+  const key=prefix+label;
+  if(seen.has(key)){const row=seen.get(key);if(severity==='error'||row.severity==='info')row.severity=severity;continue;}
+  const row={text:key,severity};seen.set(key,row);rows.push(row);
+ }
+ rows.sort((a,b)=>({error:0,warning:1,info:2}[a.severity]-{error:0,warning:1,info:2}[b.severity]));
+ return {rows,levels};
+}
+function previewRanges(mesh){
+ const total=mesh.preview.length/3;
+ if(!Array.isArray(mesh.parts))return [{index:0,start:0,count:total}];
+ let start=0;const ranges=[];
+ for(const [index,part] of mesh.parts.entries()){
+  const length=part?.preview?.length;
+  if(!Number.isInteger(length)||length<=0||length%9!==0)return [{index:null,start:0,count:total}];
+  ranges.push({index,start,count:length/3});start+=length/3;
+ }
+ // mergeMeshes3mf concatène dans l'ordre des build items ; aucune teinte si la
+ // correspondance des plages n'est plus fiable.
+ return start===total?ranges:[{index:null,start:0,count:total}];
 }
 function renderDiagnostic(file){
  const panel=el('geometry-check');
  panel.hidden=!file||!mesh;
- if(panel.hidden)return;
+ if(panel.hidden){panel.dataset.status='idle';return;}
  const title=el('geometry-title'), list=el('geometry-issues');
  list.replaceChildren();
  const status=diagnostic?.status||'pending';
  panel.dataset.status=status;
- title.textContent=({pending:'Pré-analyse en cours…',blocked:'Maillage à vérifier · Sur devis',warning:'Points à vérifier',not_executed:'Pré-analyse non concluante',ok:'Aucun défaut détecté lors du contrôle'})[status]||'Pré-analyse géométrique';
- const issues=diagnostic?.issues||[];
- // Défauts avant avertissements ; conserver l’indice de pièce, sans envoyer les données.
- const ordered=[...issues].sort((a,b)=>(a.severity==='error'?0:1)-(b.severity==='error'?0:1));
- for(const issue of ordered.slice(0,5)){
-  const li=document.createElement('li');
-  li.textContent=(Number.isInteger(issue.pieceIndex)&&mesh.partCount>1?'Pièce '+(issue.pieceIndex+1)+' : ':'')+issue.message;
-  list.append(li);
+ title.textContent=({pending:'Pré-analyse en cours…',blocked:'Maillage à vérifier · Sur devis',warning:'Points à vérifier',not_executed:'Pré-analyse limitée',ok:'Aucun défaut détecté lors du contrôle'})[status]||'Pré-analyse géométrique';
+ const {rows,levels}=diagnosticView(mesh,diagnostic);
+ for(const row of rows.slice(0,6)){
+  const li=document.createElement('li');li.textContent=row.text;li.dataset.severity=row.severity;list.append(li);
  }
- if(ordered.length>5){const li=document.createElement('li');li.textContent=(ordered.length-5)+' autre(s) point(s) à vérifier dans le trancheur.';list.append(li);}
+ if(rows.length>6){const li=document.createElement('li');li.textContent=(rows.length-6)+' autre(s) point(s) à vérifier dans le trancheur.';list.append(li);}
+ el('geometry-highlight').checked=showDiagnosticTint;
+ el('geometry-controls').hidden=!levels.some(Boolean);
+ el('geometry-red').hidden=!levels.includes('error');
+ el('geometry-orange').hidden=!levels.includes('warning');
 }
 const mode=()=>root.querySelector('input[name=mode]:checked').value;
 const choose=(id)=>el(id).selectedOptions[0].textContent;
@@ -795,7 +855,7 @@ function createViewer(){
  const u=Object.fromEntries(['orbit','scale','tint'].map(k=>[k,gl.getUniformLocation(program,k)]));
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  for(const [key,offset] of [['pos',0],['normal',12]]){let a=gl.getAttribLocation(program,key);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset);}
- let yaw=-.65,pitch=.59,zoom=1,frames=0,count=0,paintColor='#000000',key='',drag=null;
+ let yaw=-.65,pitch=.59,zoom=1,frames=0,count=0,paintColor='#000000',key='',drag=null,ranges=[],levels=[],highlight=false;
  function paint(){
   frames=0;let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||gl.isContextLost())return;
   const ratio=Math.min(window.devicePixelRatio||1,2),W=Math.round(w*ratio),H=Math.round(h*ratio);
@@ -804,7 +864,9 @@ function createViewer(){
   const c=colorToLinear(paintColor);
   const q=1.48*zoom*Math.min(1,w/h);
   gl.uniform2f(u.orbit,yaw,pitch);gl.uniform2f(u.scale,q*h/w,q);
-  gl.uniform3f(u.tint,...c);gl.drawArrays(gl.TRIANGLES,0,count);
+  if(highlight&&ranges.some(r=>r.index!==null&&levels[r.index])){
+   for(const r of ranges){const shade=r.index!==null?alertPalette[levels[r.index]]:null;gl.uniform3f(u.tint,...(shade?colorToLinear(shade):c));gl.drawArrays(gl.TRIANGLES,r.start,r.count);}
+  }else{gl.uniform3f(u.tint,...c);gl.drawArrays(gl.TRIANGLES,0,count);}
  }
  const queue=()=>{if(!frames)frames=requestAnimationFrame(paint);};
  const reset=()=>{yaw=-.65;pitch=.59;zoom=1;queue();};
@@ -853,6 +915,8 @@ function createViewer(){
   const actual=mode==='file'&&mesh?.preview?.length;
   const choice=colorDetails(state.material,color);
   paintColor=choice.hex;
+  levels=actual?diagnosticView(mesh,state.diagnostic).levels:[];
+  highlight=!!actual&&showDiagnosticTint;
   canvas.closest('.stage').classList.toggle('dark-filament',paintColor.toLowerCase()==='#000000');
   colorLabel.textContent=displayColorName(state.material,color);
   colorLabel.style.setProperty('--selected',paintColor);
@@ -862,7 +926,7 @@ function createViewer(){
   info.textContent=actual||valid?dim.map(round).join(' × ')+' mm'+(actual&&mesh.partCount>1?' · '+mesh.partCount+(mesh.assemblyUncertain?' instances':' pièces'):''):'';
   info.hidden=!(actual||valid);
   canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Gabarit des dimensions, pas la forme réelle':'Aperçu 3D sans fichier')+'. Flèches pour tourner, plus et moins pour zoomer.');
-  if(next!==key){key=next;if(actual)shape(mesh.preview,mesh.dims,mesh.center);else if(valid){const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else {count=0;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.STATIC_DRAW);}}
+  if(next!==key){key=next;if(actual){ranges=previewRanges(mesh);shape(mesh.preview,mesh.dims,mesh.center);}else if(valid){ranges=[];const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else {ranges=[];count=0;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.STATIC_DRAW);}}
   queue();
  }
  canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
@@ -1036,6 +1100,7 @@ async function parseFile(){
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('risk').addEventListener('change',render);
+el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
 function handleMode(){
  const next=mode();
  if(next===selectedMode)return false;
