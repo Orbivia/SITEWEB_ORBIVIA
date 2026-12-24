@@ -24,7 +24,7 @@ def offline(route):
         if response=='offline':
             return route.abort()
         if response=='refused':
-            return route.fulfill(status=502,json={'ok':False})
+            return route.fulfill(status=400,json={'ok':False})
         return route.fulfill(json={'ok': True, 'ref':'  ' if response=='empty' else 'TEST1234-abcd'})
     if req.method=='GET' and url.netloc=='orbivia.test':
         path = (ROOT / unquote(url.path).lstrip('/')).resolve()
@@ -83,14 +83,24 @@ def submit(p, kind, expected='confirmed', report=False):
             p.wait_for_selector('#mailFallback')
             assert not p.is_visible('#receipt')
             assert p.get_attribute('#mailFallback','href').startswith('mailto:')
+            if expected in ('empty','offline'):
+                assert not p.is_visible('#send-go')
+                assert 'Vérifier auprès' in p.inner_text('#mailFallback')
     else:
         if not report:
             p.fill('#contact-message','Essai fictif du formulaire')
         p.fill('#contact-email','essai@example.invalid')
         p.click('#contact-submit')
         if expected=='confirmed':
-            p.wait_for_function('document.querySelector("#contact-feedback").textContent.includes("TEST1234")')
+            p.wait_for_selector('#contact-receipt')
+            assert 'TEST1234-abcd' in p.inner_text('#contact-receipt-ref')
+            assert not p.is_visible('#contact-form')
             assert not p.is_visible('#contact-draft')
+        elif expected in ('empty','offline'):
+            p.wait_for_function('document.querySelector("#contact-submit").hidden')
+            assert not p.is_visible('#contact-receipt')
+            assert not p.is_visible('#contact-draft')
+            assert 'éviter les doublons' in p.inner_text('#contact-feedback')
         else:
             p.wait_for_selector('#contact-draft')
             assert 'transmise' not in p.inner_text('#contact-feedback')
