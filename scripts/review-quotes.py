@@ -373,6 +373,9 @@ def three_mf_flow(p):
     p.goto(BASE+'devis-impression-3d.html#fichier')
     p.set_input_files('#file',dict(name='Gridfinity_synthetic_2x2_2x5.3mf',mimeType='model/3mf',buffer=fixture_bambu()))
     p.wait_for_function('document.querySelector("#fileinfo").textContent.includes("2 pièces")')
+    p.wait_for_function('document.querySelector("#geometry-check").dataset.status !== "pending"')
+    assert p.is_visible('#geometry-check')
+    assert p.get_attribute('#geometry-check','data-status') in ('ok','warning','not_executed')
     assert p.inner_text('#qty-label')=='Quantité de lots du fichier'
     assert p.inner_text('#viewlabel')=='LOT 3D'
     assert '178 × 210 × 4.1 mm' in p.inner_text('#viewinfo')
@@ -399,6 +402,7 @@ def three_mf_flow(p):
     p.goto(BASE+'devis-impression-3d.html#fichier')
     p.set_input_files('#file',dict(name='lot_multiplate.3mf',mimeType='model/3mf',buffer=fixture_bambu(True)))
     p.wait_for_function('document.querySelector("#fileinfo").textContent.includes("2 plateaux")')
+    p.wait_for_function('document.querySelector("#geometry-check").dataset.status !== "pending"')
     assert p.inner_text('#viewlabel')=='LOT 3D'
     assert p.inner_text('#headline')=='Sur devis'
     assert 'Estimation affichée' not in p.input_value('#send-summary')
