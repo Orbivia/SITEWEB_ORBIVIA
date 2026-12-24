@@ -191,7 +191,10 @@ def journeys(p,mobile):
     print('Estimation R&D, audit, ECG, Photobooth, contact et erreurs OK',flush=True)
 
 def palette_layout(p, expected_badges):
-    assert p.locator('#palette .color-discount').count()==expected_badges
+    assert p.locator('#palette .color-option>.color-discount').count()==expected_badges
+    for badge in p.locator('#palette .color-option>.color-discount').all():
+        position=badge.evaluate('el=>{const r=el.getBoundingClientRect(),p=el.parentElement.getBoundingClientRect(),chip=el.parentElement.querySelector(".color-chip").getBoundingClientRect();return {top:r.top-p.top,right:p.right-r.right,bottom:r.bottom,chipTop:chip.top}}')
+        assert 0<=position['top']<=6 and 0<=position['right']<=6 and position['bottom']<=position['chipTop']+1,position
     assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),p.viewport_size
     rects=p.locator('#palette .color-option').evaluate_all('els=>els.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,right:r.right,left:r.left}})')
     assert all(r['w']>=44 and r['h']>=44 and r['left']>=0 and r['right']<=p.viewport_size['width']+1 for r in rects), rects
@@ -203,9 +206,14 @@ def palette_layout(p, expected_badges):
 
 def stock_color(p):
     p.goto(BASE+'devis-impression-3d.html#dimensions')
+    assert p.inner_text('h1')=='Orbivia Print'
+    assert p.inner_text('#viewlabel')=='APERÇU 3D'
+    assert p.locator('.viewerhint').count()==0
     p.fill('#x','100')
     p.fill('#y','60')
     p.fill('#z','30')
+    assert p.inner_text('#viewlabel')=='GABARIT INDICATIF'
+    assert '100 × 60 × 30 mm' in p.inner_text('#viewinfo')
     p.fill('#qty','5')
     assert p.locator('#palette input[name=color]').count()==10
     palette_layout(p,2)
@@ -271,13 +279,43 @@ def stock_color(p):
     p.fill('#qty','1')
     assert '12' in p.inner_text('#headline')
     assert 'Minimum de commande' in p.inner_text('#message')
-    p.locator('details.usage summary').click()
-    p.select_option('#risk','special')
+    assert p.locator('#risk').evaluate('el=>el.closest("#panel")!==null')
+    p.check('#risk')
     assert 'Sur devis' in p.inner_text('#headline')
-    p.select_option('#risk','standard')
+    p.uncheck('#risk')
     p.fill('#qty','31')
     assert 'Sur devis' in p.inner_text('#headline')
     print('Palette par matière, références, TDS, tarif et blanc neutre OK',flush=True)
+
+def critical_usage_flow(p):
+    global response
+    response='confirmed'
+    requests.clear()
+    p.goto(BASE+'devis-impression-3d.html#dimensions')
+    p.fill('#x','100')
+    p.fill('#y','60')
+    p.fill('#z','30')
+    assert 'HT' in p.inner_text('#headline')
+    assert not p.locator('#risk').is_checked()
+    assert p.locator('#risk').evaluate('el=>el.closest("#panel")!==null')
+    p.click('#contact')
+    assert p.is_visible('#fdm-send')
+    p.check('#risk')
+    assert p.inner_text('#headline')=='Sur devis'
+    assert not p.is_visible('#tierBox')
+    assert 'usage réglementé' in p.input_value('#send-summary')
+    assert 'Estimation affichée' not in p.input_value('#send-summary')
+    p.uncheck('#risk')
+    assert 'HT' in p.inner_text('#headline')
+    assert 'Estimation affichée' in p.input_value('#send-summary')
+    p.check('#risk')
+    p.fill('#send-email','essai@example.invalid')
+    p.click('#send-go')
+    p.wait_for_selector('#receipt')
+    assert len(requests)==1
+    assert b'usage r\xc3\xa9glement\xc3\xa9' in requests[0]
+    assert b'Estimation affich' not in requests[0]
+    print('Usage critique dans le panneau : retrait du prix, recap et soumission unique interceptée OK',flush=True)
 
 if __name__=='__main__':
     response='confirmed'
@@ -314,6 +352,7 @@ if __name__=='__main__':
             navigation(p,mobile)
             journeys(p,mobile)
             stock_color(p)
+            critical_usage_flow(p)
             p.close()
         browser.close()
     assert not errors, errors
