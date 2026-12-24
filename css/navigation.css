@@ -17,8 +17,8 @@
   white-space:nowrap; list-style:none; text-decoration:none;
 }
 .header #navigation .nav-service:is(:hover,:focus-visible,[aria-current]),
-.header .services-menu[data-active] .nav-service,
-.header .services-menu[open] .nav-service {
+.header #navigation .services-menu[data-active] .nav-service,
+.header #navigation .services-menu[open] .nav-service {
   background:#fff8e9; border-color:#d6b466; text-decoration:none;
 }
 .nav-icon {
@@ -43,6 +43,9 @@
 }
 .header #navigation .services-links a:is(:hover,:focus-visible,[aria-current]) { background:#fff6e3 }
 .header #navigation > a:not(.nav-service):not(.nav-cta) { font-weight:550; color:#45505a }
+@media (min-width:1101px) {
+  .header #navigation > a[href="/realisations.html"] { border-left:1px solid #dfe3e5; padding-left:14px }
+}
 .header :is(a,summary,button):focus-visible { outline:2px solid #805600; outline-offset:2px }
 @media (min-width:769px) and (max-width:1100px) {
   .header #navigation, .standalone #navigation { gap:11px }
@@ -54,14 +57,15 @@
 }
 @media (max-width:768px) {
   .standalone .menu { display:block }
-  .header #navigation, .standalone #navigation { display:none; gap:6px }
+  .header #navigation, .standalone #navigation { display:none; flex-direction:column; align-items:stretch; gap:6px }
   .standalone #navigation {
     position:absolute; top:100%; inset-inline:0; flex-direction:column; align-items:stretch;
     padding:16px; max-height:calc(100dvh - 90px); overflow-y:auto; background:white; box-shadow:0 12px 20px #171d2314;
   }
   .header #navigation.open { display:flex }
   .standalone #navigation a { display:flex; align-items:center; min-height:44px; padding:10px; font-size:.9rem }
-  .header #navigation .nav-service { min-height:54px; padding:8px 12px }
+  .header #navigation .nav-service { min-height:54px; padding:8px 12px; width:100%; box-sizing:border-box }
+  .header #navigation > a:not(.nav-service):not(.nav-cta) { padding:10px 12px }
   .header #navigation .nav-service-copy { flex:1 }
   .header #navigation .nav-label { font-size:.92rem }
   .header #navigation .nav-subtitle { font-size:.74rem; display:block }

@@ -42,6 +42,7 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   async function capture(name,width,height){
    if(!previewDir)return;
    await mkdir(previewDir,{recursive:true});
+   await evalJS('new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)))');
    const shot=await call('Page.captureScreenshot',{format:'png',clip:{x:0,y:0,width,height,scale:1},captureBeyondViewport:false});
    await writeFile(join(previewDir,name+'.png'),Buffer.from(shot.data,'base64'));
   }
@@ -66,7 +67,7 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
 
    if(w===1440)await capture('menu-desktop',w,145);
    if(w===390)await capture('menu-mobile',w,168);
-  if(mobile){
+   if(mobile){
     assert.equal(base.links.length,3);for(const l of base.links)assert.ok(l.h>=44&&l.bottom<=h&&l.left>=0&&l.right<=w,`raccourci hors viewport ${w}: ${JSON.stringify(l)}`);
     await evalJS(`document.querySelector('.menu').click()`);
    }
@@ -78,6 +79,11 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
    for(const l of opened.sub)assert.ok(l.visible&&l.h>=44&&l.left>=0&&l.right<=w,`sous-lien ${w} ${JSON.stringify(l)}`);
    assert.deepEqual(opened.direct.slice(0,4).map(x=>x.text),['Lab','Print','Réalisations','Outils']);
    for(const l of opened.direct)assert.ok(l.visible&&l.left>=0&&l.right<=w,`lien direct ${w} ${JSON.stringify(l)}`);
+   if(mobile){
+    const cards=await evalJS(`(()=>[...document.querySelectorAll('#navigation .nav-service')].map(e=>{const r=e.getBoundingClientRect();return {left:r.left,right:r.right,h:r.height}}))()`);
+    assert.equal(cards.length,3);assert.ok(cards.every(r=>Math.abs(r.left-cards[0].left)<=1&&Math.abs(r.right-cards[0].right)<=1&&r.h>=44),`cartes alignées ${w}: ${JSON.stringify(cards)}`);
+   }
+
    await evalJS(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);
    assert.equal(await evalJS(`document.querySelector('.services-menu').open`),false);
    if(mobile){await evalJS(`document.dispatchEvent(new KeyboardEvent('keydown',{key:'Escape',bubbles:true}))`);assert.equal(await evalJS(`document.querySelector('.menu').getAttribute('aria-expanded')`),'false');}
@@ -87,11 +93,11 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   // et son lien Audit PCB doit rejoindre la section déjà publiée.
   await call('Emulation.setDeviceMetricsOverride',{width:390,height:844,deviceScaleFactor:1,mobile:true});
   await navigate('/index.html');await evalJS(`document.querySelector('.home-universe-nav a[href="accompagnement-reglementaire-ce.html"]').click()`);
-  for(let i=0;i<50;i++){if(await evalJS(`location.pathname==='/accompagnement-reglementaire-ce.html'&&!!document.querySelector('.service-universe')`))break;await delay(100);}
+  for(let i=0;i<50;i++){if(await evalJS(`location.pathname==='/accompagnement-reglementaire-ce.html'&&document.readyState==='complete'&&!!document.querySelector('.service-universe')&&document.querySelector('#navigation a[href="/accompagnement-reglementaire-ce.html"]').getAttribute('aria-current')==='page'`))break;await delay(100);}
   assert.equal(await evalJS(`document.querySelector('.service-universe')?.textContent`),'Orbivia Lab');
   assert.equal(await evalJS(`document.querySelector('#navigation a[href="/accompagnement-reglementaire-ce.html"]').getAttribute('aria-current')`),'page');
   await evalJS(`document.querySelector('a[href="conception-electronique.html#audit-pcb"]').click()`);
-  for(let i=0;i<50;i++){if(await evalJS(`location.pathname==='/conception-electronique.html'&&location.hash==='#audit-pcb'&&!!document.querySelector('#audit-pcb')`))break;await delay(100);}
+  for(let i=0;i<50;i++){if(await evalJS(`location.pathname==='/conception-electronique.html'&&location.hash==='#audit-pcb'&&document.readyState==='complete'&&!!document.querySelector('#audit-pcb')&&document.querySelector('#navigation .services-menu').dataset.active==='true'`))break;await delay(100);}
   assert.equal(await evalJS(`location.hash`),'#audit-pcb');
   assert.equal(await evalJS(`document.querySelector('#audit-pcb h2')?.textContent`),'Audit PCB avant fabrication');
   assert.equal(await evalJS(`document.querySelector('#navigation .services-menu').dataset.active`),'true');
