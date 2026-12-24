@@ -2,10 +2,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../devis-impression-3d.html'),'utf8');
-const {compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails}=require('node:vm').runInNewContext(
+const {compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails,hasStockBadge}=require('node:vm').runInNewContext(
  src.slice(src.indexOf('const colors='),src.indexOf('const limitBytes='))+
  src.slice(src.indexOf('const machineRate='),src.indexOf('function stl('))+
- '({compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails})');
+ '({compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails,hasStockBadge})');
 const sample={dims:[100,60,30],material:'pla',color:'noir',qty:1,geo:'simple'};
 test('FDM : minimum par lot, tarifs matière et dégressivité',()=>{
  assert.equal(compute({...sample,dims:[10,10,10]}).total,12);
@@ -107,4 +107,22 @@ test('Vue 3D : hexadécimal abrégé ou complet sans dérive rouge, blanc et noi
  assert.match(src,/vec3\(rim\)/);
  assert.match(src,/toSrgb\(fill\.r\),toSrgb\(fill\.g\),toSrgb\(fill\.b\)/);
  assert.match(src,/const c=colorToLinear\(paintColor\)/);
+});
+
+test('Pastilles promotionnelles : uniquement noir/blanc des matières au barème',()=>{
+ for(const material of Object.keys(mats)){
+  for(const key of Object.keys(paletteFor(material))){
+   const expected=(material==='pla'||material==='petg')&&['noir','blanc'].includes(key);
+   assert.equal(hasStockBadge(material,key),expected,material+' '+key);
+   if(expected)assert.equal(compute({...sample,material,color:key}).stockDiscount,10);
+  }
+ }
+ assert.equal(hasStockBadge('petg','jaune'),false);
+ assert.match(src,/badge\.textContent='−10 %'/);
+ assert.match(src,/Tarif privilégié : −10 %/);
+ assert.match(src,/class="upload-control"/);
+ assert.match(src,/<input id="file" type="file" form="fdm-send" name="attachment"/);
+ assert.match(src,/class="mobile-estimate"/);
+ assert.match(src,/float reflection=dark\*\(\.016\+\.065\*diffuse\)/);
+ assert.match(src,/\.stage\.dark-filament/);
 });
