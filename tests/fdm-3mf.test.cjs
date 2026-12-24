@@ -2,7 +2,7 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const {spawnSync}=require('node:child_process'), {deflateRawSync}=require('node:zlib');
-const source=fs.readFileSync(path.join(__dirname,'../devis-impression-3d.html'),'utf8');
+const source=fs.readFileSync(path.join(__dirname,'../impression-3d-lille.html'),'utf8');
 // Node n'a pas DOMParser. Adaptateur de test basé sur le parseur XML de Python,
 // avec les mêmes accès structurés/namespace que le navigateur. Le ZIP et le
 // parser 3MF/transformations restent le vrai code de production.
