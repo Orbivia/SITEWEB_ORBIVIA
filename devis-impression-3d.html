@@ -119,6 +119,22 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 }
 @media(max-width:360px){#palette{gap:4px}#palette .color-option{padding-inline:1px}#palette .color-caption{font-size:10px}}
 @media(max-width:330px){#palette{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+/* Orbivia Print : repères visuels compacts, demande et prix nettement séparés. */
+.intro{padding:18px 0 16px}
+.intro:before{margin-bottom:7px}
+.intro h1{margin:0 0 2px}
+.intro .print-subtitle{font-size:clamp(14px,1.8vw,16px);font-weight:550;color:var(--muted)}
+#palette .color-option{position:relative;min-height:80px;padding-top:20px}
+#palette .color-option>.color-discount{position:absolute;z-index:1;right:3px;top:3px;white-space:nowrap;font-size:10px;font-weight:800;line-height:1.15;padding:2px 4px;border-radius:999px;color:#422d00;background:#f4b51c;border:1px solid #b57a00;width:auto;height:auto;box-shadow:none}
+.palette-note{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;line-height:1.3;margin:7px 0 0}
+.palette-note p{font-size:inherit;margin:0!important}
+.risk-check{display:flex;gap:8px;align-items:center;margin:10px 0;min-height:44px;font-size:12px;font-weight:500;cursor:pointer;color:#4b5056}
+.risk-check input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;margin:0;padding:0;accent-color:var(--accentText)}
+#quoteHelp:empty{display:none}
+.stagefoot{justify-content:space-between}
+.stagefoot .orbit{margin-left:auto}
+@media(max-width:720px){.intro{padding:14px 0 14px}.intro h1{font-size:clamp(32px,8vw,44px)}}
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header><div class="wrap site-head header standalone"><a class="brand" href="/" aria-label="Orbivia — Accueil">Orbivia</a><button type="button" class="menu" aria-expanded="false" aria-controls="navigation" aria-label="Ouvrir le menu">☰</button><nav id="navigation" aria-label="Navigation principale">
@@ -134,7 +150,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <a href="/outils/">Outils</a>
 <a href="/contact.html" class="nav-cta" aria-current="location">Demander un devis <span aria-hidden="true">→</span></a>
 </nav></div></header>
-<main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D</a><span aria-hidden="true">/</span><span>Estimateur FDM</span></div><div class="intro"><div class="eyebrow">Atelier à Wattignies, près de Lille</div><h1>Devis impression 3D en ligne<span class="accent">.</span></h1><p>Estimation immédiate en PLA et PETG. Autres filaments sur devis.</p></div>
+<main id="contenu" class="wrap"><div class="trail"><a href="https://orbivia.fr/impression-3d-lille.html">Impression 3D</a><span aria-hidden="true">/</span><span>Orbivia Print</span></div><div class="intro"><h1>Orbivia Print</h1><p class="print-subtitle">Devis d’impression 3D</p></div>
 <section id="receipt" tabindex="-1" aria-labelledby="done-title" hidden>
 <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#e1f4e9"/><path d="m13 24 7 7 15-15" fill="none" stroke="#14633f" stroke-width="3"/></svg>
 <h2 id="done-title">Demande envoyée</h2><p>Votre demande de devis a été transmise à Orbivia.</p>
@@ -142,7 +158,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 </section>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
-<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help">STL / 3MF · estimation immédiate. STEP · sur devis.</p><p id="fileinfo" class="status" role="status"></p></div>
+<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help">STL / 3MF · STEP sur devis.</p><p id="fileinfo" class="status" role="status"></p></div>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div hidden id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
@@ -169,33 +185,33 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique fabricant · PDF ↗</a></p>
 </fieldset>
 <fieldset class="tints"><legend>Couleur <span id="tintName"></span></legend>
-<div id="palette" role="group" aria-label="Teintes du filament"></div><p class="hint" id="color-availability">Disponibilité confirmée au devis.</p><p class="hint" id="stock-offer">Remise de couleur cumulable avec la remise quantité.</p>
+<div id="palette" role="group" aria-label="Teintes du filament"></div><div class="palette-note"><p id="color-availability">Disponibilité au devis.</p><p id="stock-offer">Remises cumulables.</p></div>
 <label id="customBox" hidden>Teinte souhaitée ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
 </fieldset>
 <div class="qty-line"><label for="qty">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
-<details class="usage"><summary>Usage particulier</summary><label>Usage de la pièce<select id="risk"><option value="standard">Standard</option><option value="special">Sécurité ou usage réglementé — sur devis</option></select></label></details>
+<!-- Le contrôle de l'usage critique est placé près de la demande, dans le panneau devis. -->
 
 </form>
-<div class="right"><aside id="panel"><div class="eyebrow">Prix du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
-<div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col">Quantité</th><th scope="col">Total HT</th><th scope="col">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table><p class="caveat">Remise de quantité appliquée à l’ensemble du lot.</p></div>
+<div class="right"><aside id="panel"><div class="eyebrow">Estimation du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
+<div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col">Quantité</th><th scope="col">Total HT</th><th scope="col">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table></div>
+<label id="risk-choice" class="risk-check" hidden><input type="checkbox" id="risk"> Pièce à usage réglementé ou critique</label>
 <a id="contact" class="cta" href="/contact.html#contact-form">Demander un devis ›</a>
-<p id="quoteHelp" class="caveat" role="status">Prix confirmé au devis. Modélisation et livraison non incluses.</p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
+<p id="quoteHelp" class="caveat" role="status"></p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
 <input type="hidden" name="recapitulatif" id="send-summary">
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
 <label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600"></textarea>
 <p id="send-file" class="hint"></p>
-<p class="hint">Votre demande et le fichier éventuel sont transmis à Orbivia uniquement à l’envoi. N’ajoutez pas de document confidentiel. <a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></p>
+<p class="hint">Fichier et demande transmis uniquement à l’envoi. Pas de document confidentiel. <a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></p>
 <button type="submit" class="cta" id="send-go">Envoyer ma demande ›</button>
 </form>
 <p id="send-status" role="alert" tabindex="-1"></p>
 <a id="mailFallback" class="risk" hidden>Contacter Orbivia par e-mail</a></aside><section class="stage" aria-label="Visualisation 3D">
 <div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span></div>
 <canvas id="meshcanvas" tabindex="0" role="img"></canvas>
-<div class="stagefoot"><span id="viewinfo">Importez votre fichier pour voir votre pièce</span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
-<p class="viewerhint">Glissez pour tourner · boutons + / − pour zoomer</p>
+<div class="stagefoot"><span id="viewinfo"></span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
 </div></div>
-<p class="note">Minimum 12 € HT par commande · Remise série jusqu’à 20 %. Estimation par couches de 0,2 mm, hors supports, modélisation et livraison. Prix validé au devis.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
+<p class="note">Minimum 12 € HT · Remise série jusqu’à 20 %. Hors supports, modélisation et livraison. Prix confirmé au devis.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
 <script type="module">
 'use strict';
 // Teintes des références physiquement recensées. Codes/couleurs : catalogue officiel Bambu Lab.
@@ -395,12 +411,13 @@ function populatePalette(material){
   chip.className='color-chip';
   chip.style.setProperty('--paint',key==='perso'?'conic-gradient(#e56857,#f2c442,#4caa76,#3d80c6,#9755be,#e56857)':choice.hex);
   if(['blanc','jaune','abricot','or','perso'].includes(key))chip.style.setProperty('--tick','#121a20');
-  if(privileged){
-   const badge=document.createElement('span');badge.className='color-discount';badge.textContent='−10 %';badge.setAttribute('aria-hidden','true');chip.append(badge);
-  }
   caption.className='color-caption';
   caption.textContent=key==='perso'?(Object.hasOwn(colors,material)?'Autre':'À préciser'):choice.label.replace(/\s*\([^)]*\)/g,'');
-  label.append(radio,chip,caption);container.append(label);
+  label.append(radio,chip,caption);
+  if(privileged){
+   const badge=document.createElement('span');badge.className='color-discount';badge.textContent='−10 %';badge.setAttribute('aria-hidden','true');label.append(badge);
+  }
+  container.append(label);
  }
  el('stock-offer').hidden=!mats[material]?.gram;
  el('color-availability').hidden=!Object.hasOwn(colors,material);
@@ -523,11 +540,12 @@ function createViewer(){
   colorLabel.textContent=color==='perso'?'Teinte à préciser':choice.label;
   colorLabel.style.setProperty('--selected',paintColor);
   const next=actual?mesh:valid?dims.join(','):'empty';
-  labels.textContent=actual?'MODÈLE IMPORTÉ':valid?'GABARIT INDICATIF':'EXEMPLE 3D';
+  labels.textContent=actual?'MODÈLE 3D':valid?'GABARIT INDICATIF':'APERÇU 3D';
   const dim=actual?mesh.dims:dims;
-  info.textContent=(actual||valid?dim.map(round).join(' × ')+' mm · ':'')+(actual?'Géométrie du fichier':valid?'Volume extérieur, pas la forme réelle':'Support de démonstration');
-  canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Aperçu du gabarit':'Exemple de support imprimé')+'. Flèches pour tourner, plus et moins pour zoomer.');
-  if(next!==key){key=next;if(actual)shape(mesh.preview,mesh.dims,mesh.center);else if(valid){const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else shape(example(),[80,48,40],[0,0,20]);}
+  info.textContent=actual||valid?dim.map(round).join(' × ')+' mm':'';
+  info.hidden=!(actual||valid);
+  canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Gabarit des dimensions, pas la forme réelle':'Aperçu 3D sans fichier')+'. Flèches pour tourner, plus et moins pour zoomer.');
+  if(next!==key){key=next;if(actual)shape(mesh.preview,mesh.dims,mesh.center);else if(valid){const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else {count=0;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.STATIC_DRAW);}}
   queue();
  }
  canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
@@ -555,7 +573,7 @@ function lotPrice(r){return fmt(r.total);}
 let state='editing', directReady=false;
 function render(){
  if(state!=='editing')return;
- const special=el('risk').value==='special';
+ const special=el('risk').checked;
  el('send-status').textContent='';
  el('mailFallback').hidden=true;
  const file=mode()==='file', inputs=['x','y','z'].map(x=>el(x));
@@ -602,6 +620,7 @@ function render(){
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
   (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
  directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit));
+ el('risk-choice').hidden=!ready;
  el('file').disabled=!file;
  el('send-summary').value=[...lines,...(name?['Fichier : '+name]:[])].join('\n');
  el('send-file').hidden=!name;
@@ -610,7 +629,7 @@ function render(){
  el('contact').hidden=!ready||!el('fdm-send').hidden;
  el('contact').href=directReady?'#fdm-send':mailLink();
  el('contact').textContent=directReady?'Demander un devis →':'Demander par e-mail →';
- el('quoteHelp').textContent=!ready?'':directReady?'Prix indicatif hors modélisation et livraison.':
+ el('quoteHelp').textContent=!ready||directReady?'':
    file?'Joignez le fichier dans votre messagerie. Envoi direct limité à 5 Mo.':'Votre messagerie va s’ouvrir.';
  if(fileForQuote&&!validFile)el('message').textContent='Choisissez un STL, STEP ou 3MF non vide de 20 Mo maximum.';
 }
@@ -631,6 +650,7 @@ el('fdm-send').addEventListener('submit',async e=>{
  if(state!=='editing'||form.hidden||!directReady||!form.reportValidity())return;
  state='sending';
  root.inert=el('tierBox').inert=true;
+ el('risk').disabled=true;
  el('send-email').readOnly=el('send-message').readOnly=true;
  btn.disabled=true;
  btn.textContent='Envoi en cours…';
@@ -643,6 +663,7 @@ el('fdm-send').addEventListener('submit',async e=>{
   const uncertain=error.message==='incertain';
   state=uncertain?'uncertain':'editing';
   root.inert=el('tierBox').inert=uncertain;
+  el('risk').disabled=uncertain;
   el('send-email').readOnly=el('send-message').readOnly=uncertain;
   btn.disabled=btn.hidden=uncertain;
   btn.textContent='Réessayer';
@@ -675,6 +696,7 @@ async function parseFile(){
  }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=/\.st(?:e)?p$/i.test(fl.name)?'Fichier STEP prêt à joindre au devis.':'Ce fichier ne peut pas être chiffré automatiquement. Essayez la saisie manuelle ou demandez un devis.';}
  finally{if(my===epoch){loading=false;render();}}
 }
+el('risk').addEventListener('change',render);
 root.addEventListener('input',e=>{if(e.target.id!=='file')render();});
 root.addEventListener('change',e=>{if(e.target.id==='file')parseFile();else render();});
 root.addEventListener('submit',e=>e.preventDefault());
