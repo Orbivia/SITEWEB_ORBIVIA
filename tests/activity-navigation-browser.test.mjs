@@ -75,6 +75,35 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   for(let i=0;i<50;i++){if(await evalJS(`location.pathname==='/conception-electronique.html'&&location.hash==='#audit-pcb'&&!!document.querySelector('#audit-pcb')`))break;await delay(100);}
   assert.equal(await evalJS(`location.hash`),'#audit-pcb');
   assert.equal(await evalJS(`document.querySelector('#audit-pcb h2')?.textContent`),'Audit PCB avant fabrication');
+  // Page Print unifiée, vraie redirection et navigation, géométrie synthétique locale.
+  await call('Page.navigate',{url:origin+'/devis-impression-3d.html?source=ancien#dimensions'});
+  for(let i=0;i<70;i++){if(await evalJS("location.pathname==='/impression-3d-lille.html'&&location.hash==='#dimensions'&&document.readyState==='complete'&&document.querySelector('[name=mode]:checked')?.value==='dims'"))break;await delay(100);}
+  assert.equal(await evalJS('location.pathname+location.search+location.hash'),'/impression-3d-lille.html?source=ancien#dimensions');
+  assert.equal(await evalJS("document.querySelector('[name=mode]:checked')?.value"),'dims');
+  assert.equal(await evalJS("document.querySelector('link[rel=canonical]').href"),'https://orbivia.fr/impression-3d-lille.html');
+  for(const [w,h] of [[1440,900],[769,900],[390,844],[360,800],[320,640]]){
+   await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile:w<=768});
+   await delay(50);
+   const widths=await evalJS("({width:document.documentElement.scrollWidth,inner:innerWidth,forms:document.querySelectorAll('#fdm-send').length,header:document.querySelector('#navigation').getClientRects().length})");
+   assert.ok(widths.width<=widths.inner+2,'Print débordement '+w+': '+JSON.stringify(widths));
+   assert.equal(widths.forms,1);assert.equal(Boolean(widths.header),w>768);
+  }
+  await evalJS("location.hash='#fichier'");
+  for(let i=0;i<30;i++){if(await evalJS("document.querySelector('[name=mode]:checked')?.value==='file'"))break;await delay(100);}
+  assert.equal(await evalJS("document.querySelector('[name=mode]:checked')?.value"),'file');
+  await evalJS(`(()=>{
+   const v=Array.from({length:8},(_,i)=>[i&1,i>>1&1,i>>2&1].map(n=>n*10));
+   const lines=['solid cube'];for(const [a,b,c,d] of [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]])for(const tri of [[a,b,c],[a,c,d]])lines.push('facet normal 0 0 0','outer loop',...tri.map(i=>'vertex '+v[i].join(' ')),'endloop','endfacet');lines.push('endsolid cube');
+   const file=document.querySelector('#file'),dt=new DataTransfer();dt.items.add(new File([lines.join('\\n')],'cube.stl'));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));
+  })()`);
+  for(let i=0;i<90;i++){if(await evalJS("['ok','warning','blocked','not_executed'].includes(document.querySelector('#geometry-check')?.dataset.status)"))break;await delay(100);}
+  const print=await evalJS(`({label:document.querySelector('#headline').textContent,status:document.querySelector('#geometry-check').dataset.status,hidden:document.querySelector('#geometry-check').hidden,summary:document.querySelector('#send-summary').value})`);
+  assert.ok(['ok','warning'].includes(print.status),'Worker réel: '+JSON.stringify(print));
+  assert.equal(print.hidden,false);assert.match(print.label,/^12\s€ HT$/);assert.match(print.summary,/Fichier : cube\.stl/);
+  await evalJS("location.hash='#dimensions'");
+  for(let i=0;i<30;i++){if(await evalJS("document.querySelector('#geometry-check')?.hidden"))break;await delay(100);}
+  assert.equal(await evalJS("document.querySelector('#geometry-check').hidden"),true);
+  console.log('Print : redirection, 5 largeurs, vrai import STL / Worker local, retour dimensions vérifiés.');
  }finally{
   ws?.close();process.kill();await new Promise(done=>server.close(done));
   // Le profil Chrome est un dossier temporaire créé uniquement pour cette recette.
