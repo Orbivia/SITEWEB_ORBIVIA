@@ -20,7 +20,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 .send-form{margin:12px 0;padding:13px;border:1px solid #e8dfcb;background:#fff}.send-form label{margin-top:7px}.send-form textarea{display:block;border:1px solid #b4bdc5;padding:8px;width:100%;resize:vertical;font:inherit}.send-form .cta{margin-top:8px}.send-form .hint a{text-decoration:underline}.send-form label[for=send-email]{margin-top:0}#mailFallback{display:block;width:max-content;max-width:100%;margin-bottom:9px}#mailFallback[hidden],#emlFallback[hidden]{display:none}#emlFallback{display:block;width:max-content;max-width:100%;margin-bottom:9px}#contact{max-width:100%;white-space:normal}
 #receipt{margin:50px auto 110px;text-align:center;max-width:560px;padding:38px 16px;border-top:4px solid var(--amber);background:#fafbf9;outline:none}
 #receipt h2{margin:10px 0;font-size:clamp(1.6rem,4vw,2.1rem)}
-#reference{margin:10px 0 24px;font-weight:650}
+#reference{margin:10px 0 24px;font-weight:650;overflow-wrap:anywhere}
 .usage{margin:14px 0 0;font-size:.86rem}
 .usage summary{cursor:pointer;color:var(--muted)}
 #file{margin-top:12px;padding:12px;max-width:100%;background:#fffbf1;border:1px dashed #aa7811}
@@ -144,7 +144,7 @@ const colors={noir:'#282b29',blanc:'#fff',gris:'#969c99',rouge:'#ae333e',bleu:'#
 const mats={pla:{label:'PLA',gram:0.06,density:1.24,flow:9},petg:{label:'PETG',gram:0.08,density:1.27,flow:7},abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}};
 const limitBytes=20*1024*1024;
 const directLimit=5000000;
-import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261221';
+import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261224-reception';
 const directDeliveryEnabled=deliveryEnabled();
 const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
 const estimates=new WeakMap();
@@ -494,7 +494,7 @@ el('fdm-send').addEventListener('submit',async e=>{
   btn.disabled=btn.hidden=uncertain;
   btn.textContent='Réessayer';
   status.textContent=uncertain?'Envoi non confirmé. Contactez Orbivia avant de renouveler votre demande.':failure(error);
-  el('mailFallback').href=mailLink();
+  el('mailFallback').href=uncertain?'mailto:pierre.charlier@orbivia.fr?subject='+encodeURIComponent('Vérification de ma demande d’impression 3D')+'&body='+encodeURIComponent('Bonjour,\nMon envoi n’a pas été confirmé par le formulaire. Pouvez-vous vérifier sa réception avant que je le renouvelle ?') : mailLink();
   el('mailFallback').textContent=uncertain?'Vérifier auprès d’Orbivia par e-mail':mode()==='file'?'Passer par e-mail et joindre le fichier':'Passer par e-mail';
   el('mailFallback').hidden=false;
   status.focus();
@@ -504,7 +504,7 @@ el('fdm-send').addEventListener('submit',async e=>{
  document.querySelector('.layout').hidden=true;
  document.querySelector('.note').hidden=true;
  document.querySelector('.intro').hidden=true;
- el('reference').textContent='Référence · '+ref.slice(0,8);
+ el('reference').textContent='Référence · '+ref;
  el('receipt').hidden=false;
  el('receipt').focus({preventScroll:true});
  el('receipt').scrollIntoView({block:'center',behavior:'instant'});
