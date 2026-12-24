@@ -11,8 +11,11 @@
 .assembly-view{grid-column:2;grid-row:1/3;position:relative;width:100%;margin:0;align-self:start;background:white}
 #assembly-stage{position:relative;height:min(46vw,61svh,560px)}
 #assembly-stage>*{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
-#assembly-stage canvas,.active #assembly-stage img{visibility:hidden}
-.active #assembly-stage canvas{visibility:visible}
+#assembly-stage img,#assembly-stage canvas{transition:opacity 180ms ease-out;pointer-events:none}
+#assembly-stage canvas{opacity:0}
+.active #assembly-stage img{opacity:0}
+.active #assembly-stage canvas{opacity:1}
+@media(prefers-reduced-motion:reduce){#assembly-stage img,#assembly-stage canvas{transition:none}}
 #expertises{grid-column:1;scroll-margin-top:24px;padding-top:24px}
 #expertises h2{font-size:clamp(1.7rem,3vw,2.4rem);margin-bottom:25px}
 #expertises article{display:flex;gap:20px;padding:32px 0;border-top:1px solid var(--line)}
