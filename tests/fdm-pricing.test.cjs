@@ -154,6 +154,7 @@ test('Usage critique : rendu réel du récapitulatif, bascule manuelle et envoi 
  const tiers=[1,5,10,20,30];el('tierRows').rows=tiers.map(()=>({cells:[{firstChild:{setAttribute(){}}},{},{}]}));
  let state='editing',directReady=false,directDeliveryEnabled=true,mesh=null,loading=false,fileError=false;
  const root={querySelector(){return {value:'noir'}}};
+ let diagnostic=null; const renderDiagnostic=()=>{};
  const mode=()=> 'dims',selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
  const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6;
  const document={querySelector:k=>el(k)};
