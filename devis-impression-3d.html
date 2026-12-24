@@ -188,12 +188,12 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div id="palette" role="group" aria-label="Teintes du filament"></div><div class="palette-note"><p id="color-availability">Disponibilité au devis.</p><p id="stock-offer">Remises cumulables.</p></div>
 <label id="customBox" hidden>Teinte souhaitée ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
 </fieldset>
-<div class="qty-line"><label for="qty">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
+<div class="qty-line"><label for="qty" id="qty-label">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
 <!-- Le contrôle de l'usage critique est placé près de la demande, dans le panneau devis. -->
 
 </form>
 <div class="right"><aside id="panel"><div class="eyebrow">Estimation du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
-<div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col">Quantité</th><th scope="col">Total HT</th><th scope="col">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table></div>
+<div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col" id="tier-quantity">Quantité</th><th scope="col">Total HT</th><th scope="col" id="tier-unit">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table></div>
 <label id="risk-choice" class="risk-check" hidden><input type="checkbox" id="risk"> Pièce à usage réglementé ou critique</label>
 <a id="contact" class="cta" href="/contact.html#contact-form">Demander un devis ›</a>
 <p id="quoteHelp" class="caveat" role="status"></p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
@@ -321,16 +321,18 @@ function compute(s){
  if(!m.gram) return {kind:'contact',reason:'Ce filament est traité sur devis. Nous vérifions le matériau et les conditions d’impression selon votre pièce.'};
  if(s.risk) return {kind:'contact',reason:'Cet usage demande une étude préalable. Décrivez les contraintes : aucun prix automatique ne serait fiable ici.'};
  if(!Object.hasOwn(colors[s.material]??{},s.color)) return {kind:'contact',reason:'La teinte exacte et sa disponibilité sont à confirmer sur devis.'};
- if(s.qty>30) return {kind:'contact',reason:'Pour plus de 30 pièces, nous chiffrons la série sur devis.'};
+ if(s.qty>30||(s.mesh?.partCount??1)*s.qty>30) return {kind:'contact',reason:'Pour plus de 30 pièces au total, nous chiffrons la série sur devis.'};
  if(s.loading) return {kind:'pending',reason:'Analyse du fichier en cours…'};
  if(s.fileError) return {kind:'contact',reason:'Fichier non analysable automatiquement. Saisissez les dimensions pour obtenir un ordre de grandeur, ou demandez un devis.'};
+ if(s.mesh?.manualReason)return {kind:'contact',reason:s.mesh.manualReason};
  if(!Number.isInteger(s.qty)||s.qty<1||!s.dims?.every(x=>Number.isFinite(x)&&x>=1&&x<=2000)) return {kind:'pending',reason:'Indiquez les trois dimensions ou choisissez un fichier, ainsi qu’une quantité entière.'};
  const [x,y,z]=s.dims;
  const fit=z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
  if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume imprimable de la H2S (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
  const outer=x*y*z;
  let plastic;
- if(s.mesh)plastic=sections(s.mesh);
+ if(s.mesh?.parts){const estimates=s.mesh.parts.map(sections);if(estimates.some(v=>!Number.isFinite(v)||v<=0))return {kind:'contact',reason:'Géométrie du lot à vérifier avant chiffrage.'};plastic=estimates.reduce((a,b)=>a+b,0);}
+ else if(s.mesh)plastic=sections(s.mesh);
  else if(s.geo==='box'){
   if(x<=4||y<=4||z<=2)return {kind:'contact',reason:'Dimensions insuffisantes pour des parois de 2 mm.'};
   plastic=outer-(x-4)*(y-4)*(z-2);
@@ -358,7 +360,7 @@ function bounds(){
   const [u,v,w]=[a,b,c].map(p=>p.map((x,i)=>x-origin[i]));
   vs+=u[0]*(v[1]*w[2]-v[2]*w[1])+u[1]*(v[2]*w[0]-v[0]*w[2])+u[2]*(v[0]*w[1]-v[1]*w[0]);count++;
  }
- function finish(scale=1){const dims=mx.map((n,i)=>(n-mn[i])*scale);if(!count||!dims.every(x=>Number.isFinite(x)&&x>0))throw Error('volume absent');return {dims,volume:Math.abs(vs)/6*scale**3,preview:Float32Array.from(preview,x=>x*scale),center:mx.map((v,i)=>(v+mn[i])*scale/2)};}
+ function finish(scale=1,allowFlat=false){const dims=mx.map((n,i)=>(n-mn[i])*scale);if(!count||!dims.every(x=>Number.isFinite(x)&&(allowFlat?x>=0:x>0))||!dims.some(x=>x>0))throw Error('volume absent');return {dims,volume:Math.abs(vs)/6*scale**3,preview:Float32Array.from(preview,x=>x*scale),center:mx.map((v,i)=>(v+mn[i])*scale/2)};}
  return {add,finish};
 }
 function stl(buf){
@@ -367,37 +369,247 @@ function stl(buf){
  const raw=new TextDecoder().decode(buf);if(!/^\s*solid\b/i.test(raw)||!/endsolid\b/i.test(raw))throw Error('STL illisible');
  const pat=/\bvertex\s+([-+.\deE]+)\s+([-+.\deE]+)\s+([-+.\deE]+)/gi;let p=[];for(const m of raw.matchAll(pat)){p.push(m.slice(1).map(Number));if(p.length===3){out.add(...p);p=[];}}if(p.length)throw Error('STL incomplet');return out.finish();
 }
-async function model3mf(buf){
- const d=new DataView(buf), dec=new TextDecoder(), max=buf.byteLength;let end=max-22;
- while(end>=Math.max(0,max-65557)&&(d.getUint32(end,true)!==0x06054b50||end+22+d.getUint16(end+20,true)!==max)) end--;
- if(end<0||end<max-65557)throw Error('archive 3MF');
- const count=d.getUint16(end+10,true);let i=d.getUint32(end+16,true), entry;
- if(count>2000)throw Error('archive complexe');
+
+const core3mf='http://schemas.microsoft.com/3dmanufacturing/core/2015/02',production3mf='http://schemas.microsoft.com/3dmanufacturing/production/2015/06';
+const units3mf={micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000};
+const identity3mf=[1,0,0,0,1,0,0,0,1,0,0,0];
+const fit3mf=([x,y,z])=>z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
+function path3mf(raw){
+ if(typeof raw!=='string'||!raw||/[\\:\x00-\x1f\x7f]/.test(raw)||/%(?:2e|2f|5c|00)/i.test(raw)||raw.startsWith('//'))throw Error('chemin 3MF non sûr');
+ const path=raw.replace(/^\//,'').replace(/\/$/,'');
+ if(!path||path.split('/').some(s=>!s||s==='.'||s==='..'))throw Error('chemin 3MF non sûr');
+ return path.toLowerCase();
+}
+function zip3mf(buf){
+ const d=new DataView(buf),dec=new TextDecoder('utf-8',{fatal:true}),max=buf.byteLength,entries=new Map();
+ if(max<22||max>limitBytes)throw Error('archive 3MF');
+ let end=max-22;
+ while(end>=Math.max(0,max-65557)&&(d.getUint32(end,true)!==0x06054b50||end+22+d.getUint16(end+20,true)!==max))end--;
+ if(end<Math.max(0,max-65557))throw Error('archive 3MF');
+ const count=d.getUint16(end+10,true),bytes=d.getUint32(end+12,true),first=d.getUint32(end+16,true);
+ if(!count||count>2000||d.getUint16(end+4,true)!==0||d.getUint16(end+6,true)!==0||d.getUint16(end+8,true)!==count||first+bytes!==end)throw Error('archive complexe ou invalide');
+ let i=first;
  for(let j=0;j<count;j++){
-  if(i+46>max||d.getUint32(i,true)!==0x02014b50)throw Error('archive invalide');
+  if(i+46>end||d.getUint32(i,true)!==0x02014b50)throw Error('archive invalide');
   const name=d.getUint16(i+28,true),extra=d.getUint16(i+30,true),comment=d.getUint16(i+32,true);
-  if(i+46+name+extra+comment>max)throw Error('archive tronquée');
-  const path=dec.decode(new Uint8Array(buf,i+46,name)).replace(/^\//,'').toLowerCase();
-  if(path==='3d/3dmodel.model')entry={method:d.getUint16(i+10,true),length:d.getUint32(i+20,true),unpacked:d.getUint32(i+24,true),offset:d.getUint32(i+42,true)};
-  i+=46+name+extra+comment;
+  if(!name||i+46+name+extra+comment>end||d.getUint16(i+34,true)!==0)throw Error('archive tronquée');
+  const raw=dec.decode(new Uint8Array(buf,i+46,name)),path=path3mf(raw);
+  if(entries.has(path))throw Error('fichiers dupliqués');
+  const entry={path,method:d.getUint16(i+10,true),flags:d.getUint16(i+8,true),crc:d.getUint32(i+16,true),length:d.getUint32(i+20,true),unpacked:d.getUint32(i+24,true),offset:d.getUint32(i+42,true)};
+  if(entry.offset+30>first||entry.length>max||entry.unpacked===0xffffffff||entry.offset===0xffffffff)throw Error('archive tronquée');
+  entries.set(path,entry);i+=46+name+extra+comment;
  }
- if(!entry||entry.unpacked>limitBytes||entry.offset+30>max||d.getUint32(entry.offset,true)!==0x04034b50)throw Error('modèle principal absent');
- const start=entry.offset+30+d.getUint16(entry.offset+26,true)+d.getUint16(entry.offset+28,true);
- if(start+entry.length>max)throw Error('archive tronquée');
- const data=new Uint8Array(buf,start,entry.length);let xml;
- if(entry.method===0)xml=dec.decode(data);
- else if(entry.method===8){const rd=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();let size=0,segments=[];for(;;){const {value,done}=await rd.read();if(done)break;size+=value.length;if(size>limitBytes){await rd.cancel();throw Error('archive volumineuse');}segments.push(value);}xml=await new Blob(segments).text();}
- else throw Error('compression non reconnue');
- if(/<!DOCTYPE|<!ENTITY/i.test(xml))throw Error('XML non accepté');
- const doc=new DOMParser().parseFromString(xml,'application/xml');
- const list=(key,node=doc)=>Array.from(node.getElementsByTagNameNS('*',key));
- const b=list('item'), os=list('object'), mm=list('mesh');
- if(doc.documentElement.localName!=='model'||b.length!==1||os.length!==1||mm.length!==1||b[0].hasAttribute('transform')||b[0].getAttribute('objectid')!==os[0].getAttribute('id'))throw Error('assemblage multi-pièces ou transformé');
- const units={micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000};
- const unit=units[doc.documentElement.getAttribute('unit')||'millimeter'];if(!unit)throw Error('unité inconnue');
- const out=bounds(), verts=list('vertex',mm[0]).map(el=>['x','y','z'].map(k=>el.hasAttribute(k)?Number(el.getAttribute(k)):NaN));
- for(const tri of list('triangle',mm[0])){const pts=['v1','v2','v3'].map(k=>tri.hasAttribute(k)?verts[Number(tri.getAttribute(k))]:null);if(pts.some(v=>!v)) throw Error('maillage invalide');out.add(...pts);}
- return out.finish(unit);
+ if(i!==end)throw Error('archive incohérente');
+ let total=0;
+ const crcTable=Array.from({length:256},(_,n)=>{for(let k=0;k<8;k++)n=n&1?0xedb88320^(n>>>1):n>>>1;return n>>>0;});
+ function crc32(bytes){let crc=0xffffffff;for(const byte of bytes)crc=(crc>>>8)^crcTable[(crc^byte)&255];return (crc^0xffffffff)>>>0;}
+ async function text(path){
+  const entry=entries.get(path3mf(path));
+  if(!entry)throw Error('fichier modèle absent');
+  if(entry.flags&0x41||entry.unpacked>limitBytes||total+entry.unpacked>limitBytes)throw Error('archive volumineuse ou chiffrée');
+  total+=entry.unpacked;
+  const offset=entry.offset;
+  if(d.getUint32(offset,true)!==0x04034b50||d.getUint16(offset+8,true)!==entry.method||d.getUint16(offset+6,true)&0x41)throw Error('archive invalide');
+  const n=d.getUint16(offset+26,true),extra=d.getUint16(offset+28,true),start=offset+30+n+extra;
+  if(start+entry.length>first||path3mf(dec.decode(new Uint8Array(buf,offset+30,n)))!==entry.path)throw Error('archive tronquée');
+  const data=new Uint8Array(buf,start,entry.length);let result;
+  if(entry.method===0)result=data;
+  else if(entry.method===8){
+   if(typeof DecompressionStream!=='function')throw Error('décompression indisponible sur ce navigateur');
+   const rd=new Blob([data]).stream().pipeThrough(new DecompressionStream('deflate-raw')).getReader();let size=0,segments=[];
+   try{for(;;){const {value,done}=await rd.read();if(done)break;size+=value.length;if(size>entry.unpacked||size>limitBytes){await rd.cancel();throw Error('archive volumineuse');}segments.push(value);}}
+   finally{rd.releaseLock();}
+   result=new Uint8Array(size);let p=0;for(const part of segments){result.set(part,p);p+=part.length;}
+  }else throw Error('compression non reconnue');
+  if(result.length!==entry.unpacked||crc32(result)!==entry.crc)throw Error('archive corrompue');
+  return dec.decode(result);
+ }
+ return {entries,text};
+}
+function xml3mf(text){
+ if(/<!\s*(?:DOCTYPE|ENTITY)/i.test(text))throw Error('XML non accepté');
+ const doc=new DOMParser().parseFromString(text,'application/xml');
+ if(!doc.documentElement||doc.getElementsByTagNameNS('*','parsererror').length)throw Error('XML 3MF invalide');
+ return doc.documentElement;
+}
+const children3mf=(node,name)=>Array.from(node?.children??[]).filter(el=>el.localName===name&&(node.namespaceURI!==core3mf||el.namespaceURI===core3mf));
+function one3mf(node,name,optional=false){
+ const list=children3mf(node,name);
+ if(list.length!==1&&!(optional&&!list.length))throw Error('structure 3MF invalide : '+name);
+ return list[0];
+}
+function id3mf(el,key){
+ const v=el.getAttribute(key);if(!v||!/^\d+$/.test(v)||!Number.isSafeInteger(Number(v))||Number(v)<1)throw Error('référence objet invalide');
+ return String(Number(v));
+}
+function matrix3mf(el,unit){
+ const raw=el.getAttribute('transform');
+ if(raw===null)return identity3mf;
+ const m=raw.trim().split(/\s+/).map(Number);
+ if(m.length!==12||!m.every(Number.isFinite)||m.slice(0,9).some(x=>Math.abs(x)>1e5))throw Error('transformation 3MF invalide');
+ const det=m[0]*(m[4]*m[8]-m[5]*m[7])-m[1]*(m[3]*m[8]-m[5]*m[6])+m[2]*(m[3]*m[7]-m[4]*m[6]);
+ if(!Number.isFinite(det)||Math.abs(det)<1e-12||Math.abs(det)>1e15)throw Error('transformation 3MF singulière');
+ for(let i=9;i<12;i++){m[i]*=unit;if(!Number.isFinite(m[i])||Math.abs(m[i])>=1e8)throw Error('translation 3MF invalide');}
+ return m;
+}
+// Les matrices 3MF ont trois colonnes et des vecteurs-lignes ; translation en mm.
+function transform3mf(m,[x,y,z]){
+ return [x*m[0]+y*m[3]+z*m[6]+m[9],x*m[1]+y*m[4]+z*m[7]+m[10],x*m[2]+y*m[5]+z*m[8]+m[11]];
+}
+function compose3mf(parent,child){
+ const r=[];for(let i=0;i<3;i++)for(let j=0;j<3;j++)r.push(child[i*3]*parent[j]+child[i*3+1]*parent[3+j]+child[i*3+2]*parent[6+j]);
+ return [...r,...transform3mf(parent,child.slice(9,12))];
+}
+function mesh3mf(node,unit,manual){
+ const vv=children3mf(one3mf(node,'vertices'),'vertex'),tt=children3mf(one3mf(node,'triangles'),'triangle');
+ if(!vv.length||!tt.length||vv.length>420000||tt.length>420000)throw Error('maillage trop volumineux ou absent');
+ const verts=vv.map(v=>['x','y','z'].map(k=>{
+  const raw=v.getAttribute(k),n=raw!==null&&raw.trim()!==''?Number(raw)*unit:NaN;
+  if(!Number.isFinite(n)||Math.abs(n)>=1e8)throw Error('coordonnées 3MF invalides');return n;
+ }));
+ const tris=[],edges=tt.length<=100000?new Map():null;let reliable=Boolean(edges);
+ for(const tri of tt){
+  const ids=['v1','v2','v3'].map(k=>{
+   const raw=tri.getAttribute(k);if(raw===null||!/^\d+$/.test(raw))throw Error('indice triangle invalide');
+   const i=Number(raw);if(!Number.isSafeInteger(i)||i>=verts.length)throw Error('indice triangle invalide');return i;
+  });
+  const [a,b,c]=ids.map(i=>verts[i]),u=b.map((x,i)=>x-a[i]),v=c.map((x,i)=>x-a[i]);
+  if(new Set(ids).size!==3||Math.hypot(u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0])<1e-9)reliable=false;
+  if(edges){for(let j=0;j<3;j++){
+   const from=ids[j],to=ids[(j+1)%3],k=Math.min(from,to)*verts.length+Math.max(from,to),cur=edges.get(k)||[0,0];
+   cur[0]++;cur[1]+=from<to?1:-1;edges.set(k,cur);
+  }}
+  tris.push(ids);
+ }
+ if(edges)for(const e of edges.values())if(e[0]!==2||e[1]!==0){reliable=false;break;}
+ if(!reliable)manual.add('Maillage ouvert, incohérent ou trop complexe pour un chiffrage fiable.');
+ return {verts,tris};
+}
+function mergeMeshes3mf(parts){
+ if(!parts.length)throw Error('aucune pièce imprimable');
+ if(parts.length===1)return parts[0];
+ const mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity];let length=0,volume=0;
+ for(const part of parts){length+=part.preview.length;volume+=part.volume;for(let k=0;k<3;k++){
+  mn[k]=Math.min(mn[k],part.center[k]-part.dims[k]/2);mx[k]=Math.max(mx[k],part.center[k]+part.dims[k]/2);
+ }}
+ const preview=new Float32Array(length);let off=0;for(const part of parts){preview.set(part.preview,off);off+=part.preview.length;}
+ return {dims:mx.map((v,k)=>v-mn[k]),center:mx.map((v,k)=>(v+mn[k])/2),volume,preview};
+}
+function overlap3mf(a,b,axes=2){
+ for(let k=0;k<axes;k++){
+  const amin=a.center[k]-a.dims[k]/2,amax=a.center[k]+a.dims[k]/2,bmin=b.center[k]-b.dims[k]/2,bmax=b.center[k]+b.dims[k]/2;
+  if(Math.min(amax,bmax)-Math.max(amin,bmin)<=.01)return false;
+ }return true;
+}
+async function model3mf(buf){
+ const zip=zip3mf(buf),manual=new Set(),cache=new Map();
+ const relType='http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel';
+ let rootPath='3d/3dmodel.model';
+ async function relations(path,baseDir=''){
+  if(!zip.entries.has(path))return null;
+  const root=xml3mf(await zip.text(path));if(root.localName!=='Relationships')throw Error('relations 3MF invalides');
+  const modelTargets=[];
+  for(const rel of children3mf(root,'Relationship'))if(rel.getAttribute('Type')===relType){
+   if(rel.getAttribute('TargetMode')==='External')throw Error('référence externe 3MF non autorisée');
+   const target=rel.getAttribute('Target');if(!target)throw Error('chemin modèle 3MF non sûr');
+   modelTargets.push(path3mf(target.startsWith('/')?target:baseDir+target));
+  }return modelTargets;
+ }
+ const rel=await relations('_rels/.rels');
+ if(rel){if(rel.length!==1)throw Error('modèle principal 3MF ambigu');rootPath=rel[0];}
+ if(!rootPath.endsWith('.model'))throw Error('modèle principal absent');
+ const split=rootPath.lastIndexOf('/'),relPath=rootPath.slice(0,split+1)+'_rels/'+rootPath.slice(split+1)+'.rels';
+ const subRels=await relations(relPath,rootPath.slice(0,split+1));
+ let objectCount=0,triangles=0,visits=0;
+ async function load(path){
+  if(cache.has(path))return cache.get(path);
+  if(cache.size>=128||!path.endsWith('.model'))throw Error('trop de modèles 3MF');
+  const root=xml3mf(await zip.text(path));
+  if(root.localName!=='model'||root.namespaceURI!==core3mf)throw Error('modèle 3MF invalide');
+  const unitName=root.getAttribute('unit')||'millimeter';
+  if(!Object.hasOwn(units3mf,unitName))throw Error('unité inconnue');
+  const required=(root.getAttribute('requiredextensions')||'').trim().split(/\s+/).filter(Boolean);
+  if(required.some(p=>root.lookupNamespaceURI(p)!==production3mf))manual.add('Extension 3MF à vérifier avant chiffrage.');
+  const unit=units3mf[unitName],objects=new Map(),res=one3mf(root,'resources');
+  for(const node of children3mf(res,'object')){
+   if(++objectCount>5000)throw Error('trop d’objets 3MF');
+   const id=id3mf(node,'id');if(objects.has(id))throw Error('identifiant objet dupliqué');
+   objects.set(id,{node,mesh:null});
+  }
+  const model={root,unit,objects};cache.set(path,model);return model;
+ }
+ const main=await load(rootPath),build=one3mf(main.root,'build'),items=children3mf(build,'item');
+ if(!items.length||items.length>400)throw Error('nombre d’instances 3MF non accepté');
+ function resolvePath(el,current){
+  const raw=el.getAttributeNS(production3mf,'path');
+  if(raw===null)return current;
+  if(current!==rootPath||!raw.startsWith('/'))throw Error('référence composant non autorisée');
+  const path=path3mf(raw);
+  if(path!==rootPath&&(!subRels||!subRels.includes(path)))manual.add('Relations entre modèles à vérifier.');
+  return path;
+ }
+ async function expand(path,id,m,stack,leaves){
+  if(stack.length>=32||++visits>10000)throw Error('assemblage 3MF trop complexe');
+  const token=path+'#'+id;if(stack.includes(token))throw Error('cycle de composants 3MF');
+  const model=await load(path),obj=model.objects.get(id);
+  if(!obj)throw Error('objet 3MF introuvable');
+  const type=obj.node.getAttribute('type')||'model';
+  if(type!=='model')manual.add('Objet auxiliaire ou non standard à vérifier.');
+  const mesh=one3mf(obj.node,'mesh',true),components=one3mf(obj.node,'components',true);
+  if(Boolean(mesh)===Boolean(components))throw Error('objet 3MF invalide');
+  if(mesh){
+   if(leaves.length>=400)throw Error('assemblage 3MF trop complexe');
+   obj.mesh??=mesh3mf(mesh,model.unit,manual);
+   triangles+=obj.mesh.tris.length;if(triangles>420000)throw Error('maillage trop volumineux');
+   const out=bounds(),verts=obj.mesh.verts.map(p=>transform3mf(m,p));
+   for(const tri of obj.mesh.tris)out.add(...tri.map(i=>verts[i]));
+   const result=out.finish(1,true);
+   if(!(result.volume>0)||result.dims.some(v=>v<=0)||result.volume>result.dims.reduce((a,b)=>a*b,1)*1.001)manual.add('Volume de maillage à vérifier.');
+   leaves.push(result);return;
+  }
+  const list=children3mf(components,'component');if(!list.length)throw Error('composants 3MF absents');
+  for(const component of list){
+   const target=resolvePath(component,path),child=await load(target);
+   if(child.unit!==model.unit)manual.add('Unités différentes entre modèles : vérifier le lot.');
+   await expand(target,id3mf(component,'objectid'),compose3mf(m,matrix3mf(component,model.unit)),[...stack,token],leaves);
+  }
+ }
+ const parts=[];let skipped=0,assemblyUncertain=false;
+ for(const item of items){
+  const printable=item.getAttribute('printable');
+  if(printable==='0'||printable==='false'){skipped++;continue;}
+  if(printable!==null&&!['1','true'].includes(printable))throw Error('statut imprimable invalide');
+  const target=resolvePath(item,rootPath),model=await load(target);
+  if(model.unit!==main.unit)manual.add('Unités différentes entre modèles : vérifier le lot.');
+  const leaves=[];await expand(target,id3mf(item,'objectid'),matrix3mf(item,main.unit),[],leaves);
+  if(leaves.length>1){assemblyUncertain=true;manual.add('Assemblage à plusieurs sous-maillages : quantité physique à confirmer.');}
+  for(let i=0;i<leaves.length;i++)for(let j=0;j<i;j++)if(overlap3mf(leaves[i],leaves[j],3))manual.add('Composants superposés : volume du lot à vérifier.');
+  parts.push(mergeMeshes3mf(leaves));
+ }
+ const result=mergeMeshes3mf(parts);
+ const platesJson=[...zip.entries.keys()].filter(p=>/^metadata\/plate_\d+\.json$/i.test(p)).length;
+ let plates=platesJson||1;
+ if(zip.entries.has('metadata/model_settings.config')){
+  try{
+  const config=xml3mf(await zip.text('metadata/model_settings.config'));
+  const all=key=>Array.from(config.getElementsByTagNameNS('*',key));
+  const plateNodes=all('plate');if(plateNodes.length)plates=Math.max(plates,plateNodes.length);
+  const instanceCount=all('model_instance').length;
+  if(instanceCount&&instanceCount!==items.length&&instanceCount!==parts.length)manual.add('Implantation du plateau à vérifier.');
+  if(all('part').some(p=>p.hasAttribute('subtype')&&p.getAttribute('subtype')!=='normal_part'))manual.add('Modificateurs ou volumes auxiliaires Bambu : sur devis.');
+  const extruders=new Set(all('metadata').filter(e=>e.getAttribute('key')==='extruder').map(e=>e.getAttribute('value')).filter(v=>Number(v)>0));
+  if(extruders.size>1)manual.add('Projet multimatériau : sur devis.');
+  }catch{manual.add('Métadonnées du projet illisibles : sur devis.');}
+ }
+ if(plates>1)manual.add('Projet multi-plateaux : chiffrage après analyse.');
+ if(parts.some(p=>!fit3mf(p.dims)))manual.add('Une pièce dépasse le volume imprimable de la H2S.');
+ if(plates===1&&!fit3mf(result.dims))manual.add('L’implantation du lot dépasse le volume de la H2S.');
+ if(parts.length>1){
+  const floor=Math.min(...parts.map(p=>p.center[2]-p.dims[2]/2));
+  if(parts.some(p=>p.center[2]-p.dims[2]/2-floor>.3))manual.add('Pièces à hauteurs différentes : supports et implantation à vérifier.');
+  for(let i=0;i<parts.length;i++)for(let j=0;j<i;j++)if(overlap3mf(parts[i],parts[j]))manual.add('Empreintes des pièces superposées : implantation à vérifier.');
+ }
+ return {...result,parts,partCount:parts.length,plates,skipped,assemblyUncertain,manualReason:[...manual].join(' ')};
 }
 const el=(x)=>document.getElementById(x);
 let root=el('form'),mesh=null,epoch=0,loading=false,fileError=false;
@@ -552,9 +764,9 @@ function createViewer(){
   colorLabel.textContent=displayColorName(state.material,color);
   colorLabel.style.setProperty('--selected',paintColor);
   const next=actual?mesh:valid?dims.join(','):'empty';
-  labels.textContent=actual?'MODÈLE 3D':valid?'GABARIT INDICATIF':'APERÇU 3D';
+  labels.textContent=actual?(mesh.partCount>1?'LOT 3D':'MODÈLE 3D'):valid?'GABARIT INDICATIF':'APERÇU 3D';
   const dim=actual?mesh.dims:dims;
-  info.textContent=actual||valid?dim.map(round).join(' × ')+' mm':'';
+  info.textContent=actual||valid?dim.map(round).join(' × ')+' mm'+(actual&&mesh.partCount>1?' · '+mesh.partCount+(mesh.assemblyUncertain?' instances':' pièces'):''):'';
   info.hidden=!(actual||valid);
   canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Gabarit des dimensions, pas la forme réelle':'Aperçu 3D sans fichier')+'. Flèches pour tourner, plus et moins pour zoomer.');
   if(next!==key){key=next;if(actual)shape(mesh.preview,mesh.dims,mesh.center);else if(valid){const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else {count=0;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.STATIC_DRAW);}}
@@ -603,21 +815,30 @@ function render(){
  const s={material,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  const r=compute(s), has=r.kind==='price';
+ const partCount=file?(mesh?.partCount??1):1, multi=partCount>1, instanceLabel=mesh?.assemblyUncertain?'instances':'pièces';
+ el('qty-label').textContent=multi?'Quantité de lots du fichier':'Quantité';
+ el('tier-quantity').textContent=multi?'Lots':'Quantité';
+ el('tier-unit').textContent=multi?'Par lot HT':'Par pièce HT';
  el('headline').textContent=has?lotPrice(r)+' HT':r.kind==='contact'?'Sur devis':'Prix indicatifs';
  el('mobile-price').textContent=el('headline').textContent;
  const benefits=[r.stockDiscount?'−'+r.stockDiscount+' % noir/blanc':'',r.discount?'−'+r.discount+' % série':''].filter(Boolean).join(' · ');
- el('message').textContent=file&&!el('file').files.length?'Sélectionnez un fichier pour commencer.':has?s.qty+' '+(s.qty===1?'pièce':'pièces')+' · '+(r.minimumApplied?'Minimum de commande'+(benefits?' (remises limitées par le minimum)':''):benefits||'Prix estimé'):r.reason;
+ el('message').textContent=file&&!el('file').files.length?'Sélectionnez un fichier pour commencer.':has?(multi?s.qty+' '+(s.qty===1?'lot':'lots')+' · '+partCount*s.qty+' '+instanceLabel+' au total':s.qty+' '+(s.qty===1?'pièce':'pièces'))+' · '+(r.minimumApplied?'Minimum de commande'+(benefits?' (remises limitées par le minimum)':''):benefits||'Prix estimé'):r.reason;
  el('tierBox').hidden=!has;
  const readouts=el('tierRows').rows;
  for(const [i,n] of tiers.entries()){
   const row=readouts[i];row.cells[0].firstChild.setAttribute('aria-pressed',String(n===s.qty));
+  row.cells[0].firstChild.setAttribute('aria-label',n+' '+(multi?(n===1?'lot':'lots'):(n===1?'pièce':'pièces')));
   if(!has){row.cells[1].textContent='';row.cells[2].textContent='';continue;}
   const q=compute({...s,qty:n});
-  row.cells[1].textContent=lotPrice(q);
-  row.cells[2].textContent=eachFmt(q.total/n)+' €';
+  row.cells[1].textContent=q.kind==='price'?lotPrice(q):'Sur devis';
+  row.cells[2].textContent=q.kind==='price'?eachFmt(q.total/n)+' €':'—';
  }
  const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+choice.label+(choice.code?' · Réf. Bambu '+choice.code:'')+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
  if(!file)lines.push('Forme : '+choose('shape'));
+ if(multi)lines.push('Unité de quantité : lot du fichier ('+partCount+' '+instanceLabel+' par lot).',(mesh?.assemblyUncertain?'Instances au total : ':'Pièces au total : ')+(Number.isInteger(s.qty)&&s.qty>0?partCount*s.qty:'à préciser'));
+ if(file&&mesh?.plates>1)lines.push('Nombre de plateaux détectés : '+mesh.plates);
+ if(file&&mesh?.skipped)lines.push('Instances non imprimables ignorées : '+mesh.skipped);
+ if(file&&mesh?.manualReason)lines.push('Chiffrage manuel : '+mesh.manualReason);
  if(has){
   lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
   if(r.stockDiscount)lines.push('Tarif noir/blanc : −'+r.stockDiscount+' % sur la fabrication.');
@@ -704,8 +925,10 @@ async function parseFile(){
  try{if(fl.size===0||fl.size>limitBytes)throw Error('taille');
  const data=await fl.arrayBuffer();const name=fl.name.toLowerCase();if(/\.st(?:e)?p$/i.test(name))throw Error('step-on-quote');const found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;
  if(!found)throw Error('type');if(my!==epoch)return;
- mesh=found;el('fileinfo').textContent='Dimensions détectées : '+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':'.');
- }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=/\.st(?:e)?p$/i.test(fl.name)?'Fichier STEP prêt à joindre au devis.':'Ce fichier ne peut pas être chiffré automatiquement. Essayez la saisie manuelle ou demandez un devis.';}
+ mesh=found;
+ const multi=found.partCount>1, details=multi?found.partCount+(found.assemblyUncertain?' instances':' pièces')+' · encombrement global du lot : ':'Dimensions détectées : ';
+ el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
+ }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=/\.st(?:e)?p$/i.test(fl.name)?'Fichier STEP prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
  finally{if(my===epoch){loading=false;render();}}
 }
 el('risk').addEventListener('change',render);
