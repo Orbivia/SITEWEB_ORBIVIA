@@ -2,10 +2,10 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../devis-impression-3d.html'),'utf8');
-const {compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails,hasStockBadge}=require('node:vm').runInNewContext(
+const {compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails,hasStockBadge,displayColorName,displayColorRef}=require('node:vm').runInNewContext(
  src.slice(src.indexOf('const colors='),src.indexOf('const limitBytes='))+
  src.slice(src.indexOf('const machineRate='),src.indexOf('function stl('))+
- '({compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails,hasStockBadge})');
+ '({compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails,hasStockBadge,displayColorName,displayColorRef})');
 const sample={dims:[100,60,30],material:'pla',color:'noir',qty:1,geo:'simple'};
 test('FDM : minimum par lot, tarifs matière et dégressivité',()=>{
  assert.equal(compute({...sample,dims:[10,10,10]}).total,12);
@@ -175,4 +175,27 @@ test('Usage critique : rendu réel du récapitulatif, bascule manuelle et envoi 
  const evt={preventDefault(){},currentTarget:el('fdm-send')};const p=handlers['fdm-send:submit'](evt);
  await handlers['fdm-send:submit'](evt);assert.equal(sent.length,1);assert.equal(sent[0].riskDisabled,true);assert.equal(sent[0].kind,'fdm');assert.match(sent[0].summary,/usage réglementé/);assert.doesNotMatch(sent[0].summary,/Estimation affichée/);
  fixture.release('TEST1234-abcd');await p;assert.equal(fixture.state(),'sent');assert.equal(el('receipt').hidden,false);
+});
+
+test('Libellés simples FR et référence entre parenthèses sans modifier le descriptif envoyé',()=>{
+ const expected={noir:'Noir',blanc:'Blanc',rouge:'Rouge',orange:'Orange',jaune:'Jaune',vert:'Vert',bleu:'Bleu',cyan:'Cyan',violet:'Violet',abricot:'Abricot',or:'Or'};
+ for(const [material,palette] of Object.entries(colors)){
+  for(const [color,choice] of Object.entries(palette)){
+   assert.equal(displayColorName(material,color),expected[color]);
+   assert.equal(displayColorRef(material,color),expected[color]+' ('+choice.code+')');
+  }
+  assert.equal(displayColorName(material,'perso'),'Autre');
+ }
+ assert.equal(displayColorName('abs','perso'),'À préciser');
+ assert.equal(displayColorRef('pla','blanc'),'Blanc (10100)');
+ assert.equal(colorDetails('pla','blanc').label,'Blanc Jade (Jade White)');
+ assert.equal(colorDetails('plaPure','noir').label,'Noir absolu (Absolute Black)');
+ assert.equal(colorDetails('plaPure','blanc').label,'Blanc pur (Pure White)');
+ assert.equal(colorDetails('pla','vert').label,'Vert Bambu');
+ assert.match(src,/label\.title=displayColorRef\(material,key\)/);
+ assert.match(src,/caption\.textContent=displayColorName\(material,key\)/);
+ assert.match(src,/colorLabel\.textContent=displayColorName\(state\.material,color\)/);
+ assert.match(src,/el\('tintName'\)\.textContent=displayColorRef\(material,color\)/);
+ assert.match(src,/link\.textContent='Fiche technique '\+mats\[material\]\.label\+' · PDF ↗'/);
+ assert.match(src,/'Couleur : '\+choice\.label\+\(choice\.code\?' · Réf\. Bambu '\+choice\.code/);
 });
