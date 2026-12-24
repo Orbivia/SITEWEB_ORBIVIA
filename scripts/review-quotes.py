@@ -24,7 +24,7 @@ def offline(route):
         if response=='offline':
             return route.abort()
         if response=='refused':
-            return route.fulfill(status=502,json={'ok':False})
+            return route.fulfill(status=400,json={'ok':False})
         return route.fulfill(json={'ok': True, 'ref':'  ' if response=='empty' else 'TEST1234-abcd'})
     if req.method=='GET' and url.netloc=='orbivia.test':
         path = (ROOT / unquote(url.path).lstrip('/')).resolve()
@@ -83,14 +83,24 @@ def submit(p, kind, expected='confirmed', report=False):
             p.wait_for_selector('#mailFallback')
             assert not p.is_visible('#receipt')
             assert p.get_attribute('#mailFallback','href').startswith('mailto:')
+            if expected in ('empty','offline'):
+                assert not p.is_visible('#send-go')
+                assert 'Vérifier auprès' in p.inner_text('#mailFallback')
     else:
         if not report:
             p.fill('#contact-message','Essai fictif du formulaire')
         p.fill('#contact-email','essai@example.invalid')
         p.click('#contact-submit')
         if expected=='confirmed':
-            p.wait_for_function('document.querySelector("#contact-feedback").textContent.includes("TEST1234")')
+            p.wait_for_selector('#contact-receipt')
+            assert 'TEST1234-abcd' in p.inner_text('#contact-receipt-ref')
+            assert not p.is_visible('#contact-form')
             assert not p.is_visible('#contact-draft')
+        elif expected in ('empty','offline'):
+            p.wait_for_function('document.querySelector("#contact-submit").hidden')
+            assert not p.is_visible('#contact-receipt')
+            assert not p.is_visible('#contact-draft')
+            assert 'éviter les doublons' in p.inner_text('#contact-feedback')
         else:
             p.wait_for_selector('#contact-draft')
             assert 'transmise' not in p.inner_text('#contact-feedback')
@@ -186,6 +196,37 @@ def journeys(p,mobile):
     response='confirmed'
     print('Estimation R&D, audit, ECG, Photobooth, contact et erreurs OK',flush=True)
 
+def stock_color(p):
+    p.goto(BASE+'devis-impression-3d.html#dimensions')
+    p.click('label:has([name="stock"][value="petg"])')
+    p.fill('#x','100')
+    p.fill('#y','60')
+    p.fill('#z','30')
+    p.fill('#qty','5')
+    p.click('#palette label[title="Jaune"]')
+    assert '59' in p.inner_text('#headline')
+    p.evaluate('window.__captureColorFrame=true')
+    p.click('#palette label[title="Blanc"]')
+    assert '53' in p.inner_text('#headline')
+    assert '−10 % noir/blanc' in p.inner_text('#message')
+    assert '−4 % série' in p.inner_text('#message')
+    # Un rendu opaque blanc est achromatique, quel que soit l'angle des faces.
+    p.wait_for_function('window.__colorFrameStats && window.__colorFrameStats.opaque > 10')
+    stats=p.evaluate('window.__colorFrameStats')
+    assert stats['spread']<=2,stats
+    p.click('#palette label[title="Noir"]')
+    assert '53' in p.inner_text('#headline')
+    p.fill('#x','10')
+    p.fill('#y','10')
+    p.fill('#z','10')
+    p.fill('#qty','1')
+    assert '12' in p.inner_text('#headline')
+    assert 'Minimum de commande' in p.inner_text('#message')
+    p.select_option('#material','abs')
+    assert 'Sur devis' in p.inner_text('#headline')
+    assert not p.is_visible('#tierBox')
+    print('Tarif stock, minimum et fragment blanc neutre OK',flush=True)
+
 if __name__=='__main__':
     response='confirmed'
     requests=[]
@@ -198,10 +239,29 @@ if __name__=='__main__':
                                reduced_motion='reduce',is_mobile=mobile,has_touch=mobile)
             p.route('**/*',offline)
             p.add_init_script('window.turnstile={render:(el,c)=>{c.callback("test");return 1},remove:()=>{}}')
+            p.add_init_script("""
+                const draw=WebGLRenderingContext.prototype.drawArrays;
+                WebGLRenderingContext.prototype.drawArrays=function(...args){
+                  draw.apply(this,args);
+                  if(!window.__captureColorFrame||!document.querySelector('#palette input[value="blanc"]:checked'))return;
+                  window.__captureColorFrame=false;
+                  const w=this.drawingBufferWidth,h=this.drawingBufferHeight;
+                  const pix=new Uint8Array(w*h*4);
+                  this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,pix);
+                  let spread=0,opaque=0;
+                  for(let i=0;i<pix.length;i+=4){
+                    if(pix[i+3]!==255)continue;
+                    opaque++;
+                    spread=Math.max(spread,Math.max(pix[i],pix[i+1],pix[i+2])-Math.min(pix[i],pix[i+1],pix[i+2]));
+                  }
+                  window.__colorFrameStats={spread,opaque};
+                };
+            """)
             p.set_default_timeout(6000)
             p.on('pageerror',lambda e: errors.append((p.url,str(e))))
             navigation(p,mobile)
             journeys(p,mobile)
+            stock_color(p)
             p.close()
         browser.close()
     assert not errors, errors

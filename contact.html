@@ -11,7 +11,7 @@
 </script>
 <link rel="canonical" href="https://orbivia.fr/contact.html">
 <meta property="og:type" content="website"><meta property="og:locale" content="fr_FR"><meta property="og:site_name" content="Orbivia"><meta property="og:title" content="Contact — Bureau d’études électronique à Lille | Orbivia"><meta property="og:description" content="Contactez Orbivia à Wattignies, dans la métropole lilloise, pour votre projet électronique, embarqué ou de prototypage."><meta property="og:url" content="https://orbivia.fr/contact.html"><meta property="og:image" content="https://orbivia.fr/img/logo.webp">
-<link rel="stylesheet" href="css/contact.css?v=20261222b"><style>#contact-form[hidden],#contact-draft[hidden]{display:none}#contact-draft-text{width:100%;margin-top:12px;padding:10px;font:inherit;resize:vertical;border:1px solid #dce0e3}#formulaire{scroll-margin-top:100px}</style><link rel="stylesheet" href="/css/parcours.css">
+<link rel="stylesheet" href="css/contact.css?v=20261222b"><style>#contact-form[hidden],#contact-draft[hidden],#contact-receipt[hidden]{display:none}#contact-draft-text{width:100%;margin-top:12px;padding:10px;font:inherit;resize:vertical;border:1px solid #dce0e3}#contact-receipt-ref{overflow-wrap:anywhere}#formulaire{scroll-margin-top:100px}</style><link rel="stylesheet" href="/css/parcours.css">
 <link rel="stylesheet" href="/css/studio.css">
 <link rel="stylesheet" href="/css/navigation.css">
 </head>
@@ -56,6 +56,7 @@
 <div class="contact-fields"><div><label class="contact-label" for="contact-phone">Téléphone <span id="phone-optional">facultatif</span></label><input id="contact-phone" name="telephone" type="tel" autocomplete="tel" maxlength="40" inputmode="tel"></div><div id="callback-slot" hidden><label class="contact-label" for="contact-slot">Vos disponibilités <span>facultatif</span></label><input id="contact-slot" name="disponibilites" maxlength="180" placeholder="Par exemple : mardi après-midi"></div></div>
 <p class="contact-privacy">Vos réponses restent dans votre navigateur jusqu’à l’envoi depuis votre messagerie. <a href="confidentialite.html">Politique de confidentialité</a>.</p><button class="button" id="contact-submit" type="submit">Préparer mon e-mail <span aria-hidden="true">→</span></button><p id="contact-feedback" role="status" aria-live="polite" tabindex="-1"></p>
 </form>
+<div id="contact-receipt" class="contact-confirmation" hidden tabindex="-1" role="status"><span class="eyebrow">Votre demande</span><h2>Demande transmise à Orbivia.</h2><p id="contact-receipt-ref"></p><p>Votre demande va être examinée. Vous pouvez nous contacter en indiquant cette référence : <a class="text-link" href="mailto:pierre.charlier@orbivia.fr">pierre.charlier@orbivia.fr</a>.</p><p>Cette confirmation ne vaut ni devis ni commande.</p><a class="button" href="/">Retour à l’accueil →</a></div>
 <div id="contact-draft" class="contact-confirmation" hidden tabindex="-1"><span class="eyebrow">Votre message</span><h2>E-mail prêt à envoyer.</h2><p>Ouvrez votre messagerie pour l’envoyer. Si elle ne s’ouvre pas, copiez le texte et envoyez-le à <a class="text-link" href="mailto:pierre.charlier@orbivia.fr">pierre.charlier@orbivia.fr</a>.</p><textarea id="contact-draft-text" rows="8" readonly aria-label="Texte de votre demande"></textarea><p><a class="button" id="contact-open-mail" href="mailto:pierre.charlier@orbivia.fr">Ouvrir ma messagerie →</a> <button type="button" class="button" id="contact-copy-draft">Copier le texte</button></p><p id="contact-copy-status" role="status"></p></div>
 </div>
 <aside class="contact-aside"><div class="contact-aside-block"><h3>Quel budget prévoir ?</h3><a class="text-link" href="estimer-mon-projet.html">Estimer mon projet R&amp;D →</a></div><div class="contact-aside-block"><span class="eyebrow">Métropole lilloise</span><h3>Basé à Wattignies</h3><p>27 rue du Maréchal Boufflers<br>59139 Wattignies</p><a class="text-link" href="https://www.google.com/maps/search/?api=1&amp;query=27+rue+du+Mar%C3%A9chal+Boufflers+59139+Wattignies" target="_blank" rel="noopener noreferrer">Ouvrir la carte →</a></div></aside></section></main>
@@ -63,7 +64,7 @@
 <script type="module">
 import { readQuote } from './js/quote-transfer.mjs?v=20261021-devis';
 import { cleanContext } from './js/contact-core.mjs?v=20261218';
-import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261221';
+import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261224-reception';
 const form = document.querySelector('#contact-form');
 const params = new URLSearchParams(location.search);
 const project = cleanContext(params.get('projet'));
@@ -131,10 +132,10 @@ function showProject() {
 }
 window.addEventListener('hashchange', showProject);
 showProject();
-let busy=false;
+let busy=false, state='editing';
 form.addEventListener('submit', async event=>{
  event.preventDefault();
- if(busy||!form.reportValidity())return;
+ if(busy||state!=='editing'||!form.reportValidity())return;
  feedback.textContent='';draft.hidden=true;
  const v=Object.fromEntries(new FormData(form));
  if(v._honey)return;
@@ -158,10 +159,20 @@ form.addEventListener('submit', async event=>{
   try {
    const kind=v.recapitulatif||v.projet_reference||location.hash==='#formulaire'?'projet':'contact';
    const ref=await sendRequest(form,kind);
-   feedback.textContent='Demande transmise à Orbivia. Référence : '+ref.slice(0,8)+'.';feedback.focus();
+   state='sent';form.hidden=true;
+   const receipt=document.querySelector('#contact-receipt');
+   document.querySelector('#contact-receipt-ref').textContent='Référence : '+ref;
+   receipt.hidden=false;receipt.focus();
    return;
-  }catch(error){feedback.textContent=failure(error);feedback.focus();}
-  finally{busy=false;submit.disabled=false;}
+  }catch(error){
+   feedback.textContent=failure(error);feedback.focus();
+   if(error?.message==='incertain'){
+    state='uncertain';submit.hidden=true;
+    feedback.textContent+=' Pour éviter les doublons, écrivez à pierre.charlier@orbivia.fr avant de renvoyer le message.';
+    return;
+   }
+  }
+  finally{busy=false;submit.disabled=state!=='editing';}
  }
  draft.hidden=false;if(!direct)draft.focus();
 });
