@@ -1,0 +1,11 @@
+/* Orbivia — paragraphes des pages légales uniquement. */
+.legal-page .legal-article > p {
+  text-align: justify;
+  text-align-last: start;
+  hyphens: auto;
+  overflow-wrap: anywhere;
+}
+.legal-page .legal-article > p a {
+  hyphens: none;
+  overflow-wrap: anywhere;
+}
