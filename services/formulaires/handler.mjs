@@ -4,8 +4,8 @@ const LIMIT=MAX_FILE+60_000;
 const allowed=new Set(['https://orbivia.fr','https://www.orbivia.fr']);
 const subjects={contact:'Orbivia | Nouveau contact',projet:'Orbivia | Demande de projet',fdm:'Orbivia | Demande de devis impression 3D'};
 const text=(d,k,n)=>typeof d.get(k)==='string'?d.get(k).trim().slice(0,n):'';
-export function createHandler({send,verify}) {
-  return async (r,env) => {
+export function createHandler({send,verify,acknowledge}) {
+  return async (r,env,ctx) => {
     const origin=r.headers.get('origin')??'';
     const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','Vary':'Origin'};
     if(allowed.has(origin))headers['Access-Control-Allow-Origin']=origin;
@@ -41,7 +41,11 @@ export function createHandler({send,verify}) {
     if(message)lines.push('','Message :',message);
     if(summary)lines.push('','Récapitulatif déclaratif :',summary);
     try{await send(env,{reply,subject:subjects[kind],body:lines.join('\r\n'),attachment,ref});}
-    catch{return out(502,{ok:false,error:'relais'});}
+    catch{return out(502,{ok:false,error:'incertain'});}
+    // Une confirmation client est indépendante de la remise de la demande à Orbivia.
+    if (acknowledge && ctx?.waitUntil) {
+      ctx.waitUntil(Promise.resolve().then(()=>acknowledge(env,{reply,kind,ref,ip:r.headers.get('CF-Connecting-IP')})).catch(()=>{}));
+    }
     return out(200,{ok:true,ref});
   };
 }
