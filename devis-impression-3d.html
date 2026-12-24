@@ -42,7 +42,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 .resins :checked+span b:after{background:var(--ink);box-shadow:inset 0 0 0 3px #fff;border-color:var(--ink)}
 #material{margin-top:8px;font-size:14px;min-height:42px}
 #tintName{font-size:14px;font-weight:400;margin-left:6px;color:#49525c}
-#palette{display:grid;grid-template-columns:repeat(8,1fr);max-width:420px;gap:2px}
+#palette{display:grid;grid-template-columns:repeat(auto-fit,minmax(38px,1fr));max-width:420px;gap:2px}#material-tds-row a{text-decoration:underline;text-underline-offset:2px}
 #palette label{display:grid;place-items:center;height:44px}
 #palette span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:var(--paint);box-shadow:inset 0 0 0 1px #0002}
 #palette input:checked+span{outline:2px solid #17212b;outline-offset:3px}
@@ -97,22 +97,28 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 </fieldset>
 <fieldset class="materials"><legend>Filament</legend>
 <div class="resins">
-<label><input type="radio" name="stock" value="pla" checked><span><b>PLA</b>Maquettes et prototypes visuels</span></label>
-<label><input type="radio" name="stock" value="petg"><span><b>PETG</b>Boîtiers et pièces fonctionnelles</span></label>
+<label><input type="radio" name="stock" value="pla" checked><span><b>PLA Basic</b>Maquettes et prototypes visuels</span></label>
+<label><input type="radio" name="stock" value="petg"><span><b>PETG Basic</b>Boîtiers et pièces fonctionnelles</span></label>
 </div>
 <select id="material" aria-label="Autres filaments sur devis">
 <option value="">Autres filaments · sur devis</option>
+<optgroup label="Finitions au catalogue · sur devis">
+<option value="plaPure">PLA Pure</option>
+<option value="petgMatte">PETG Matte</option>
+<option value="plaSilk">PLA Silk+</option></optgroup>
+<optgroup label="Autres filaments · sur devis et disponibilité à confirmer">
 <option value="abs">ABS · pièces résistantes aux chocs</option>
 <option value="asa">ASA · extérieur et UV</option>
 <option value="tpu">TPU · pièces souples</option>
 <option value="pa">PA / Nylon · pièces d’usure</option>
 <option value="pc">PC · résistance thermique</option>
 <option value="cf">Filament chargé · carbone ou verre</option>
-<option value="other">Autre ou à déterminer</option></select>
+<option value="other">Autre ou à déterminer</option></optgroup></select>
+<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique fabricant (PDF) ↗</a></p>
 </fieldset>
 <fieldset class="tints"><legend>Couleur <span id="tintName"></span></legend>
-<div id="palette"></div><p class="hint" id="stock-offer">Tarif préférentiel noir ou blanc (PLA / PETG) : −10 % sur l’impression, cumulable avec la remise quantité.</p>
-<label id="customBox" hidden>Teinte ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
+<div id="palette" role="group" aria-label="Teintes du filament"></div><p class="hint" id="color-availability">Palette de teintes habituelles. Disponibilité confirmée au devis.</p><p class="hint" id="stock-offer">Tarif privilégié noir/blanc (PLA Basic / PETG Basic) : −10 % sur l’impression, cumulable avec la remise quantité.</p>
+<label id="customBox" hidden>Teinte souhaitée ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
 </fieldset>
 <div class="qty-line"><label for="qty">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
 <details class="usage"><summary>Usage particulier</summary><label>Usage de la pièce<select id="risk"><option value="standard">Standard</option><option value="special">Sécurité ou usage réglementé — sur devis</option></select></label></details>
@@ -137,11 +143,55 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div class="stagefoot"><span id="viewinfo">Importez votre fichier pour voir votre pièce</span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
 <p class="viewerhint">Glissez pour tourner · boutons + / − pour zoomer</p>
 </div></div>
-<p class="note">Minimum de 12 € HT par commande. Remise progressive jusqu’à 20 %, puis −10 % en PLA/PETG noir ou blanc, avant application du minimum. Calcul indicatif par couches de 0,2 mm, hors supports, modélisation et livraison. Prix et teinte confirmés après vérification.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
+<p class="note">Minimum de 12 € HT par commande. Remise progressive jusqu’à 20 %, puis −10 % en PLA Basic/PETG Basic noir ou blanc, avant application du minimum. Calcul indicatif par couches de 0,2 mm, hors supports, modélisation et livraison. Prix et teinte confirmés après vérification.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
 <script type="module">
 'use strict';
-const colors={noir:'#282828',blanc:'#ffffff',gris:'#969c99',rouge:'#ae333e',bleu:'#426fb4',vert:'#477954',jaune:'#e7a116',perso:'#f5d6a5'};
-const mats={pla:{label:'PLA',gram:0.06,density:1.24,flow:9},petg:{label:'PETG',gram:0.08,density:1.27,flow:7},abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}};
+// Teintes des références physiquement recensées. Codes/couleurs : catalogue officiel Bambu Lab.
+// Le volume en stock et la disponibilité ne sont pas estimés à partir de cette palette.
+const colors={
+ pla:{
+  noir:{label:'Noir',code:'10101',hex:'#000000'},
+  blanc:{label:'Blanc Jade (Jade White)',code:'10100',hex:'#FFFFFF'},
+  rouge:{label:'Rouge',code:'10200',hex:'#C12E1F'},
+  orange:{label:'Orange',code:'10300',hex:'#FF6A13'},
+  jaune:{label:'Jaune',code:'10400',hex:'#F4EE2A'},
+  vert:{label:'Vert Bambu',code:'10501',hex:'#00AE42'},
+  bleu:{label:'Bleu',code:'10601',hex:'#0A2989'},
+  cyan:{label:'Cyan',code:'10603',hex:'#0086D6'},
+  violet:{label:'Violet',code:'10700',hex:'#5E43B7'}
+ },
+ petg:{
+  noir:{label:'Noir',code:'30105',hex:'#000000'},
+  blanc:{label:'Blanc',code:'30106',hex:'#FFFFFF'}
+ },
+ plaPure:{
+  noir:{label:'Noir absolu (Absolute Black)',code:'17101',hex:'#000000'},
+  blanc:{label:'Blanc pur (Pure White)',code:'17100',hex:'#FFFFFF'},
+  abricot:{label:'Abricot (Apricot)',code:'17300',hex:'#FFB673'}
+ },
+ petgMatte:{blanc:{label:'Blanc mat',code:'35100',hex:'#FFFFFF'}},
+ plaSilk:{or:{label:'Or',code:'13405',hex:'#F4A925'}}
+};
+function paletteFor(material){
+ const catalog=Object.hasOwn(colors,material)?colors[material]:{};
+ return {...catalog,perso:{label:Object.keys(catalog).length?'Autre couleur sur devis':'Couleur à préciser / sur devis',code:'',hex:'#B8B8B8'}};
+}
+function defaultColor(material){
+ const palette=paletteFor(material);
+ return Object.hasOwn(palette,'noir')?'noir':Object.hasOwn(palette,'blanc')?'blanc':Object.keys(palette)[0];
+}
+function colorDetails(material,color){
+ const palette=paletteFor(material);
+ return Object.hasOwn(palette,color)?palette[color]:palette.perso;
+}
+const mats={
+ pla:{label:'PLA Basic',gram:0.06,density:1.24,flow:9,tds:'https://store.bblcdn.eu/s8/default/073e722a4aa44f7cbfdc419d597475cc/Bambu_PLA_Basic_Technical_Data_Sheet.pdf'},
+ petg:{label:'PETG Basic',gram:0.08,density:1.27,flow:7,tds:'https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf'},
+ plaPure:{label:'PLA Pure',tds:'https://store.bblcdn.com/s7/default/27097dd1552447c9819dd18da9489cc3/PLA_PURE_TDS_26-11-4.pdf'},
+ petgMatte:{label:'PETG Matte',tds:'https://store.bblcdn.com/s7/default/cce5108890a648e8ba6674747cb00086/PETG_Matte.pdf'},
+ plaSilk:{label:'PLA Silk+',tds:'https://store.bblcdn.com/s7/default/3d4344cb7ecc4daf98a0d53c2fdb39b4/Bambu_PLA_Silk__Technical_Data_Sheet.pdf'},
+ abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}
+};
 const limitBytes=20*1024*1024;
 const directLimit=5000000;
 import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261221';
@@ -190,7 +240,7 @@ function compute(s){
  if(!m) return {kind:'contact',reason:'Filament à confirmer.'};
  if(!m.gram) return {kind:'contact',reason:'Ce filament est traité sur devis. Nous vérifions le matériau et les conditions d’impression selon votre pièce.'};
  if(s.risk) return {kind:'contact',reason:'Cet usage demande une étude préalable. Décrivez les contraintes : aucun prix automatique ne serait fiable ici.'};
- if(s.color==='perso') return {kind:'contact',reason:'La teinte exacte et sa disponibilité sont à confirmer sur devis.'};
+ if(!Object.hasOwn(colors[s.material]??{},s.color)) return {kind:'contact',reason:'La teinte exacte et sa disponibilité sont à confirmer sur devis.'};
  if(s.qty>30) return {kind:'contact',reason:'Pour plus de 30 pièces, nous chiffrons la série sur devis.'};
  if(s.loading) return {kind:'pending',reason:'Analyse du fichier en cours…'};
  if(s.fileError) return {kind:'contact',reason:'Fichier non analysable automatiquement. Saisissez les dimensions pour obtenir un ordre de grandeur, ou demandez un devis.'};
@@ -273,15 +323,28 @@ const el=(x)=>document.getElementById(x);
 let root=el('form'),mesh=null,epoch=0,loading=false,fileError=false;
 const mode=()=>root.querySelector('input[name=mode]:checked').value;
 const choose=(id)=>el(id).selectedOptions[0].textContent;
-const tintNames={noir:'Noir',blanc:'Blanc',gris:'Gris',rouge:'Rouge',bleu:'Bleu',vert:'Vert',jaune:'Jaune',perso:'Sur mesure'};
-for(const [key,name] of Object.entries(tintNames)){
- const label=document.createElement('label'),radio=document.createElement('input'),chip=document.createElement('span');
- label.title=name;
- radio.type='radio';radio.name='color';radio.value=key;radio.defaultChecked=key==='noir';
- radio.setAttribute('aria-label',name);
- chip.style.setProperty('--paint',key==='perso'?'conic-gradient(#e56857,#f2c442,#4caa76,#3d80c6,#9755be,#e56857)':colors[key]);
- if(['blanc','jaune','gris'].includes(key))chip.style.setProperty('--tick','#121a20');
- label.append(radio,chip);el('palette').append(label);
+let paletteMaterial='';
+function selectMaterial(){return el('material').value||root.elements.stock.value||'pla';}
+function populatePalette(material){
+ if(paletteMaterial===material)return;
+ paletteMaterial=material;
+ const palette=paletteFor(material), first=defaultColor(material), container=el('palette');
+ container.replaceChildren();
+ el('custom').value='';
+ for(const [key,choice] of Object.entries(palette)){
+  const label=document.createElement('label'),radio=document.createElement('input'),chip=document.createElement('span');
+  label.title=choice.label;
+  radio.type='radio';radio.name='color';radio.value=key;radio.checked=key===first;
+  radio.setAttribute('aria-label',choice.label+(choice.code?' · '+choice.code:''));
+  chip.style.setProperty('--paint',key==='perso'?'conic-gradient(#e56857,#f2c442,#4caa76,#3d80c6,#9755be,#e56857)':choice.hex);
+  if(['blanc','jaune','abricot','or','perso'].includes(key))chip.style.setProperty('--tick','#121a20');
+  label.append(radio,chip);container.append(label);
+ }
+ el('stock-offer').hidden=!mats[material]?.gram;
+ el('color-availability').hidden=!Object.hasOwn(colors,material);
+ const tds=mats[material]?.tds, link=el('material-tds');
+ el('material-tds-row').hidden=!tds;
+ if(tds)link.href=tds;else link.removeAttribute('href');
 }
 function pickMaterial(event){
  if(event.target.id==='material'){
@@ -332,7 +395,7 @@ function createViewer(){
  const u=Object.fromEntries(['orbit','scale','tint'].map(k=>[k,gl.getUniformLocation(program,k)]));
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  for(const [key,offset] of [['pos',0],['normal',12]]){let a=gl.getAttribLocation(program,key);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset);}
- let yaw=-.65,pitch=.59,zoom=1,frames=0,count=0,paintColor=colors.noir,key='',drag=null;
+ let yaw=-.65,pitch=.59,zoom=1,frames=0,count=0,paintColor='#000000',key='',drag=null;
  function paint(){
   frames=0;let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||gl.isContextLost())return;
   const ratio=Math.min(window.devicePixelRatio||1,2),W=Math.round(w*ratio),H=Math.round(h*ratio);
@@ -388,8 +451,9 @@ function createViewer(){
   const {mesh,dims,mode,color}=state;
   const valid=mode==='dims'&&dims?.every(v=>Number.isFinite(v)&&v>0&&v<=2000);
   const actual=mode==='file'&&mesh?.preview?.length;
-  paintColor=colors[color]||colors.noir;
-  colorLabel.textContent=tintNames[color];
+  const choice=colorDetails(state.material,color);
+  paintColor=choice.hex;
+  colorLabel.textContent=color==='perso'?'Teinte à préciser':choice.label;
   colorLabel.style.setProperty('--selected',paintColor);
   const next=actual?mesh:valid?dims.join(','):'empty';
   labels.textContent=actual?'MODÈLE IMPORTÉ':valid?'GABARIT INDICATIF':'EXEMPLE 3D';
@@ -429,14 +493,17 @@ function render(){
  el('mailFallback').hidden=true;
  const file=mode()==='file', inputs=['x','y','z'].map(x=>el(x));
  el('filebox').hidden=!file;el('dims').hidden=file;el('shapeBox').hidden=file;
- const color=root.elements.color.value;
- el('tintName').textContent=tintNames[color];
+ const material=selectMaterial();
+ populatePalette(material);
+ const color=root.querySelector('input[name=color]:checked')?.value||'perso';
+ const choice=colorDetails(material,color);
+ el('tintName').textContent=choice.label+(choice.code?' · '+choice.code:'');
  el('customBox').hidden=color!=='perso';
  el('less').disabled=el('qty').valueAsNumber<=1;
  el('more').disabled=el('qty').valueAsNumber>=9999;
  const liveDims=file?mesh?.dims:inputs.map(x=>x.valueAsNumber);
  const dims=liveDims;
- const s={material:el('material').value||root.elements.stock.value,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
+ const s={material,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  const r=compute(s), has=r.kind==='price';
  el('headline').textContent=has?lotPrice(r)+' HT':r.kind==='contact'?'Sur devis':'Prix indicatifs';
@@ -451,7 +518,7 @@ function render(){
   row.cells[1].textContent=lotPrice(q);
   row.cells[2].textContent=eachFmt(q.total/n)+' €';
  }
- const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+tintNames[color]+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
+ const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+choice.label+(choice.code?' · Réf. Bambu '+choice.code:'')+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
  if(!file)lines.push('Forme : '+choose('shape'));
  if(has){
   lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
