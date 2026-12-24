@@ -126,3 +126,53 @@ test('Pastilles promotionnelles : uniquement noir/blanc des matières au barème
  assert.match(src,/float reflection=dark\*\(\.016\+\.065\*diffuse\)/);
  assert.match(src,/\.stage\.dark-filament/);
 });
+
+test('Orbivia Print : demande critique conservée dans le panneau, prix supprimé, badges ancrés à la tuile',()=>{
+ assert.match(src,/<h1>Orbivia Print<\/h1>/);
+ assert.doesNotMatch(src,/Support de démonstration|Glissez pour tourner|Usage particulier|Estimation immédiate en PLA et PETG/);
+ assert.match(src,/<label id="risk-choice" class="risk-check" hidden><input type="checkbox" id="risk"> Pièce à usage réglementé ou critique<\/label>/);
+ assert.ok(src.indexOf('id="risk"')>src.indexOf('id="panel"'));
+ assert.ok(src.indexOf('id="risk"')<src.indexOf('id="contact" class="cta"'));
+ assert.match(src,/const special=el\('risk'\)\.checked/);
+ assert.match(src,/el\('risk'\)\.addEventListener\('change',render\)/);
+ assert.match(src,/el\('risk'\)\.disabled=true/);
+ assert.match(src,/el\('risk'\)\.disabled=uncertain/);
+ assert.match(src,/if\(special\)lines\.push\('La pièce présente des contraintes de sécurité ou un usage réglementé\.'\)/);
+ assert.equal(compute({...sample,risk:true}).kind,'contact');
+ assert.match(src,/label\.append\(badge\)/);
+ assert.doesNotMatch(src,/chip\.append\(badge\)/);
+ assert.match(src,/color-option>\.color-discount\{position:absolute;z-index:1;right:3px;top:3px/);
+});
+
+test('Usage critique : rendu réel du récapitulatif, bascule manuelle et envoi simulé unique',async()=>{
+ const stateProgram=`
+ const handlers={};let released;const sent=[];
+ const elements=new Proxy({}, {get(o,k){return o[k]??=({value:'',hidden:false,focus(){},scrollIntoView(){},reportValidity(){return true},addEventListener(type,fn){handlers[k+':'+type]=fn;}})}});
+ const el=k=>elements[k];
+ el('fdm-send').hidden=true;el('risk').checked=false;el('shape').value='simple';
+ for(const [k,v] of [['x',100],['y',60],['z',30],['qty',5]])el(k).valueAsNumber=v;
+ const tiers=[1,5,10,20,30];el('tierRows').rows=tiers.map(()=>({cells:[{firstChild:{setAttribute(){}}},{},{}]}));
+ let state='editing',directReady=false,directDeliveryEnabled=true,mesh=null,loading=false,fileError=false;
+ const root={querySelector(){return {value:'noir'}}};
+ const mode=()=> 'dims',selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
+ const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6;
+ const document={querySelector:k=>el(k)};
+ const sendRequest=(_,kind)=>{sent.push({kind,summary:el('send-summary').value,riskDisabled:el('risk').disabled});return new Promise(resolve=>released=resolve);};
+ const failure=()=> 'Échec';
+ `;
+ const fixture=require('node:vm').runInNewContext(
+ src.slice(src.indexOf('const colors='),src.indexOf('const limitBytes='))+
+ src.slice(src.indexOf('const machineRate='),src.indexOf('function stl('))+stateProgram+
+ src.slice(src.indexOf('function render()'),src.indexOf('async function parseFile()'))+
+ '({el,render,handlers,sent,setDirect:v=>directDeliveryEnabled=v,release:v=>released(v),state:()=>state})');
+ const {el,render,handlers,sent}=fixture;
+ render();assert.match(el('headline').textContent,/ HT$/);assert.match(el('send-summary').value,/Estimation affichée/);assert.equal(el('risk-choice').hidden,false);
+ handlers['contact:click']({preventDefault(){}});assert.equal(el('fdm-send').hidden,false);
+ el('risk').checked=true;render();assert.equal(el('headline').textContent,'Sur devis');assert.equal(el('mobile-price').textContent,'Sur devis');assert.equal(el('tierBox').hidden,true);assert.doesNotMatch(el('send-summary').value,/Estimation affichée/);assert.match(el('send-summary').value,/usage réglementé/);
+ el('risk').checked=false;render();assert.match(el('headline').textContent,/ HT$/);assert.match(el('send-summary').value,/Estimation affichée/);
+ el('risk').checked=true;fixture.setDirect(false);render();assert.match(decodeURIComponent(el('contact').href),/usage réglementé/);assert.doesNotMatch(decodeURIComponent(el('contact').href),/Estimation affichée/);
+ fixture.setDirect(true);render();handlers['contact:click']({preventDefault(){}});
+ const evt={preventDefault(){},currentTarget:el('fdm-send')};const p=handlers['fdm-send:submit'](evt);
+ await handlers['fdm-send:submit'](evt);assert.equal(sent.length,1);assert.equal(sent[0].riskDisabled,true);assert.equal(sent[0].kind,'fdm');assert.match(sent[0].summary,/usage réglementé/);assert.doesNotMatch(sent[0].summary,/Estimation affichée/);
+ fixture.release('TEST1234-abcd');await p;assert.equal(fixture.state(),'sent');assert.equal(el('receipt').hidden,false);
+});
