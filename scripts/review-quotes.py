@@ -6,8 +6,7 @@ from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parents[1]
 BASE = 'https://orbivia.test/'
-SERVICES = ['conception-electronique.html', 'systemes-embarques.html', 'prototypage-produit.html',
-            'accompagnement-reglementaire-ce.html', 'impression-3d-lille.html']
+SERVICES = ['conception-electronique.html', 'systemes-embarques.html', 'prototypage-produit.html']
 PAGES = sorted(str(f.relative_to(ROOT)) for f in ROOT.rglob('*.html') if '<header' in f.read_text() and 'veille-karate' not in f.parts)
 
 # Le relais, l’anti-spam et les fichiers du site sont servis en mémoire.
@@ -50,7 +49,7 @@ def navigation(p, mobile):
         key('Space')
         links=p.locator('.services-links a')
         assert links.evaluate_all('links => links.map(a => a.pathname.slice(1))')==SERVICES
-        for i in range(5):
+        for i in range(3):
             key('Tab')
             link=links.nth(i)
             assert link.evaluate('a=>a===document.activeElement'),path
@@ -60,6 +59,7 @@ def navigation(p, mobile):
             }"""), (path,i,link.bounding_box())
         key('Escape')
         assert p.is_visible('summary:focus') and not links.first.is_visible(), path
+        assert p.locator('#navigation > a').evaluate_all('links => links.map(a => a.pathname)')[:2]==['/accompagnement-reglementaire-ce.html','/impression-3d-lille.html'], path
         if mobile:
             key('Escape')
             assert p.is_visible('.menu:focus') and not p.is_visible('#navigation'), path
@@ -131,7 +131,7 @@ def journeys(p,mobile):
             assert not p.is_visible('#contact-form')
             assert p.is_visible('.direct-line a[href^="mailto:"]')
             p.click('.quote-paths a[href="#formulaire"]' if kind=='projet' else '.quote-paths a[href*="3d"]')
-            assert p.url.endswith('#formulaire' if kind=='projet' else 'devis-impression-3d.html#fichier')
+            assert p.url.endswith('#formulaire' if kind=='projet' else 'impression-3d-lille.html#fichier')
             submit(p,kind)
         print(start, 'projet et FDM OK',flush=True)
 
@@ -185,7 +185,7 @@ def journeys(p,mobile):
         p.goto(BASE+'contact.html#contact-form')
         submit(p,'contact',result)
         if result not in ('disabled','confirmed'):
-            p.goto(BASE+'devis-impression-3d.html')
+            p.goto(BASE+'impression-3d-lille.html')
             submit(p,'fdm',result)
     response='confirmed'
     print('Estimation R&D, audit, ECG, Photobooth, contact et erreurs OK',flush=True)
@@ -205,7 +205,7 @@ def palette_layout(p, expected_badges):
         assert p.inner_text('#mobile-price')==p.inner_text('#headline')
 
 def stock_color(p):
-    p.goto(BASE+'devis-impression-3d.html#dimensions')
+    p.goto(BASE+'impression-3d-lille.html#dimensions')
     assert p.inner_text('h1')=='Orbivia Print'
     assert p.inner_text('#viewlabel')=='APERÇU 3D'
     assert p.locator('.viewerhint').count()==0
@@ -303,7 +303,7 @@ def critical_usage_flow(p):
     global response
     response='confirmed'
     requests.clear()
-    p.goto(BASE+'devis-impression-3d.html#dimensions')
+    p.goto(BASE+'impression-3d-lille.html#dimensions')
     p.fill('#x','100')
     p.fill('#y','60')
     p.fill('#z','30')
@@ -370,7 +370,7 @@ def three_mf_flow(p):
     global response
     response='confirmed'
     requests.clear()
-    p.goto(BASE+'devis-impression-3d.html#fichier')
+    p.goto(BASE+'impression-3d-lille.html#fichier')
     p.set_input_files('#file',dict(name='Gridfinity_synthetic_2x2_2x5.3mf',mimeType='model/3mf',buffer=fixture_bambu()))
     p.wait_for_function('document.querySelector("#fileinfo").textContent.includes("2 pièces")')
     p.wait_for_function('document.querySelector("#geometry-check").dataset.status !== "pending"')
@@ -399,7 +399,7 @@ def three_mf_flow(p):
     assert len(requests)==1
     assert b'filename="Gridfinity_synthetic_2x2_2x5.3mf"' in requests[0]
     assert 'Pièces au total : 2'.encode() in requests[0]
-    p.goto(BASE+'devis-impression-3d.html#fichier')
+    p.goto(BASE+'impression-3d-lille.html#fichier')
     p.set_input_files('#file',dict(name='lot_multiplate.3mf',mimeType='model/3mf',buffer=fixture_bambu(True)))
     p.wait_for_function('document.querySelector("#fileinfo").textContent.includes("2 plateaux")')
     p.wait_for_function('document.querySelector("#geometry-check").dataset.status !== "pending"')
@@ -407,6 +407,19 @@ def three_mf_flow(p):
     assert p.inner_text('#headline')=='Sur devis'
     assert 'Estimation affichée' not in p.input_value('#send-summary')
     print('3MF Bambu synthétique : aperçu, quantité de lots, plateaux et envoi simulé OK',flush=True)
+
+def legacy_print_redirect(p):
+    for anchor, value in [('#fichier','file'),('#dimensions','dims')]:
+        p.goto(BASE+'devis-impression-3d.html?source=ancien'+anchor)
+        p.wait_for_url(BASE+'impression-3d-lille.html?source=ancien'+anchor)
+        assert p.locator('[name=mode]:checked').input_value()==value
+        assert p.locator('link[rel=canonical]').get_attribute('href')=='https://orbivia.fr/impression-3d-lille.html'
+    p.goto(BASE+'impression-3d-lille.html#fichier')
+    p.evaluate("location.hash='#dimensions'")
+    p.wait_for_function("document.querySelector('[name=mode]:checked').value==='dims'")
+    p.evaluate("location.hash='#fichier'")
+    p.wait_for_function("document.querySelector('[name=mode]:checked').value==='file'")
+    print('Redirections historiques Print et ancres de mode OK',flush=True)
 
 if __name__=='__main__':
     response='confirmed'
@@ -441,6 +454,7 @@ if __name__=='__main__':
             p.set_default_timeout(6000)
             p.on('pageerror',lambda e: errors.append((p.url,str(e))))
             navigation(p,mobile)
+            legacy_print_redirect(p)
             journeys(p,mobile)
             stock_color(p)
             critical_usage_flow(p)
