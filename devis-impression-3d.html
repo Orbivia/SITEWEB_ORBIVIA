@@ -68,6 +68,57 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 @media(min-width:721px) and (max-width:920px){#palette{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:720px){.right .stage{order:-2}.right .viewerhint{order:-1}}
 .status:empty{display:none}
+
+/* Estimateur : palettes compactes, confort tactile et largeur sans débordement. */
+.layout{grid-template-columns:minmax(0,1.04fr) minmax(0,1fr)}
+#form,.right,#panel,.stage,fieldset,.resins>label{min-width:0;max-width:100%}
+.right{grid-template-columns:minmax(0,1fr)}
+.stagehead,.stagefoot{min-width:0}
+.stagehead span:first-child{min-width:0;overflow-wrap:anywhere}
+.stagehead span:last-child{min-width:0;max-width:60%;white-space:normal;overflow-wrap:anywhere;text-align:right}
+.stage.dark-filament{background:radial-gradient(ellipse at 48% 35%,#68747e 0%,#4b565f 56%,#354049 100%)}
+.stagefoot span{min-width:0;overflow-wrap:anywhere}
+.orbit{flex:0 0 auto}
+.trail{flex-wrap:wrap}
+#material{min-width:0}
+.resins{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+.resins span{padding:9px 10px;overflow-wrap:anywhere}
+.resins b{font-size:15px}
+#material-tds-row{margin-top:5px;font-size:12px}
+#material-tds-row a{text-decoration:none;border-bottom:1px solid #aeb8bf}
+#form .tints legend{width:100%;margin-bottom:7px}
+#tintName{display:block;margin:2px 0 0;font-size:12px;font-weight:500;line-height:1.3}
+#palette{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;max-width:100%;width:100%;padding:0}
+#palette .color-option{min-width:0;height:auto;min-height:72px;display:grid;grid-template-rows:34px 1fr;justify-items:center;align-content:center;align-items:center;gap:4px;padding:12px 2px 5px;border:1px solid #dce0e3;border-radius:6px;background:#fff;cursor:pointer}
+#palette .color-option:has(input:checked){border-color:#b77c00;background:#fff7e2;box-shadow:inset 0 0 0 1px #b77c00}
+#palette .color-option:has(input:focus-visible){outline:3px solid #165db4;outline-offset:2px}
+#palette .color-option:hover{border-color:#aab1b6}
+#palette .color-option input{z-index:2}
+#palette .color-chip{position:relative;display:grid;place-items:center;flex:none;width:30px;height:30px;background:var(--paint);box-shadow:inset 0 0 0 1px #0003;border-radius:50%}
+#palette input:checked+.color-chip{outline:2px solid #17212b;outline-offset:2px}
+#palette input:checked+.color-chip:after{content:'';width:5px;height:10px;border:solid var(--tick,white);border-width:0 2px 2px 0;transform:translateY(-1px) rotate(45deg)}
+#palette .color-discount{position:absolute;z-index:1;right:-6px;top:-9px;white-space:nowrap;font-size:10px;font-weight:800;line-height:1.2;padding:2px 3px;border-radius:4px;color:#422d00;background:#f4b51c;border:1px solid #b57a00;width:auto;height:auto;box-shadow:none}
+#palette .color-caption{display:block;text-align:center;background:none;box-shadow:none;border-radius:0;width:100%;height:auto;color:#37414a;font-size:10px;font-weight:600;line-height:1.16;overflow-wrap:anywhere}
+#stock-offer,#color-availability{font-size:12px;line-height:1.35;margin-top:5px}
+#color-availability{margin-top:7px}
+#file{position:absolute;width:1px;height:1px;margin:0;padding:0;opacity:0;overflow:hidden}
+.upload-control{display:flex;align-items:center;gap:10px;min-width:0;min-height:48px;padding:5px;border:1px dashed #aa7811;border-radius:6px;background:#fffbf1;cursor:pointer;margin-top:10px}
+#file:focus-visible+.upload-control{outline:3px solid #165db4;outline-offset:2px}
+.upload-action{display:inline-flex;align-items:center;min-height:40px;padding:7px 10px;background:var(--amber);font-size:12px;font-weight:750;color:#171d23;border-radius:4px;text-align:center;flex:0 0 auto}
+.upload-filename{font-weight:500;min-width:0;flex:1;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#fileinfo,#send-file,#message{overflow-wrap:anywhere}
+.stepper button{width:44px;height:44px}
+.stepper #qty{height:44px}
+.mobile-estimate{display:none}
+@media(max-width:720px){
+ .layout,.right{grid-template-columns:minmax(0,1fr)}
+ .mobile-estimate{display:flex;align-items:center;justify-content:space-between;gap:9px;background:#fff8e6;border:1px solid #e8dfcb;border-left:3px solid var(--amber);padding:10px 12px;margin:0 0 16px}
+ .mobile-estimate span{display:block;color:#6b5628;font-size:11px;line-height:1.1}
+ .mobile-estimate strong{display:block;font-size:20px;line-height:1.2}
+ .mobile-estimate a{font-size:12px;white-space:nowrap}
+}
+@media(max-width:360px){#palette{gap:4px}#palette .color-option{padding-inline:1px}#palette .color-caption{font-size:10px}}
+@media(max-width:330px){#palette{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header><div class="wrap site-head header standalone"><a class="brand" href="/" aria-label="Orbivia — Accueil">Orbivia</a><button type="button" class="menu" aria-expanded="false" aria-controls="navigation" aria-label="Ouvrir le menu">☰</button><nav id="navigation" aria-label="Navigation principale">
@@ -91,14 +142,15 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 </section>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
-<div id="filebox"><label class="sr" for="file">Fichier 3D</label><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp"><p class="hint">STL et 3MF pour un prix immédiat. STEP sur devis.</p><p id="fileinfo" class="status" role="status"></p></div>
+<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help">STL / 3MF · estimation immédiate. STEP · sur devis.</p><p id="fileinfo" class="status" role="status"></p></div>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div hidden id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
+<div class="mobile-estimate"><div><span>Votre estimation</span><strong id="mobile-price">Prix indicatifs</strong></div><a href="#panel">Détail ↓</a></div>
 <fieldset class="materials"><legend>Filament</legend>
 <div class="resins">
-<label><input type="radio" name="stock" value="pla" checked><span><b>PLA Basic</b>Maquettes et prototypes visuels</span></label>
-<label><input type="radio" name="stock" value="petg"><span><b>PETG Basic</b>Boîtiers et pièces fonctionnelles</span></label>
+<label><input type="radio" name="stock" value="pla" checked><span><b>PLA Basic</b>Maquettes et prototypes</span></label>
+<label><input type="radio" name="stock" value="petg"><span><b>PETG Basic</b>Pièces fonctionnelles</span></label>
 </div>
 <select id="material" aria-label="Autres filaments sur devis">
 <option value="">Autres filaments · sur devis</option>
@@ -114,10 +166,10 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <option value="pc">PC · résistance thermique</option>
 <option value="cf">Filament chargé · carbone ou verre</option>
 <option value="other">Autre ou à déterminer</option></optgroup></select>
-<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique fabricant (PDF) ↗</a></p>
+<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique fabricant · PDF ↗</a></p>
 </fieldset>
 <fieldset class="tints"><legend>Couleur <span id="tintName"></span></legend>
-<div id="palette" role="group" aria-label="Teintes du filament"></div><p class="hint" id="color-availability">Palette de teintes habituelles. Disponibilité confirmée au devis.</p><p class="hint" id="stock-offer">Tarif privilégié noir/blanc (PLA Basic / PETG Basic) : −10 % sur l’impression, cumulable avec la remise quantité.</p>
+<div id="palette" role="group" aria-label="Teintes du filament"></div><p class="hint" id="color-availability">Disponibilité confirmée au devis.</p><p class="hint" id="stock-offer">Remise de couleur cumulable avec la remise quantité.</p>
 <label id="customBox" hidden>Teinte souhaitée ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
 </fieldset>
 <div class="qty-line"><label for="qty">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
@@ -143,7 +195,7 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 <div class="stagefoot"><span id="viewinfo">Importez votre fichier pour voir votre pièce</span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
 <p class="viewerhint">Glissez pour tourner · boutons + / − pour zoomer</p>
 </div></div>
-<p class="note">Minimum de 12 € HT par commande. Remise progressive jusqu’à 20 %, puis −10 % en PLA Basic/PETG Basic noir ou blanc, avant application du minimum. Calcul indicatif par couches de 0,2 mm, hors supports, modélisation et livraison. Prix et teinte confirmés après vérification.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
+<p class="note">Minimum 12 € HT par commande · Remise série jusqu’à 20 %. Estimation par couches de 0,2 mm, hors supports, modélisation et livraison. Prix validé au devis.</p></main><footer><div class="wrap foot"><a href="https://orbivia.fr/">© ORBIVIA</a><div><a href="https://orbivia.fr/mentions-legales.html">Mentions légales</a><a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></div></div></footer>
 <script type="module">
 'use strict';
 // Teintes des références physiquement recensées. Codes/couleurs : catalogue officiel Bambu Lab.
@@ -175,6 +227,9 @@ const colors={
 function paletteFor(material){
  const catalog=Object.hasOwn(colors,material)?colors[material]:{};
  return {...catalog,perso:{label:Object.keys(catalog).length?'Autre couleur sur devis':'Couleur à préciser / sur devis',code:'',hex:'#B8B8B8'}};
+}
+function hasStockBadge(material,color){
+ return (material==='pla'||material==='petg')&&['noir','blanc'].includes(color)&&Object.hasOwn(colors[material],color);
 }
 function defaultColor(material){
  const palette=paletteFor(material);
@@ -332,19 +387,27 @@ function populatePalette(material){
  container.replaceChildren();
  el('custom').value='';
  for(const [key,choice] of Object.entries(palette)){
-  const label=document.createElement('label'),radio=document.createElement('input'),chip=document.createElement('span');
-  label.title=choice.label;
+  const label=document.createElement('label'),radio=document.createElement('input'),chip=document.createElement('span'),caption=document.createElement('span');
+  const privileged=hasStockBadge(material,key);
+  label.title=choice.label;label.className='color-option';
   radio.type='radio';radio.name='color';radio.value=key;radio.checked=key===first;
-  radio.setAttribute('aria-label',choice.label+(choice.code?' · '+choice.code:''));
+  radio.setAttribute('aria-label',choice.label+(choice.code?' · '+choice.code:'')+(privileged?' · Tarif privilégié : −10 %':''));
+  chip.className='color-chip';
   chip.style.setProperty('--paint',key==='perso'?'conic-gradient(#e56857,#f2c442,#4caa76,#3d80c6,#9755be,#e56857)':choice.hex);
   if(['blanc','jaune','abricot','or','perso'].includes(key))chip.style.setProperty('--tick','#121a20');
-  label.append(radio,chip);container.append(label);
+  if(privileged){
+   const badge=document.createElement('span');badge.className='color-discount';badge.textContent='−10 %';badge.setAttribute('aria-hidden','true');chip.append(badge);
+  }
+  caption.className='color-caption';
+  caption.textContent=key==='perso'?(Object.hasOwn(colors,material)?'Autre':'À préciser'):choice.label.replace(/\s*\([^)]*\)/g,'');
+  label.append(radio,chip,caption);container.append(label);
  }
  el('stock-offer').hidden=!mats[material]?.gram;
  el('color-availability').hidden=!Object.hasOwn(colors,material);
  const tds=mats[material]?.tds, link=el('material-tds');
  el('material-tds-row').hidden=!tds;
- if(tds)link.href=tds;else link.removeAttribute('href');
+ if(tds){link.href=tds;link.setAttribute('aria-label','Fiche technique fabricant du '+mats[material].label+' (PDF, nouvel onglet)');}
+ else {link.removeAttribute('href');link.removeAttribute('aria-label');}
 }
 function pickMaterial(event){
  if(event.target.id==='material'){
@@ -388,7 +451,10 @@ function createViewer(){
  float diffuse=max(0.,dot(n,normalize(vec3(-.5,.75,-.85))));
  float rim=pow(1.-abs(n.z),2.)*.022;
  // Éclairage achromatique, calcul en espace linéaire et conversion de sortie sRGB.
- vec3 fill=clamp(tint*(.48+.52*diffuse)+vec3(rim),vec3(0.),vec3(1.));
+ // Reflets neutres du plastique très sombre, sans éclaircir les autres teintes.
+ float dark=1.-smoothstep(.0,.08,max(tint.r,max(tint.g,tint.b)));
+ float reflection=dark*(.016+.065*diffuse);
+ vec3 fill=clamp(tint*(.48+.52*diffuse)+vec3(rim)+vec3(reflection),vec3(0.),vec3(1.));
  gl_FragColor=vec4(toSrgb(fill.r),toSrgb(fill.g),toSrgb(fill.b),1.);}`));
  gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);gl.enable(gl.DEPTH_TEST);
@@ -453,6 +519,7 @@ function createViewer(){
   const actual=mode==='file'&&mesh?.preview?.length;
   const choice=colorDetails(state.material,color);
   paintColor=choice.hex;
+  canvas.closest('.stage').classList.toggle('dark-filament',paintColor.toLowerCase()==='#000000');
   colorLabel.textContent=color==='perso'?'Teinte à préciser':choice.label;
   colorLabel.style.setProperty('--selected',paintColor);
   const next=actual?mesh:valid?dims.join(','):'empty';
@@ -507,6 +574,7 @@ function render(){
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  const r=compute(s), has=r.kind==='price';
  el('headline').textContent=has?lotPrice(r)+' HT':r.kind==='contact'?'Sur devis':'Prix indicatifs';
+ el('mobile-price').textContent=el('headline').textContent;
  const benefits=[r.stockDiscount?'−'+r.stockDiscount+' % noir/blanc':'',r.discount?'−'+r.discount+' % série':''].filter(Boolean).join(' · ');
  el('message').textContent=file&&!el('file').files.length?'Sélectionnez un fichier pour commencer.':has?s.qty+' '+(s.qty===1?'pièce':'pièces')+' · '+(r.minimumApplied?'Minimum de commande'+(benefits?' (remises limitées par le minimum)':''):benefits||'Prix estimé'):r.reason;
  el('tierBox').hidden=!has;
@@ -595,7 +663,10 @@ el('fdm-send').addEventListener('submit',async e=>{
  el('receipt').scrollIntoView({block:'center',behavior:'instant'});
 });
 async function parseFile(){
- const my=++epoch,fl=el('file').files[0];mesh=null;loading=!!fl;fileError=false;el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
+ const my=++epoch,fl=el('file').files[0];mesh=null;loading=!!fl;fileError=false;
+ el('file-name').textContent=fl?.name||'Aucun fichier sélectionné';
+ el('file-name').title=fl?.name||'';
+ el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
  if(!fl)return;
  try{if(fl.size===0||fl.size>limitBytes)throw Error('taille');
  const data=await fl.arrayBuffer();const name=fl.name.toLowerCase();if(/\.st(?:e)?p$/i.test(name))throw Error('step-on-quote');const found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;

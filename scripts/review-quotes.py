@@ -71,7 +71,11 @@ def submit(p, kind, expected='confirmed', report=False):
     response=expected
     requests.clear()
     if kind=='fdm':
+        assert p.is_visible('.upload-control')
+        assert 'Choisir un fichier 3D' in p.inner_text('.upload-control')
+        assert p.locator('#file').evaluate('el=>el.form.id')=='fdm-send'
         p.set_input_files('#file',dict(name='piece.step',mimeType='application/step',buffer=b'ISO-10303-21;END-ISO-10303-21;'))
+        assert 'piece.step' in p.inner_text('#file-name')
         p.click('#contact')
         p.fill('#send-email','essai@example.invalid')
         assert not p.is_visible('#receipt')
@@ -186,6 +190,17 @@ def journeys(p,mobile):
     response='confirmed'
     print('Estimation R&D, audit, ECG, Photobooth, contact et erreurs OK',flush=True)
 
+def palette_layout(p, expected_badges):
+    assert p.locator('#palette .color-discount').count()==expected_badges
+    assert p.evaluate('document.documentElement.scrollWidth<=innerWidth+1'),p.viewport_size
+    rects=p.locator('#palette .color-option').evaluate_all('els=>els.map(e=>{const r=e.getBoundingClientRect();return {w:r.width,h:r.height,right:r.right,left:r.left}})')
+    assert all(r['w']>=44 and r['h']>=44 and r['left']>=0 and r['right']<=p.viewport_size['width']+1 for r in rects), rects
+    if p.viewport_size['width']<=720:
+        columns=p.locator('#palette').evaluate('e=>getComputedStyle(e).gridTemplateColumns.split(" ").length')
+        assert columns<=5, columns
+        assert p.is_visible('.mobile-estimate')
+        assert p.inner_text('#mobile-price')==p.inner_text('#headline')
+
 def stock_color(p):
     p.goto(BASE+'devis-impression-3d.html#dimensions')
     p.fill('#x','100')
@@ -193,6 +208,10 @@ def stock_color(p):
     p.fill('#z','30')
     p.fill('#qty','5')
     assert p.locator('#palette input[name=color]').count()==10
+    palette_layout(p,2)
+    assert '−10 %' in p.get_attribute('#palette input[value=noir]','aria-label')
+    assert '−10 %' in p.get_attribute('#palette input[value=blanc]','aria-label')
+    assert '−10 %' not in p.get_attribute('#palette input[value=jaune]','aria-label')
     assert p.locator('#palette input[value=noir]').is_checked()
     assert p.locator('#palette input[value=gris]').count()==0
     assert '10101' in p.inner_text('#tintName')
@@ -202,6 +221,7 @@ def stock_color(p):
     assert '10400' in p.input_value('#send-summary')
     p.click('label:has([name="stock"][value="petg"])')
     assert p.locator('#palette input[name=color]').count()==3
+    palette_layout(p,2)
     assert p.locator('#palette input[value=noir]').is_checked()
     assert p.locator('#palette input[value=jaune]').count()==0
     assert '30105' in p.input_value('#send-summary')
@@ -228,6 +248,7 @@ def stock_color(p):
     for material,count,first,code,tds in [('plaPure',4,'noir','17101','PLA_PURE'),('petgMatte',2,'blanc','35100','PETG_Matte'),('plaSilk',2,'or','13405','PLA_Silk')]:
         p.select_option('#material',material)
         assert p.locator('#palette input[name=color]').count()==count
+        palette_layout(p,0)
         assert p.locator('#palette input[value='+first+']').is_checked()
         assert code in p.inner_text('#tintName')
         assert code in p.input_value('#send-summary')
@@ -264,7 +285,7 @@ if __name__=='__main__':
     errors=[]
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=os.getenv('CHROMIUM'))
-        for width,height in [(390,844),(1366,900)]:
+        for width,height in [(360,800),(390,844),(1366,900)]:
             mobile=width<769
             p=browser.new_page(viewport=dict(width=width,height=height),service_workers='block',
                                reduced_motion='reduce',is_mobile=mobile,has_touch=mobile)
