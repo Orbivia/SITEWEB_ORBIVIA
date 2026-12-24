@@ -2,11 +2,11 @@ const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const src=fs.readFileSync(require('node:path').join(__dirname,'../devis-impression-3d.html'),'utf8');
-const {compute,bounds}=require('node:vm').runInNewContext(
- src.slice(src.indexOf('const mats='),src.indexOf('const limitBytes='))+
+const {compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails}=require('node:vm').runInNewContext(
+ src.slice(src.indexOf('const colors='),src.indexOf('const limitBytes='))+
  src.slice(src.indexOf('const machineRate='),src.indexOf('function stl('))+
- '({compute,bounds})');
-const sample={dims:[100,60,30],material:'pla',qty:1,geo:'simple'};
+ '({compute,bounds,colors,mats,paletteFor,defaultColor,colorDetails})');
+const sample={dims:[100,60,30],material:'pla',color:'noir',qty:1,geo:'simple'};
 test('FDM : minimum par lot, tarifs matière et dégressivité',()=>{
  assert.equal(compute({...sample,dims:[10,10,10]}).total,12);
  for(const material of ['pla','petg']){
@@ -14,11 +14,11 @@ test('FDM : minimum par lot, tarifs matière et dégressivité',()=>{
   for(let qty=1;qty<=30;qty++){
    const r=compute({...sample,material,qty});
    const cost=r.grams*(material==='pla'?.06:.08)+r.hours*3.5;
-   assert.equal(r.total,Math.max(12,Math.ceil(qty*cost*(100-Math.min(20,qty-1))/100)));
+   assert.equal(r.total,Math.max(12,Math.ceil(qty*cost*(100-Math.min(20,qty-1))*90/10000)));
    assert.ok(r.total>=prev);prev=r.total;
   }
  }
- assert.ok(compute({...sample,material:'petg'}).total>compute(sample).total);
+ assert.ok(compute({...sample,material:'petg',qty:5}).total>compute({...sample,qty:5}).total);
 });
 test('FDM : boîte ouverte, pièce standard et bloc plein',()=>{
  const box=compute({...sample,geo:'box'});
@@ -39,23 +39,22 @@ test('FDM : traitement manuel des demandes hors barème',()=>{
   assert.equal(compute({...sample,...data}).kind,'contact');
 });
 
+
 test('FDM : tarif noir/blanc −10 %, cumul multiplicatif, minimum officiel',()=>{
  for(const material of ['pla','petg']){
   let prev=0;
   for(let qty=1;qty<=30;qty++){
-   const base=compute({...sample,material,qty,color:'jaune'});
-   for(const color of ['noir','blanc']){
+   for(const color of Object.keys(colors[material])){
     const r=compute({...sample,material,qty,color});
     const gross=qty*(r.grams*(material==='pla'?.06:.08)+r.hours*3.5);
-    assert.equal(r.stockDiscount,10);
+    const isStock=['noir','blanc'].includes(color);
+    assert.equal(r.kind,'price');
+    assert.equal(r.stockDiscount,isStock?10:0);
     assert.equal(r.discount,Math.min(20,qty-1));
-    assert.equal(r.total,Math.max(12,Math.ceil(gross*(100-r.discount)*90/10000)));
-    assert.ok(r.total<=base.total);assert.ok(r.total>=prev);
+    assert.equal(r.total,Math.max(12,Math.ceil(gross*(100-r.discount)*(isStock?90:100)/10000)));
+    if(isStock)assert.ok(r.total>=prev);
    }
    prev=compute({...sample,material,qty,color:'blanc'}).total;
-   for(const color of ['jaune','rouge','gris','vert','bleu']){
-    const r=compute({...sample,material,qty,color});assert.equal(r.stockDiscount,0);assert.equal(r.total,base.total);
-   }
   }
  }
  for(const color of ['noir','blanc']){
@@ -64,19 +63,47 @@ test('FDM : tarif noir/blanc −10 %, cumul multiplicatif, minimum officiel',()=
   for(const data of [{risk:true},{qty:31},{material:'abs'},{material:'tpu'},{material:'cf'},{dims:[400,20,20]},{fileError:true}])
    assert.equal(compute({...sample,color,...data}).kind,'contact');
  }
- assert.equal(compute({...sample,color:'perso'}).kind,'contact');
+});
+test('Catalogue : 16 références, couleurs valides selon matériau, aucun prix technique ni teinte non recensée',()=>{
+ const expected={
+  pla:['10101','10100','10200','10300','10400','10501','10601','10603','10700'],
+  petg:['30105','30106'],plaPure:['17101','17100','17300'],petgMatte:['35100'],plaSilk:['13405']
+ };
+ const known=new Set(['noir','blanc','rouge','orange','jaune','vert','bleu','cyan','violet','abricot','or','gris','perso','inconnu']);
+ for(const [material,codes] of Object.entries(expected)){
+  assert.deepEqual(Array.from(Object.values(colors[material]),c=>c.code),codes);
+  assert.equal(Object.keys(paletteFor(material)).length,codes.length+1);
+  assert.equal(Object.values(colors[material]).every(c=>/^#[0-9a-f]{6}$/i.test(c.hex)),true);
+  assert.match(mats[material].tds,/^https:\/\/store\.bblcdn\.(com|eu)\//);
+  assert.match(mats[material].tds,/\.pdf$/);
+  assert.ok(paletteFor(material)[defaultColor(material)]);
+  assert.equal(colorDetails(material,'inconnu').code,'');
+ }
+ assert.equal(defaultColor('pla'),'noir');assert.equal(defaultColor('petg'),'noir');
+ assert.equal(defaultColor('plaPure'),'noir');assert.equal(defaultColor('petgMatte'),'blanc');assert.equal(defaultColor('plaSilk'),'or');
+ for(const material of Object.keys(mats)){
+  if(!Object.hasOwn(colors,material)){assert.deepEqual(Object.keys(paletteFor(material)),['perso']);assert.equal(defaultColor(material),'perso');assert.equal(mats[material].tds,undefined);}
+  for(const color of known){
+   const r=compute({...sample,material,color});
+   assert.equal(r.kind,((material==='pla'||material==='petg')&&Object.hasOwn(colors[material],color))?'price':'contact',material+' '+color);
+  }
+  assert.equal(compute({...sample,material,color:undefined}).kind,'contact');
+ }
+ for(const color of ['perso','gris','rouge','jaune','vert','bleu','cyan','violet','orange','or','abricot'])assert.equal(compute({...sample,material:'petg',color}).kind,'contact');
+ assert.equal(Object.values(colors).flatMap(Object.values).length,16);
 });
 test('Vue 3D : hexadécimal abrégé ou complet sans dérive rouge, blanc et noir neutres',()=>{
  const {colorToLinear,colors}=require('node:vm').runInNewContext(
   src.slice(src.indexOf('const colors='),src.indexOf('const mats='))+
   src.slice(src.indexOf('function colorToLinear('),src.indexOf('function createViewer('))+'({colorToLinear,colors})');
- assert.equal(colors.blanc,'#ffffff');
+ assert.equal(colors.pla.blanc.hex,'#FFFFFF');
  assert.deepEqual(Array.from(colorToLinear('#fff')),[1,1,1]);
- assert.deepEqual(Array.from(colorToLinear(colors.blanc)),[1,1,1]);
+ assert.deepEqual(Array.from(colorToLinear(colors.pla.blanc.hex)),[1,1,1]);
+ assert.deepEqual(Array.from(colorToLinear(colors.petg.blanc.hex)),[1,1,1]);
  assert.deepEqual(Array.from(colorToLinear('#000')),[0,0,0]);
- const black=Array.from(colorToLinear(colors.noir));assert.ok(black[0]===black[1]&&black[1]===black[2]&&black[0]<.03);
- for(const color of Object.values(colors)){const c=Array.from(colorToLinear(color));assert.equal(c.length,3);assert.ok(c.every(x=>Number.isFinite(x)&&x>=0&&x<=1));}
- assert.deepEqual(Array.from(colorToLinear('#badhex')),black);
+ assert.deepEqual(Array.from(colorToLinear(colors.pla.noir.hex)),[0,0,0]);
+ for(const palette of Object.values(colors))for(const color of Object.values(palette)){const c=Array.from(colorToLinear(color.hex));assert.equal(c.length,3);assert.ok(c.every(x=>Number.isFinite(x)&&x>=0&&x<=1));}
+ const fallback=Array.from(colorToLinear('#badhex'));assert.ok(fallback[0]===fallback[1]&&fallback[1]===fallback[2]&&fallback[0]<.03);
  assert.match(src,/vec3\(rim\)/);
  assert.match(src,/toSrgb\(fill\.r\),toSrgb\(fill\.g\),toSrgb\(fill\.b\)/);
  assert.match(src,/const c=colorToLinear\(paintColor\)/);
