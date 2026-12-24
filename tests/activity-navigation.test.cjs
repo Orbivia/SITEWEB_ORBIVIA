@@ -17,13 +17,17 @@ test('menus segmentés: 3 sous-liens Project; Lab et Print directs; accès Réal
  for(const page of navigationPages){
   const nav=read(page).match(/<nav id="navigation"[^>]*>([\s\S]*?)<\/nav>/)?.[1];assert.ok(nav,page);
   const project=nav.match(/<details class="services-menu"[^>]*>([\s\S]*?)<\/details>/)?.[1];
-  assert.match(project,/<summary[^>]*>Project<\/summary>/,page);
+  assert.match(project,/<summary class="nav-service" aria-label="Project : conception et développement">/,page);
+  assert.match(project,/<strong class="nav-label">Project<\/strong><small class="nav-subtitle">Conception<\/small>/,page);
   assert.deepEqual([...project.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),expectedProject,page);
   const direct=nav.slice(nav.indexOf('</details>')+10);
   assert.deepEqual([...direct.matchAll(/href="([^"]+)"/g)].map(m=>m[1]),expectedDirect,page);
-  assert.match(direct,/<a href="\/accompagnement-reglementaire-ce.html"[^>]*>Lab<\/a>/,page);
-  assert.match(direct,/<a href="\/impression-3d-lille.html"[^>]*>Print<\/a>/,page);
+  assert.match(direct,/<a href="\/accompagnement-reglementaire-ce.html" class="nav-service" aria-label="Lab : essais et conformité">/,page);
+  assert.match(direct,/<strong class="nav-label">Lab<\/strong><small class="nav-subtitle">Essais et CE<\/small>/,page);
+  assert.match(direct,/<a href="\/impression-3d-lille.html" class="nav-service" aria-label="Print : impression 3D">/,page);
+  assert.match(direct,/<strong class="nav-label">Print<\/strong><small class="nav-subtitle">Impression 3D<\/small>/,page);
   assert.doesNotMatch(nav,/Orbivia Laser|>Laser</,page);
+  assert.equal((nav.match(/class="nav-icon"[^>]+aria-hidden="true"/g)||[]).length,3,page);
  }
 });
 test('accueil: trois activités avec sous-titres FR et trois raccourcis mobiles',()=>{

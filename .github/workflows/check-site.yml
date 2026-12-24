@@ -27,9 +27,19 @@ jobs:
         run: |
           find outils -type f -name '*.js' -print0 | xargs -0 -n 1 node --check
       - name: Tests compatibles avec les fichiers de production minifiés
+        env:
+          ORBIVIA_NAV_PREVIEW_DIR: ${{ runner.temp }}/orbivia-nav-preview
         run: |
           tests=$(find tests -maxdepth 1 -type f \( -name '*.cjs' -o -name '*.mjs' \) \
             ! -name 'etiquetage.test.mjs' ! -name 'questionnaire-ui.test.cjs' | sort)
           node --test $tests
       - name: Vérifier les liens et fichiers du site
         run: python scripts/check-site.py
+      - name: Aperçus du menu responsive
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: orbivia-navigation-preview
+          path: ${{ runner.temp }}/orbivia-nav-preview/*.png
+          retention-days: 7
+          if-no-files-found: warn
