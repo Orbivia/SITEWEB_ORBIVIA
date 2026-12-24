@@ -329,6 +329,81 @@ def critical_usage_flow(p):
     assert b'Estimation affich' not in requests[0]
     print('Usage critique dans le panneau : retrait du prix, recap et soumission unique interceptée OK',flush=True)
 
+def fixture_bambu(multi_plate=False):
+    """Fixture synthétique OPC Bambu : deux objets 2×2 / 2×5 et composants externes."""
+    from io import BytesIO
+    from zipfile import ZipFile, ZIP_DEFLATED
+    ns='http://schemas.microsoft.com/3dmanufacturing/core/2015/02'
+    prod='http://schemas.microsoft.com/3dmanufacturing/production/2015/06'
+    relns='http://schemas.openxmlformats.org/package/2006/relationships'
+    reltype='http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel'
+    def mesh(w,h,z):
+        vertices=[[(float((i>>k)&1)-.5)*d for k,d in enumerate((w,h,z))] for i in range(8)]
+        faces=[(0,2,3,1),(4,5,7,6),(0,1,5,4),(2,6,7,3),(0,4,6,2),(1,3,7,5)]
+        triangles=[t for a,b,c,d in faces for t in ((a,b,c),(a,c,d))]
+        return '<mesh><vertices>'+''.join(f'<vertex x="{x}" y="{y}" z="{z}"/>' for x,y,z in vertices)+'</vertices><triangles>'+''.join(f'<triangle v1="{a}" v2="{b}" v3="{c}"/>' for a,b,c in triangles)+'</triangles></mesh>'
+    def model(objects,build=''):
+        return f'<model xmlns="{ns}" xmlns:p="{prod}" unit="millimeter"><resources>{objects}</resources><build>{build}</build></model>'
+    def obj(i,content): return f'<object id="{i}" type="model">{content}</object>'
+    def rel(*targets):
+        return f'<Relationships xmlns="{relns}">'+''.join(f'<Relationship Type="{reltype}" Target="{p}" Id="rel{i}"/>' for i,p in enumerate(targets))+'</Relationships>'
+    a,b='/3D/Objects/object_20.model','/3D/Objects/object_39.model'
+    matrix='1 0 0 0 1 0 0 0 1'
+    root=model(obj(2,f'<components><component p:path="{a}" objectid="1" transform="{matrix} 0 0 0"/></components>')+obj(4,f'<components><component p:path="{b}" objectid="3" transform="{matrix} 0 0 0"/></components>'),
+               f'<item objectid="2" transform="{matrix} 151 128 2.04999995" printable="1"/><item objectid="4" transform="{matrix} 57 128 2.04999995" printable="1"/>')
+    files={
+        '_rels/.rels':rel('/3D/3dmodel.model'),
+        '3D/_rels/3dmodel.model.rels':rel(a,b),
+        '3D/3dmodel.model':root,
+        a.lstrip('/'):model(obj(1,mesh(84,84,4.1))),
+        b.lstrip('/'):model(obj(3,mesh(84,210,4.1))),
+        'Metadata/plate_1.json':'{}',
+        'Metadata/model_settings.config':'<config><object id="2"><part subtype="normal_part"><metadata key="extruder" value="1"/></part></object><object id="4"><part subtype="normal_part"><metadata key="extruder" value="1"/></part></object><plate><model_instance/><model_instance/></plate></config>'
+    }
+    if multi_plate:files['Metadata/plate_2.json']='{}'
+    out=BytesIO()
+    with ZipFile(out,'w',ZIP_DEFLATED) as z:
+        for name,value in files.items():z.writestr(name,value)
+    return out.getvalue()
+
+def three_mf_flow(p):
+    global response
+    response='confirmed'
+    requests.clear()
+    p.goto(BASE+'devis-impression-3d.html#fichier')
+    p.set_input_files('#file',dict(name='Gridfinity_synthetic_2x2_2x5.3mf',mimeType='model/3mf',buffer=fixture_bambu()))
+    p.wait_for_function('document.querySelector("#fileinfo").textContent.includes("2 pièces")')
+    assert p.inner_text('#qty-label')=='Quantité de lots du fichier'
+    assert p.inner_text('#viewlabel')=='LOT 3D'
+    assert '178 × 210 × 4.1 mm' in p.inner_text('#viewinfo')
+    assert ' HT' in p.inner_text('#headline')
+    assert p.inner_text('#tier-unit')=='Par lot HT'
+    p.fill('#qty','3')
+    assert '6 pièces au total' in p.inner_text('#message')
+    summary=p.input_value('#send-summary')
+    assert 'Quantité : 3' in summary
+    assert '2 pièces par lot' in summary
+    assert 'Pièces au total : 6' in summary
+    assert 'Sur devis' in p.inner_text('#tierBox')
+    assert 'NaN' not in p.inner_text('#tierBox')
+    p.fill('#qty','16')
+    assert p.inner_text('#headline')=='Sur devis'
+    p.fill('#qty','1')
+    p.click('#contact')
+    p.fill('#send-email','essai@example.invalid')
+    p.click('#send-go')
+    p.wait_for_selector('#receipt')
+    assert len(requests)==1
+    assert b'filename="Gridfinity_synthetic_2x2_2x5.3mf"' in requests[0]
+    assert 'Pièces au total : 2'.encode() in requests[0]
+    p.goto(BASE+'devis-impression-3d.html#fichier')
+    p.set_input_files('#file',dict(name='lot_multiplate.3mf',mimeType='model/3mf',buffer=fixture_bambu(True)))
+    p.wait_for_function('document.querySelector("#fileinfo").textContent.includes("2 plateaux")')
+    assert p.inner_text('#viewlabel')=='LOT 3D'
+    assert p.inner_text('#headline')=='Sur devis'
+    assert 'Estimation affichée' not in p.input_value('#send-summary')
+    print('3MF Bambu synthétique : aperçu, quantité de lots, plateaux et envoi simulé OK',flush=True)
+
 if __name__=='__main__':
     response='confirmed'
     requests=[]
@@ -365,6 +440,7 @@ if __name__=='__main__':
             journeys(p,mobile)
             stock_color(p)
             critical_usage_flow(p)
+            three_mf_flow(p)
             p.close()
         browser.close()
     assert not errors, errors
