@@ -13,7 +13,7 @@ function api(){
     s.onerror=()=>{clearTimeout(timeout);s.remove();reject(Error('antispam'));};document.head.append(s);
   }).catch(e=>{loading=null;throw e;});
 }
-export async function sendRequest(form,kind){
+export async function sendRequest(form,kind,{details=false}={}){
   if(!deliveryEnabled())throw Error('relais');
   const data=new FormData(form);
   if(data.get('_honey'))throw Error('verification');
@@ -38,7 +38,7 @@ export async function sendRequest(form,kind){
     }catch{throw Error('incertain');}
     if(!response.ok||result?.ok!==true)throw Error(result?.error==='verification'?'verification':'relais');
     if(typeof result.ref!=='string'||!result.ref.trim())throw Error('incertain');
-    return result.ref.trim();
+    return details?result:result.ref.trim();
   } finally {clearTimeout(guard); if(widget!==undefined)window.turnstile?.remove(widget);el.remove();}
 }
 export function failure(e) {
