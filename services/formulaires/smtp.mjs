@@ -54,7 +54,7 @@ export async function sendSMTP(connect,env,msg) {
   const from=env.SMTP_USER;
   if(!validEmail(from??'')||!from.endsWith('@orbivia.fr')||!env.SMTP_PASSWORD)throw Error('config');
   const socket=connect({hostname:'smtp.ionos.fr',port:465},{secureTransport:'on'});
-  const timer=setTimeout(()=>{socket.close().catch(()=>{});},15000);
+  const timer=setTimeout(()=>{socket.close().catch(()=>{});},msg.attachment?45000:15000);
   const rd=socket.readable.getReader(), wr=socket.writable.getWriter();
   let buf=''; const decoder=new TextDecoder();
   const write=s=>wr.write(utf8(s));
@@ -85,6 +85,10 @@ export async function sendSMTP(connect,env,msg) {
       batch+=part;
       if(batch.length>=32768){await write(batch);batch='';}
     }
-    await write(batch+'.'+eol); await response(250);
+    try{await write(batch+'.'+eol); await response(250);}
+    catch(e){
+      if(/^smtp_status_[45]/.test(e.message))throw e;
+      throw Error('incertain');
+    }
   } finally {clearTimeout(timer);rd.releaseLock();wr.releaseLock();socket.close().catch(()=>{});}
 }

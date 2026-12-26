@@ -18,7 +18,27 @@ export function createHandler({send,verify}) {
     if(!/^multipart\/form-data;/i.test(r.headers.get('content-type')??''))return out(415,{ok:false});
     const bytes=Number(r.headers.get('content-length'));
     if(!Number.isSafeInteger(bytes)||bytes<=0||bytes>LIMIT)return out(413,{ok:false,error:'taille'});
-    let d;try{d=await r.formData();}catch{return out(400,{ok:false});}
+    let d;
+    try{
+      const reader=r.body.getReader(), chunks=[];
+      let total=0;
+      for(;;){
+        const {done,value}=await reader.read();
+        if(done)break;
+        total+=value.byteLength;
+        if(total>bytes){reader.cancel().catch(()=>{});return out(413,{ok:false,error:'taille'});}
+        chunks.push(value);
+      }
+      if(total!==bytes)return out(400,{ok:false});
+      d=await new Response(new Blob(chunks),{headers:{'Content-Type':r.headers.get('content-type')}}).formData();
+    }catch{return out(400,{ok:false});}
+    const seen=new Set();
+    for(const [key,value] of d){
+      if(seen.has(key)||((key==='attachment')!==(typeof value!=='string')))return out(400,{ok:false});
+      seen.add(key);
+    }
+    const file=d.get('attachment');
+    if(file&&file.name&&!file.size)return out(400,{ok:false,error:'format'});
     if(text(d,'_honey',200))return out(400,{ok:false});
     const kind=text(d,'kind',12),reply=text(d,'email',255),message=text(d,'message',4000),summary=text(d,'recapitulatif',16000);
     if(!Object.hasOwn(subjects,kind)||!validEmail(reply)||(!message&&!summary))return out(400,{ok:false});
@@ -49,7 +69,7 @@ export function createHandler({send,verify}) {
     if(message)lines.push('','Message :',message);
     if(summary)lines.push('','Récapitulatif déclaratif :',summary);
     try{await send(env,{kind,reply,subject:subjects[kind],body:lines.join('\r\n'),attachment,ref,...(intake?{intake}:{})});}
-    catch{return out(502,{ok:false,error:'relais'});}
+    catch(e){return out(502,{ok:false,error:e?.message==='incertain'?'incertain':'relais'});}
     return out(200,{ok:true,ref});
   };
 }

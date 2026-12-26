@@ -142,3 +142,43 @@ test('MIME refuse les signatures v1 et les identifiants de clé absents',async()
   await assert.rejects(async()=>{for await(const _ of mime({...m,intake})){/* no output */}},/intake/);
  }
 });
+
+test('5 Mo signés, encodés et décodés sans modification',async()=>{
+ const data=Buffer.alloc(5_000_000);
+ for(let i=0;i<data.length;i++)data[i]=i%251;
+ let raw='';
+ const h=createHandler({verify:async()=>true,send:async(_,m)=>{
+   for await(const part of mime({...m,from:'formulaires@orbivia.fr'}))raw+=part;
+ }});
+ const r=await h(await makeRequest('fdm',{email:'test@example.com',attachment:new File([data],'piece.stl')}),testEnv);
+ assert.equal(r.status,200);
+ assert.ok(raw.length<8_000_000);
+ const encoded=raw.split('filename="piece.stl"\r\n\r\n')[1].split('\r\n--')[0];
+ assert.ok(encoded.split('\r\n').every(line=>line.length<=76));
+ assert.deepEqual(Buffer.from(encoded,'base64'),data);
+});
+
+test('refus avant envoi si corps tronqué, champ inattendu ou fichier vide',async()=>{
+ const h=createHandler({verify:async()=>true,send:async()=>assert.fail()});
+ for(const values of [{extra:new File(['x'],'a.stl')},{attachment:new File([],'a.stl')},{attachment:'piece.stl'}]){
+  assert.equal((await h(await makeRequest('fdm',values),testEnv)).status,400);
+ }
+ for(const delta of [-1,1]){
+  const req=await makeRequest('fdm');
+  req.headers.set('content-length',String(Number(req.headers.get('content-length'))+delta));
+  assert.equal((await h(req,testEnv)).status,delta<0?413:400);
+ }
+});
+test('SMTP refuse ou coupe la connexion après DATA',async()=>{
+ for(const failure of ['550 rejected',null]){
+  const replies=['220 ready','250 hello','334 user','334 pass','235 ok','250 ok','250 ok','354 data',failure];
+  const connect=()=>({readable:new ReadableStream({pull(c){
+   const line=replies.shift();
+   if(line)c.enqueue(new TextEncoder().encode(line+'\r\n'));else c.close();
+  }}),writable:new WritableStream(),close:async()=>{}});
+  const h=createHandler({verify:async()=>true,send:(env,m)=>sendSMTP(connect,env,m)});
+  const res=await h(await makeRequest('fdm'),{...testEnv,SMTP_USER:'formulaires@orbivia.fr',SMTP_PASSWORD:'test'});
+  assert.equal(res.status,502);
+  assert.deepEqual(await res.json(),{ok:false,error:failure?'relais':'incertain'});
+ }
+});
