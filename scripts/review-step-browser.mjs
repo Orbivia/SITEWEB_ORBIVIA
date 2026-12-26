@@ -44,6 +44,8 @@ try{
   await call('Page.navigate',{url:origin+'/impression-3d-lille.html'});
   await until('document.readyState==="complete" && !!document.querySelector("#file") && document.querySelector("#headline").textContent.length>0');
   assert.equal(await evalPage('document.querySelector("#file-help").hidden'),true);
+  assert.equal(await evalPage('document.querySelector("#risk")===null && document.querySelector("#risk-choice")===null'),true);
+  assert.equal(await evalPage('document.querySelector("#send-risk").type'),'hidden');
   assert.equal(requests.slice(begin).filter(x=>x.path.includes('/vendor/occt-')).length,0,'pas de WASM au chargement initial');
   for(const [file,kind] of [['cube-300mm.stp','cold'],['rounded-cube.step','warm'],['cube-in.step','manual'],['medium-assembly.stp','medium']]){
    const doc=await call('DOM.getDocument'),q=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#file'});
@@ -55,7 +57,8 @@ try{
    assert.equal(report.file,file);assert.match(report.href,/^mailto:print@orbivia\.fr/);
    assert.ok(report.scroll<=report.width+1,'pas de débordement horizontal');
    if(kind==='cold'){assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);assert.equal(await evalPage('document.querySelector("#geometry-note").textContent'),'Contrôle indicatif. Validation technique avant devis.');assert.equal(await evalPage('document.querySelector("#geometry-check").hidden'),false);assert.doesNotMatch(await evalPage('document.querySelector("#geometry-check").textContent'),/Bambu|H2S|P1S|H2C/);}
-   assert.doesNotMatch(await evalPage('document.querySelector("#send-summary").value'),/Bambu|H2S|P1S|H2C/);
+   assert.doesNotMatch(await evalPage('document.querySelector("#send-summary").value'),/Bambu|H2S|P1S|H2C|usage réglementé|non critique|criticité : non/i);
+   assert.equal(await evalPage('document.querySelector("#send-risk").value'),'0');
    if(kind==='manual'){assert.match(report.info,/1000 × 1000 × 1000/);assert.equal(report.price,'Sur devis');}
    if(kind==='medium'){assert.equal(report.price,'Sur devis');}
    const vendorBytes=requests.slice(start).filter(x=>x.path.includes('/vendor/occt-')).reduce((n,r)=>n+r.bytes,0);

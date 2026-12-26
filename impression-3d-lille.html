@@ -129,8 +129,6 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 #palette .color-option>.color-discount{position:absolute;z-index:1;right:3px;top:3px;white-space:nowrap;font-size:10px;font-weight:800;line-height:1.15;padding:2px 4px;border-radius:999px;color:#422d00;background:#f4b51c;border:1px solid #b57a00;width:auto;height:auto;box-shadow:none}
 .palette-note{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;line-height:1.3;margin:7px 0 0}
 .palette-note p{font-size:inherit;margin:0!important}
-.risk-check{display:flex;gap:8px;align-items:center;margin:10px 0;min-height:44px;font-size:12px;font-weight:500;cursor:pointer;color:#4b5056}
-.risk-check input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;margin:0;padding:0;accent-color:var(--accentText)}
 #quoteHelp:empty{display:none}
 .stagefoot{justify-content:space-between}
 .stagefoot .orbit{margin-left:auto}
@@ -273,18 +271,16 @@ footer.site-footer a:hover{text-decoration:underline}
 <label id="customBox" hidden>Teinte souhaitée ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
 </fieldset>
 <div class="qty-line"><label for="qty" id="qty-label">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
-<!-- Le contrôle de l'usage critique est placé près de la demande, dans le panneau devis. -->
 
 </form>
 <div class="right"><aside id="panel"><div class="eyebrow">Estimation du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
 <div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col" id="tier-quantity">Quantité</th><th scope="col">Total HT</th><th scope="col" id="tier-unit">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table></div>
-<label id="risk-choice" class="risk-check" hidden><input type="checkbox" id="risk"> Pièce à usage réglementé ou critique</label>
 <a id="contact" class="cta" href="/contact.html#contact-form">Demander un devis ›</a>
 <p id="quoteHelp" class="caveat" role="status"></p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
-<input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><input type="hidden" name="risk" id="send-risk">
+<input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><!-- v2 : 0 = aucune déclaration volontaire ; jamais une attestation d’absence de risque. --><input type="hidden" name="risk" id="send-risk" value="0">
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
-<label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600"></textarea>
+<label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600" placeholder="Usage ou contraintes particulières"></textarea>
 <p id="send-file" class="hint"></p>
 <p class="hint">Fichier et demande transmis uniquement à l’envoi. Pas de document confidentiel. <a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></p>
 <button type="submit" class="cta" id="send-go">Envoyer ma demande ›</button>
@@ -985,7 +981,6 @@ function lotPrice(r){return fmt(r.total);}
 let state='editing', directReady=false;
 function render(){
  if(state!=='editing')return;
- const special=el('risk').checked;
  el('send-status').textContent='';
  el('mailFallback').hidden=true;
  const file=mode()==='file', inputs=['x','y','z'].map(x=>el(x));
@@ -1001,7 +996,7 @@ function render(){
  const fileForQuote=file?el('file').files[0]:null;
  const liveDims=file?mesh?.dims:inputs.map(x=>x.valueAsNumber);
  const dims=liveDims;
- const s={material,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,diagnostic:file?diagnostic:null,geo:el('shape').value,loading:file&&loading,fileError:file&&(fileError||Boolean(fileForQuote&&fileForQuote.size>limitBytes))};
+ const s={material,color,risk:false,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,diagnostic:file?diagnostic:null,geo:el('shape').value,loading:file&&loading,fileError:file&&(fileError||Boolean(fileForQuote&&fileForQuote.size>limitBytes))};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  renderDiagnostic(file);
  const r=compute(s), has=r.kind==='price';
@@ -1036,7 +1031,6 @@ function render(){
   if(r.discount)lines.push('Remise série : −'+r.discount+' %.');
   if(r.minimumApplied)lines.push('Minimum de commande de 12 € HT appliqué.');
  }
- if(special)lines.push('La pièce présente des contraintes de sécurité ou un usage réglementé.');
  if(liveDims?.every(x=>Number.isFinite(x)&&x>0))lines.push('Dimensions : '+liveDims.map(round).join(' × ')+' mm');
  const name=fileForQuote?.name.replace(/[\r\n]/g,' ')||'';
  const validFile=fileForQuote && fileForQuote.size>0 && /\.(stl|step|stp|3mf)$/i.test(name);
@@ -1048,12 +1042,11 @@ function render(){
  const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
  el('file-help').hidden=!sizeHint;
  el('file-help').textContent=oversizedFile?'Fichier volumineux : devis par e-mail.':sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
- el('risk-choice').hidden=!ready;
  el('file').disabled=!file;
  el('send-material').value=material;
  el('send-color').value=color;
  el('send-quantity').value=String(s.qty);
- el('send-risk').value=special?'1':'0';
+ el('send-risk').value='0';
  el('send-summary').value=[...lines,...(name?['Fichier : '+name]:[])].join('\n');
  el('send-file').hidden=!name;
  el('send-file').textContent=name?'Pièce jointe · '+name:'';
@@ -1068,7 +1061,7 @@ function render(){
 }
 function mailLink(){
  const selected=mode()==='file'?el('file').files[0]:null;
- const body=[el('send-summary').value,el('send-message').value,selected?(selected.size>limitBytes?'Ajouter un lien de téléchargement du fichier.':'Joindre le fichier ou ajouter un lien de téléchargement.'):''].join('\n');
+ const body=[el('send-summary').value,el('send-message').value,'Précisez l’usage ou les contraintes particulières si nécessaire.',selected?(selected.size>limitBytes?'Ajouter un lien de téléchargement du fichier.':'Joindre le fichier ou ajouter un lien de téléchargement.'):''].join('\n');
  return 'mailto:print@orbivia.fr?subject=Devis%20impression%203D&body='+encodeURIComponent(body);
 }
 el('contact').addEventListener('click',e=>{
@@ -1084,7 +1077,6 @@ el('fdm-send').addEventListener('submit',async e=>{
  if(state!=='editing'||form.hidden||!directReady||!form.reportValidity())return;
  state='sending';
  root.inert=el('tierBox').inert=true;
- el('risk').disabled=true;
  el('send-email').readOnly=el('send-message').readOnly=true;
  btn.disabled=true;
  btn.textContent='Envoi en cours…';
@@ -1097,7 +1089,6 @@ el('fdm-send').addEventListener('submit',async e=>{
   const uncertain=error.message==='incertain';
   state=uncertain?'uncertain':'editing';
   root.inert=el('tierBox').inert=uncertain;
-  el('risk').disabled=uncertain;
   el('send-email').readOnly=el('send-message').readOnly=uncertain;
   btn.disabled=btn.hidden=uncertain;
   btn.textContent='Réessayer';
@@ -1158,7 +1149,6 @@ async function parseFile(){
  }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier volumineux : estimation manuelle.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
-el('risk').addEventListener('change',render);
 el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
 function handleMode(){
  const next=mode();

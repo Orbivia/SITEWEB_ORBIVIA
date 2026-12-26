@@ -291,10 +291,8 @@ def stock_color(p):
     p.fill('#qty','1')
     assert '12' in p.inner_text('#headline')
     assert 'Minimum de commande' in p.inner_text('#message')
-    assert p.locator('#risk').evaluate('el=>el.closest("#panel")!==null')
-    p.check('#risk')
-    assert 'Sur devis' in p.inner_text('#headline')
-    p.uncheck('#risk')
+    assert p.locator('#risk').count()==0
+    assert p.input_value('#send-risk')=='0'
     p.fill('#qty','31')
     assert 'Sur devis' in p.inner_text('#headline')
     print('Palette par matière, références, TDS, tarif et blanc neutre OK',flush=True)
@@ -308,26 +306,21 @@ def critical_usage_flow(p):
     p.fill('#y','60')
     p.fill('#z','30')
     assert 'HT' in p.inner_text('#headline')
-    assert not p.locator('#risk').is_checked()
-    assert p.locator('#risk').evaluate('el=>el.closest("#panel")!==null')
+    assert p.locator('#risk').count()==0
+    assert p.input_value('#send-risk')=='0'
     p.click('#contact')
     assert p.is_visible('#fdm-send')
-    p.check('#risk')
-    assert p.inner_text('#headline')=='Sur devis'
-    assert not p.is_visible('#tierBox')
-    assert 'usage réglementé' in p.input_value('#send-summary')
-    assert 'Estimation affichée' not in p.input_value('#send-summary')
-    p.uncheck('#risk')
-    assert 'HT' in p.inner_text('#headline')
+    assert 'usage réglementé' not in p.input_value('#send-summary')
     assert 'Estimation affichée' in p.input_value('#send-summary')
-    p.check('#risk')
+    p.fill('#send-message','Exemple : contraintes à vérifier')
     p.fill('#send-email','essai@example.invalid')
     p.click('#send-go')
     p.wait_for_selector('#receipt')
     assert len(requests)==1
-    assert b'usage r\xc3\xa9glement\xc3\xa9' in requests[0]
-    assert b'Estimation affich' not in requests[0]
-    print('Usage critique dans le panneau : retrait du prix, recap et soumission unique interceptée OK',flush=True)
+    assert b'usage r\xc3\xa9glement\xc3\xa9' not in requests[0]
+    assert b'Estimation affich' in requests[0]
+    assert b'name="risk"\r\n\r\n0' in requests[0]
+    print('Usage non déclaré : récap neutre et soumission unique interceptée OK',flush=True)
 
 def fixture_bambu(multi_plate=False):
     """Fixture synthétique OPC Bambu : deux objets 2×2 / 2×5 et composants externes."""
