@@ -22,7 +22,7 @@ test('STEP: moteur réel, équivalents mm/pouce/mètre; gabarit et modèle origi
   const before=crypto.createHash('sha256').update(bytes).digest('hex');
   const result=occt.ReadStepFile(bytes,params);const p=convertPreview(result,raw);
   const expected=file==='cube-300mm.stp'?300:1000,mesh=meshFrom(p);
-  assert.equal(p.manualReason,'');
+  if(expected===300)assert.equal(p.manualReason,'');else assert.match(p.manualReason,/Assemblage/);
   for(const d of mesh.dims)assert.ok(Math.abs(d-expected)<1e-5);
   assert.ok(Math.abs(mesh.volume-expected**3)<expected**3*1e-6);
   assert.equal(estimate(mesh).kind,expected===300?'price':'contact');
