@@ -16,3 +16,20 @@ test('une erreur propose la messagerie sans confirmer la transmission', () => {
     assert.doesNotMatch(message,/Demande transmise/);
   }
 });
+
+test('la vitrine utilise le contact public Orbivia, sans modifier la livraison technique', async () => {
+  const {readFileSync,readdirSync}=await import('node:fs');
+  const root=new URL('../',import.meta.url);
+  const pages=['index.html','contact.html','confidentialite.html','mentions-legales.html','conditions-prestations.html',
+    ...readdirSync(new URL('projets/',root)).filter(n=>n.endsWith('.html')).map(n=>'projets/'+n)];
+  for(const name of pages){
+    const html=readFileSync(new URL(name,root),'utf8');
+    assert.doesNotMatch(html,/pierre\.charlier@orbivia\.fr/i,name);
+  }
+  const home=readFileSync(new URL('index.html',root),'utf8');
+  assert.match(home,/"email":"contact@orbivia\.fr"/);
+  const contact=readFileSync(new URL('contact.html',root),'utf8');
+  assert.match(contact,/action="mailto:contact@orbivia\.fr"/);
+  assert.match(contact,/const basic='mailto:contact@orbivia\.fr\?subject=/);
+  assert.match(contact,/href="mailto:contact@orbivia\.fr"/);
+});
