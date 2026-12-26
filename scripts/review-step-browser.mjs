@@ -72,6 +72,8 @@ try{
   await until('document.querySelector("#fileinfo").textContent.includes("36 × 22 × 6") && window.__fitPixels && !document.querySelector("#contact").hidden');
   await delay(250);
   const stlView=await evalPage('({fit:window.__fitPixels,rect:document.querySelector("#meshcanvas").getBoundingClientRect().toJSON(),top:document.querySelector("#meshcanvas").getBoundingClientRect().top,price:document.querySelector("#headline").textContent,scroll:document.documentElement.scrollWidth})');
+  console.log('STL viewport',JSON.stringify({w,h,mobile,...stlView,layout:await evalPage('Object.fromEntries([".header",".intro","#form>fieldset:first-child",".stage","#form .materials","#panel"].map(s=>{const el=document.querySelector(s),c=getComputedStyle(el);return [s,{top:el.getBoundingClientRect().top,height:el.getBoundingClientRect().height,order:c.order,display:c.display,row:c.gridRow}]}))')}));
+  if(previewDir){const img=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(previewDir,'print-stl-'+w+'.png'),Buffer.from(img.data,'base64'));}
   assert.ok(stlView.rect.height>=(mobile?280:350),'grand aperçu réel');assert.ok(stlView.fit.coverage>.72&&stlView.fit.coverage<.93,'STL cadré sans zone vide excessive');
   assert.ok(stlView.fit.x0>0&&stlView.fit.y0>0&&stlView.fit.x1<stlView.fit.width-1&&stlView.fit.y1<stlView.fit.height-1,'STL non rogné');
   assert.ok(!mobile||stlView.top<420,'aperçu visible près de la saisie'); assert.ok(stlView.scroll<=w+1);
@@ -87,7 +89,6 @@ try{
   await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#types-pla [name=stock][value=pla]").click()');mat=await stateOf();assert.equal(mat.mat,'pla');assert.equal(mat.badges,2);assert.match(mat.summary,/10101/);
   reports.push({screen:w+'×'+h,mode:'STL-cadrage-familles',coverage:stlView.fit.coverage,canvas:[stlView.rect.width,stlView.rect.height],top:stlView.top,price:stlView.price});
   console.log(JSON.stringify(reports.at(-1)));
-  if(previewDir){const img=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(previewDir,'print-stl-'+w+'.png'),Buffer.from(img.data,'base64'));}
   await evalPage('window.__captureFit=false');
 
   for(const [file,kind] of [['cube-300mm.stp','cold'],['rounded-cube.step','warm'],['cube-in.step','manual'],['medium-assembly.stp','medium']]){
