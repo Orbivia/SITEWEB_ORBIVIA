@@ -22,7 +22,8 @@ function convertPreview(result, raw){
  const solidCount=(clean.match(/\bMANIFOLD_SOLID_BREP\s*\(/g)||[]).length;
  const knownUnit=/\bLENGTH_UNIT\s*\(/.test(clean)&&/\bSI_UNIT\s*\(\s*(?:\$|\.[A-Z]+\.)\s*,\s*\.METRE\.\s*\)/.test(clean);
  const assembly=result.meshes.length!==1||solidCount>1||/\b(?:NEXT_ASSEMBLY_USAGE_OCCURRENCE|ASSEMBLY_COMPONENT_USAGE|BREP_WITH_VOIDS)\s*\(/.test(clean);
- return {triangles,manualReason:assembly?reasonAssembly:solidCount!==1||!knownUnit?reasonUnits:''};
+ const manualReasonCode=assembly?'assembly':solidCount!==1||!knownUnit?'units':'';
+ return {triangles,manualReason:manualReasonCode==='assembly'?reasonAssembly:manualReasonCode==='units'?reasonUnits:'',manualReasonCode};
 }
 if(typeof module!=='undefined')module.exports={convertPreview};else{
  self.onmessage=async e=>{
@@ -35,7 +36,7 @@ if(typeof module!=='undefined')module.exports={convertPreview};else{
    const occt=await occtimportjs({locateFile:path=>new URL('./vendor/occt-0.0.23/'+path,self.location.href).href,print(){},printErr(){}});
    const result=occt.ReadStepFile(new Uint8Array(bytes),{linearUnit:'millimeter',linearDeflectionType:'absolute_value',linearDeflection:0.1,angularDeflection:0.5});
    const preview=convertPreview(result,raw);
-   self.postMessage({success:true,triangles:preview.triangles.buffer,manualReason:preview.manualReason},[preview.triangles.buffer]);
+   self.postMessage({success:true,triangles:preview.triangles.buffer,manualReason:preview.manualReason,manualReasonCode:preview.manualReasonCode},[preview.triangles.buffer]);
   }catch{self.postMessage({success:false});}
  };
 }

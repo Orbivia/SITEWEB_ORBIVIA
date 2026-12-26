@@ -10,13 +10,13 @@ export function stepPreview(buffer, signal, timeout=15000){
   };
   const cancel=()=>finish(Error('Analyse annulée.'));
   try{
-   worker=new Worker(new URL('./step-preview.worker.js?v=20261226-step1',import.meta.url));
+   worker=new Worker(new URL('./step-preview.worker.js?v=20261226-step2',import.meta.url));
    signal?.addEventListener('abort',cancel,{once:true});
    timer=setTimeout(()=>finish(Error('Analyse STEP trop longue.')),timeout);
    worker.onmessage=e=>{
     const d=e.data;
     if(!d?.success||!(d.triangles instanceof ArrayBuffer)||d.triangles.byteLength===0||d.triangles.byteLength%72||d.triangles.byteLength>7200000)return finish(Error('Aperçu STEP indisponible.'));
-    finish(null,{triangles:new Float64Array(d.triangles),manualReason:typeof d.manualReason==='string'?d.manualReason:''});
+    finish(null,{triangles:new Float64Array(d.triangles),manualReason:typeof d.manualReason==='string'?d.manualReason:'',manualReasonCode:['','assembly','units'].includes(d.manualReasonCode)?d.manualReasonCode:'unknown'});
    };
    worker.onerror=()=>finish(Error('Aperçu STEP indisponible.'));
    worker.postMessage(buffer,[buffer]);

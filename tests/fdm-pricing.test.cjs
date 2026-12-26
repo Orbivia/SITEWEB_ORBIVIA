@@ -153,7 +153,7 @@ test('Usage non déclaré : récapitulatif neutre, repli manuel et envoi simulé
  let diagnostic=null; const renderDiagnostic=()=>{};
  let selectedMode='dims';el('file').files=[];
  const mode=()=> selectedMode,selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
- const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6;
+ const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6,STEP_DIRECT_ENABLED=false;
  const document={querySelector:k=>el(k)};
  const sendRequest=(_,kind)=>{sent.push({kind,summary:el('send-summary').value,risk:el('send-risk').value,locked:root.inert&&el('send-message').readOnly});return new Promise(resolve=>released=resolve);};
  const failure=()=> 'Échec';
