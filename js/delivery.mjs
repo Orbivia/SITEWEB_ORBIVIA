@@ -33,9 +33,10 @@ export async function sendRequest(form,kind,{details=false}={}){
     data.set('cf-turnstile-response',token);
     let response,result;
     try {
-      response=await fetch(DELIVERY.endpoint,{method:'POST',body:data,credentials:'omit',signal:AbortSignal.timeout(24000)});
+      response=await fetch(DELIVERY.endpoint,{method:'POST',body:data,credentials:'omit',signal:AbortSignal.timeout(kind==='fdm'?90000:24000)});
       result=await response.json();
     }catch{throw Error('incertain');}
+    if(result?.error==='incertain')throw Error('incertain');
     if(!response.ok||result?.ok!==true)throw Error(result?.error==='verification'?'verification':'relais');
     if(typeof result.ref!=='string'||!result.ref.trim())throw Error('incertain');
     return details?result:result.ref.trim();
