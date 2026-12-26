@@ -703,7 +703,7 @@ async function model3mf(buf){
   const plateNodes=all('plate');if(plateNodes.length)plates=Math.max(plates,plateNodes.length);
   const instanceCount=all('model_instance').length;
   if(instanceCount&&instanceCount!==items.length&&instanceCount!==parts.length)manual.add('Implantation du plateau à vérifier.');
-  if(all('part').some(p=>p.hasAttribute('subtype')&&p.getAttribute('subtype')!=='normal_part'))manual.add('Volumes auxiliaires : sur devis.');
+  if(all('part').some(p=>p.hasAttribute('subtype')&&p.getAttribute('subtype')!=='normal_part'))manual.add('Modificateurs ou volumes auxiliaires : sur devis.');
   const extruders=new Set(all('metadata').filter(e=>e.getAttribute('key')==='extruder').map(e=>e.getAttribute('value')).filter(v=>Number(v)>0));
   if(extruders.size>1)manual.add('Projet multimatériau : sur devis.');
   }catch{manual.add('Métadonnées du projet illisibles : sur devis.');}
@@ -1029,7 +1029,7 @@ function render(){
  if(file&&mesh?.plates>1)lines.push('Nombre de plateaux détectés : '+mesh.plates);
  if(file&&mesh?.skipped)lines.push('Instances non imprimables ignorées : '+mesh.skipped);
  if(file&&mesh?.manualReason)lines.push('Chiffrage manuel : '+mesh.manualReason);
- else if(file&&diagnostic?.blocking)lines.push('Chiffrage manuel : défaut géométrique à vérifier.');
+ else if(file&&diagnostic?.blocking)lines.push('Chiffrage manuel : défaut géométrique détecté, à vérifier.');
  if(has){
   lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
   if(r.stockDiscount)lines.push('Tarif noir/blanc : −'+r.stockDiscount+' % sur la fabrication.');
