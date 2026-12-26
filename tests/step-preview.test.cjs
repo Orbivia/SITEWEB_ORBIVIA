@@ -13,7 +13,7 @@ const params={linearUnit:'millimeter',linearDeflectionType:'absolute_value',line
 function meshFrom(p){const a=p.triangles,out=bounds();for(let i=0;i<a.length;i+=9)out.add([a[i],a[i+1],a[i+2]],[a[i+3],a[i+4],a[i+5]],[a[i+6],a[i+7],a[i+8]]);const mesh=out.finish(1,true);if(p.manualReason)mesh.manualReason=p.manualReason;return mesh;}
 function estimate(mesh){return compute({mesh,dims:mesh.dims,qty:1,material:'pla',color:'noir',geo:'simple'});}
 test('STEP: vendor exact, signatures SHA-256 du runtime vérifiées',()=>{
- for(const [name,sha] of Object.entries({'occt-import-js.js':'3fb44ce11d00611f9b3f3c5775d520ebab48930c1f08279b7b1316f05f0d3379','occt-import-js.wasm':'33391fc9d94ea5c869a6718488bf0a9a464222bac9bdc764dfe1690cef281952'}))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(vendor,name))).digest('hex'),sha);
+ for(const [name,sha] of Object.entries({'occt-import-js.js':'3fb44ce11d00611f9b3f3c5775d520ebab48930c1f08279b7b1316f05f0d3379','occt-import-js.wasm':'33391fc9d94ea5c869a6718488bf0a9a464222bac9bdc764dfe1690cef281952','sources/occt-source.tar.gz':'2715d89a1bc44dfd34dab88f729c445ea93f6b57d6539b0c89614a80ae144a6c','sources/wrapper-source.tar.gz':'2bd3799b2ac56cbf3f0df6300a51c8890e137bd001462702b356f621e33ff192'}))assert.equal(crypto.createHash('sha256').update(fs.readFileSync(path.join(vendor,name))).digest('hex'),sha);
 });
 test('STEP: moteur réel, équivalents mm/pouce/mètre; gabarit et modèle original préservés',async()=>{
  const occt=await runtime();
