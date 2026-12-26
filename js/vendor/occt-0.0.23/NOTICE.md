@@ -13,3 +13,5 @@ SHA-256:
 - license.occt.txt: 090f8eb6ba63e72887c1f89b009fb1656cfda02d83b6e9805b20468520a5d77f
 
 Rebuilding: check out the wrapper commit, initialize the OCCT submodule at the exact pin above, use its upstream build scripts and replace both JS and WASM together in this folder. Orbivia does not restrict modification or debugging of this library. The included license files control use and redistribution.
+
+The exact corresponding source is also available on this same site and repository: [wrapper archive](sources/wrapper-source.tar.gz), SHA-256 `2bd3799b2ac56cbf3f0df6300a51c8890e137bd001462702b356f621e33ff192`; [OCCT archive](sources/occt-source.tar.gz), SHA-256 `2715d89a1bc44dfd34dab88f729c445ea93f6b57d6539b0c89614a80ae144a6c`. Both archives are deliberately separate from the lazily loaded runtime. See [the public notice](notice.html).
