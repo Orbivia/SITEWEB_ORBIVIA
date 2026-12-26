@@ -2,10 +2,12 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {createHandler} from '../services/formulaires/handler.mjs';
 import {signedIntake} from '../services/formulaires/intake.mjs';
-import {createHmac} from 'node:crypto';
+import {createPrivateKey,createPublicKey,verify as verifySignature,createHash} from 'node:crypto';
 import {mime,sendSMTP} from '../services/formulaires/smtp.mjs';
-const testKey='AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8';
-const testEnv={ORBIVIA_INTAKE_HMAC_KEY:testKey};
+// Public RFC 8032 test vector, never a production secret.
+const testKey='MC4CAQAwBQYDK2VwBCIEIJ1hsZ3v_VpguoRK9JLsLMREScVpezJpGXA7rAMcrn9g';
+const testPublic='11qYAYKxCrfVS_7TyWQHOg7hcvPapiMlrwIaaPcHURo';
+const testEnv={ORBIVIA_INTAKE_ED25519_PKCS8:testKey,ORBIVIA_INTAKE_ED25519_PUBLIC:testPublic};
 const URL='https://mock.invalid/demande', ORIGIN='https://orbivia.fr';
 const makeRequest=(kind,values={},origin=ORIGIN)=>{
  const f=new FormData();
@@ -28,6 +30,7 @@ test('les trois entrées produisent trois objets distincts ; STL transmis intact
  assert.match(raw,/To: print@orbivia\.fr\r\n/);
  assert.ok(raw.includes('X-Orbivia-Intake: '+messages[2].intake.envelope+'\r\n'));
  assert.ok(raw.includes('X-Orbivia-Signature: '+messages[2].intake.signature+'\r\n'));
+ assert.ok(raw.includes('X-Orbivia-Key-Id: '+messages[2].intake.keyId+'\r\n'));
  assert.equal(messages[0].intake,undefined);assert.equal(messages[1].intake,undefined);
  assert.match(raw,/Reply-To: boite-test@example.com/);
  assert.match(raw,/filename="essai.stl"/);
@@ -71,6 +74,7 @@ test('SMTP : routage fixe distinct, la demande n’est acceptée qu’après le 
  assert.ok(payload.includes('\r\nReply-To: boite-test@example.com\r\n'));
  assert.ok(!payload.includes('other@example.com'));
  assert.equal(payload.includes('X-Orbivia-Signature:'),kind==='fdm');
+ assert.equal(payload.includes('X-Orbivia-Key-Id:'),kind==='fdm');
  assert.match(commands.at(-1),/\.\r\n$/);
  }
 });
@@ -98,16 +102,21 @@ test('le relais reçoit le champ du devis de contact.html avec ou sans précisio
  }
 });
 
-test('enveloppe v1 : fixture interopérable, signature et empreinte de pièce',async()=>{
+test('enveloppe v2 : fixture interopérable, signature et empreinte de pièce',async()=>{
  const attachment=new File(['solid test\nendsolid test\n'],'essai.stl');
  const input={ref:'12345678-1234-4234-8234-123456789abc',ts:1798286400,email:'test@example.com',fdm:{material:'pla',color:'noir',filament_ref:'10101',quantity:2,risk:false},attachment};
- const {envelope,signature}=await signedIntake(testKey,input);
+ const {envelope,signature,keyId}=await signedIntake(testKey,testPublic,input);
  const json=JSON.parse(Buffer.from(envelope.slice(3),'base64url'));
  assert.deepEqual(json,{ref:input.ref,ts:input.ts,email:input.email,...input.fdm,attachment_name:'essai.stl',attachment_sha256:'62184020bf75b8b17afc4d87ea2edefbe9bf23a7229405633a54a584017aba27',attachment_size:25});
- assert.equal(signature,'sha256=a54600e644bb728c35b1f50eaf31805d04802d410b78636bdb1c6255e4b59388');
- assert.equal(signature,'sha256='+createHmac('sha256',Buffer.from(testKey,'base64url')).update(envelope,'ascii').digest('hex'));
- assert.notEqual((await signedIntake(testKey,{...input,attachment:new File(['modified'],'essai.stl')})).signature,signature);
- const longest=await signedIntake(testKey,{...input,email:'a'.repeat(242)+'@example.com',fdm:{...input.fdm,material:'petgMatte',color:'blanc',filament_ref:'35100',quantity:9999},attachment:new File(['z'],'a'.repeat(96)+'.stl')});
+ assert.ok(envelope.startsWith('v2.'));
+ assert.equal(signature,'ed25519=t38X8n3BURJ62jeiUMaUrGGn3hq8gUKqIrIOP_uCcVY3tNHIbeQlhBuZqLIxWdTE1iGndJBGVWiP6jZkQ5E2DQ');
+ assert.equal(keyId,'21fe31dfa154a261626bf854046fd2271b7bed4b6abe45aa58877ef47f9721b9');
+ assert.equal(keyId,createHash('sha256').update(Buffer.from(testPublic,'base64url')).digest('hex'));
+ const pub=createPublicKey(createPrivateKey({key:Buffer.from(testKey,'base64url'),format:'der',type:'pkcs8'}));
+ assert.ok(verifySignature(null,Buffer.from(envelope,'ascii'),pub,Buffer.from(signature.slice(8),'base64url')));
+ assert.equal(verifySignature(null,Buffer.from(envelope+'x','ascii'),pub,Buffer.from(signature.slice(8),'base64url')),false);
+ assert.notEqual((await signedIntake(testKey,testPublic,{...input,attachment:new File(['modified'],'essai.stl')})).signature,signature);
+ const longest=await signedIntake(testKey,testPublic,{...input,email:'a'.repeat(242)+'@example.com',fdm:{...input.fdm,material:'petgMatte',color:'blanc',filament_ref:'35100',quantity:9999},attachment:new File(['z'],'a'.repeat(96)+'.stl')});
  assert.ok(('X-Orbivia-Intake: '+longest.envelope).length<=998);
 });
 test('FDM : champs stricts, référence dérivée, prix exclus, pas de relais sans clé',async()=>{
@@ -116,7 +125,7 @@ test('FDM : champs stricts, référence dérivée, prix exclus, pas de relais sa
  for(const values of [{material:'invalid'},{color:'rouge',material:'petg'},{quantity:'0'},{quantity:'10000'},{quantity:'2.0'},{risk:'yes'},{risk:''}]){
   const res=await h(await makeRequest('fdm',values),testEnv);assert.equal(res.status,400);
  }
- for(const bad of [{},{ORBIVIA_INTAKE_HMAC_KEY:'invalide'}]){
+ for(const bad of [{},{ORBIVIA_INTAKE_HMAC_KEY:'obsolete-v1'},{...testEnv,ORBIVIA_INTAKE_ED25519_PKCS8:'invalide'},{...testEnv,ORBIVIA_INTAKE_ED25519_PUBLIC:'invalide'},{...testEnv,ORBIVIA_INTAKE_ED25519_PUBLIC:Buffer.alloc(32).toString('base64url')}]){
   const res=await h(await makeRequest('fdm'),bad);assert.equal(res.status,503);
  }
  assert.equal(messages.length,0);
@@ -125,4 +134,11 @@ test('FDM : champs stricts, référence dérivée, prix exclus, pas de relais sa
  const j=JSON.parse(Buffer.from(messages[0].intake.envelope.slice(3),'base64url'));
  assert.equal(j.filament_ref,'30106');assert.equal(j.quantity,9999);assert.equal(j.risk,true);assert.equal(j.attachment_size,0);assert.equal(j.attachment_name,null);assert.equal(j.attachment_sha256,null);assert.equal('price' in j,false);
  for(const kind of ['contact','projet']) assert.equal((await h(await makeRequest(kind),{})).status,200);
+});
+
+test('MIME refuse les signatures v1 et les identifiants de clé absents',async()=>{
+ const m={kind:'fdm',from:'formulaires@orbivia.fr',reply:'test@example.com',subject:'test',body:'test',ref:'synthetic'};
+ for(const intake of [{envelope:'v1.abc',signature:'sha256='+'0'.repeat(64),keyId:'0'.repeat(64)},{envelope:'v2.abc',signature:'ed25519='+'A'.repeat(86)}]){
+  await assert.rejects(async()=>{for await(const _ of mime({...m,intake})){/* no output */}},/intake/);
+ }
 });

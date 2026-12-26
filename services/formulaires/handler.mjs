@@ -40,7 +40,7 @@ export function createHandler({send,verify}) {
     const ref=crypto.randomUUID();
     let intake;
     if(fdm){
-      try{intake=await signedIntake(env.ORBIVIA_INTAKE_HMAC_KEY,{ref,ts:Math.floor(Date.now()/1000),email:reply,fdm,attachment});}
+      try{intake=await signedIntake(env.ORBIVIA_INTAKE_ED25519_PKCS8,env.ORBIVIA_INTAKE_ED25519_PUBLIC,{ref,ts:Math.floor(Date.now()/1000),email:reply,fdm,attachment});}
       catch{return out(503,{ok:false,error:'relais'});}
     }
     const lines=['Référence : '+ref,'E-mail : '+reply];
