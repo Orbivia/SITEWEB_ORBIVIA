@@ -435,7 +435,7 @@ function compute(s){
  if(!Number.isInteger(s.qty)||s.qty<1||!s.dims?.every(x=>Number.isFinite(x)&&x>=1&&x<=2000)) return {kind:'pending',reason:'Indiquez les trois dimensions ou choisissez un fichier, ainsi qu’une quantité entière.'};
  const [x,y,z]=s.dims;
  const fit=z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
- if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume imprimable de la H2S (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
+ if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume d’impression (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
  const outer=x*y*z;
  let plastic;
  if(s.mesh?.parts){const estimates=s.mesh.parts.map(sections);if(estimates.some(v=>!Number.isFinite(v)||v<=0))return {kind:'contact',reason:'Géométrie du lot à vérifier avant chiffrage.'};plastic=estimates.reduce((a,b)=>a+b,0);}
