@@ -186,7 +186,7 @@ export function analyzePrintability(mesh, options={}){
    for(let i=0;i<n;i++)if(twiceAreas[i]>0&&!bedFace[i]&&-crossZ[i]*orient/twiceAreas[i]>=threshold){count++;area+=twiceAreas[i]/2;}
    metrics.overhangTriangleCount=count;metrics.overhangAreaMm2=area;metrics.overhangSurfaceFraction=surfaceArea>0?area/surfaceArea:0;
    checks.overhang='heuristic';
-   if(area>0)add('downward_overhangs','warning','Surfaces orientées vers le bas hors zone d’appui (heuristique à 45°). Supports, ponts et orientation à vérifier dans Bambu Studio.',{count,areaMm2:area,fraction:metrics.overhangSurfaceFraction});
+   if(area>0)add('downward_overhangs','warning','Surfaces orientées vers le bas hors zone d’appui (heuristique à 45°). Supports, ponts et orientation à vérifier techniquement.',{count,areaMm2:area,fraction:metrics.overhangSurfaceFraction});
   }else{
    checks.overhang='not_executed';add('overhang_unverified','warning','Surplombs non calculés : les normales ne sont pas suffisamment fiables pour cette géométrie.');
   }
