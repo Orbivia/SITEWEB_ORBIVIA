@@ -54,7 +54,8 @@ try{
    const report=await evalPage('({info:document.querySelector("#fileinfo").textContent,price:document.querySelector("#headline").textContent,href:document.querySelector("#contact").getAttribute("href"),file:document.querySelector("#file").files[0].name,scroll:document.documentElement.scrollWidth,width:innerWidth})');
    assert.equal(report.file,file);assert.match(report.href,/^mailto:print@orbivia\.fr/);
    assert.ok(report.scroll<=report.width+1,'pas de débordement horizontal');
-   if(kind==='cold'){assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);}
+   if(kind==='cold'){assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);assert.equal(await evalPage('document.querySelector("#geometry-note").textContent'),'Contrôle indicatif. Validation technique avant devis.');assert.equal(await evalPage('document.querySelector("#geometry-check").hidden'),false);assert.doesNotMatch(await evalPage('document.querySelector("#geometry-check").textContent'),/Bambu|H2S|P1S|H2C/);}
+   assert.doesNotMatch(await evalPage('document.querySelector("#send-summary").value'),/Bambu|H2S|P1S|H2C/);
    if(kind==='manual'){assert.match(report.info,/1000 × 1000 × 1000/);assert.equal(report.price,'Sur devis');}
    if(kind==='medium'){assert.equal(report.price,'Sur devis');}
    const vendorBytes=requests.slice(start).filter(x=>x.path.includes('/vendor/occt-')).reduce((n,r)=>n+r.bytes,0);

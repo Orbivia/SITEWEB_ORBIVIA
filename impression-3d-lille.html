@@ -298,7 +298,7 @@ footer.site-footer a:hover{text-decoration:underline}
 <h2 id="geometry-title">Pré-analyse géométrique</h2>
 <ul id="geometry-issues"></ul>
 <div id="geometry-controls" hidden><label><input id="geometry-highlight" type="checkbox" checked> Afficher les alertes sur le modèle</label><span id="geometry-red" hidden><i class="geometry-swatch error"></i> Défaut du maillage</span><span id="geometry-orange" hidden><i class="geometry-swatch warning"></i> Point à vérifier</span></div>
-<p id="geometry-note">Contrôle indicatif dans l’orientation du fichier. Validation dans Bambu Studio avant devis.</p>
+<p id="geometry-note">Contrôle indicatif. Validation technique avant devis.</p>
 </section>
 </div></div>
 <p class="note">Minimum 12 € HT · Remise série jusqu’à 20 %. Hors supports, modélisation et livraison. Prix confirmé au devis.</p><div class="print-service-info" id="print-service-info">
@@ -319,7 +319,7 @@ footer.site-footer a:hover{text-decoration:underline}
 </main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-prestations.html">Conditions générales</a><a href="/confidentialite.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a></nav></footer>
 <script type="module">
 'use strict';
-import {analyzePrintabilityAsync} from './js/printability.mjs';
+import {analyzePrintabilityAsync} from './js/printability.mjs?v=20261226-neutral';
 // Teintes des références physiquement recensées. Codes/couleurs : catalogue officiel Bambu Lab.
 // Le volume en stock et la disponibilité ne sont pas estimés à partir de cette palette.
 const colors={
@@ -703,14 +703,14 @@ async function model3mf(buf){
   const plateNodes=all('plate');if(plateNodes.length)plates=Math.max(plates,plateNodes.length);
   const instanceCount=all('model_instance').length;
   if(instanceCount&&instanceCount!==items.length&&instanceCount!==parts.length)manual.add('Implantation du plateau à vérifier.');
-  if(all('part').some(p=>p.hasAttribute('subtype')&&p.getAttribute('subtype')!=='normal_part'))manual.add('Modificateurs ou volumes auxiliaires Bambu : sur devis.');
+  if(all('part').some(p=>p.hasAttribute('subtype')&&p.getAttribute('subtype')!=='normal_part'))manual.add('Volumes auxiliaires : sur devis.');
   const extruders=new Set(all('metadata').filter(e=>e.getAttribute('key')==='extruder').map(e=>e.getAttribute('value')).filter(v=>Number(v)>0));
   if(extruders.size>1)manual.add('Projet multimatériau : sur devis.');
   }catch{manual.add('Métadonnées du projet illisibles : sur devis.');}
  }
  if(plates>1)manual.add('Projet multi-plateaux : chiffrage après analyse.');
- if(parts.some(p=>!fit3mf(p.dims)))manual.add('Une pièce dépasse le volume imprimable de la H2S.');
- if(plates===1&&!fit3mf(result.dims))manual.add('L’implantation du lot dépasse le volume de la H2S.');
+ if(parts.some(p=>!fit3mf(p.dims)))manual.add('Une pièce dépasse le volume d’impression.');
+ if(plates===1&&!fit3mf(result.dims))manual.add('Le lot dépasse le volume d’impression.');
  if(parts.length>1){
   const floor=Math.min(...parts.map(p=>p.center[2]-p.dims[2]/2));
   if(parts.some(p=>p.center[2]-p.dims[2]/2-floor>.3))manual.add('Pièces à hauteurs différentes : supports et implantation à vérifier.');
@@ -1023,13 +1023,13 @@ function render(){
   row.cells[1].textContent=q.kind==='price'?lotPrice(q):'Sur devis';
   row.cells[2].textContent=q.kind==='price'?eachFmt(q.total/n)+' €':'—';
  }
- const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+choice.label+(choice.code?' · Réf. Bambu '+choice.code:'')+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
+ const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+displayColorName(material,color)+(choice.code?' · Réf. '+choice.code:'')+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
  if(!file)lines.push('Forme : '+choose('shape'));
  if(multi)lines.push('Unité de quantité : lot du fichier ('+partCount+' '+instanceLabel+' par lot).',(mesh?.assemblyUncertain?'Instances au total : ':'Pièces au total : ')+(Number.isInteger(s.qty)&&s.qty>0?partCount*s.qty:'à préciser'));
  if(file&&mesh?.plates>1)lines.push('Nombre de plateaux détectés : '+mesh.plates);
  if(file&&mesh?.skipped)lines.push('Instances non imprimables ignorées : '+mesh.skipped);
  if(file&&mesh?.manualReason)lines.push('Chiffrage manuel : '+mesh.manualReason);
- else if(file&&diagnostic?.blocking)lines.push('Chiffrage manuel : défaut géométrique détecté, contrôle dans Bambu Studio nécessaire.');
+ else if(file&&diagnostic?.blocking)lines.push('Chiffrage manuel : défaut géométrique à vérifier.');
  if(has){
   lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
   if(r.stockDiscount)lines.push('Tarif noir/blanc : −'+r.stockDiscount+' % sur la fabrication.');

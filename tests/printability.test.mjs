@@ -161,7 +161,7 @@ test('API async : protocole, géométrie seule et fermeture du Worker',async()=>
  let terminated=0,message=null;
  try{
   globalThis.Worker=class{
-   constructor(url,opt){assert.match(url.toString(),/printability-worker\.mjs$/);assert.equal(opt.type,'module');}
+   constructor(url,opt){assert.match(url.toString(),/printability-worker\.mjs\?v=20261226-neutral$/);assert.equal(opt.type,'module');}
    postMessage(v){message=v;queueMicrotask(()=>this.onmessage({data:analyze(v.mesh,v.options)}));}
    terminate(){terminated++;}
   };
@@ -208,3 +208,5 @@ test('module Worker réellement exécuté dans un worker_thread Node (protocole 
   assert.equal(a.blocking,true);assert.equal(issue(a,'open_edges').pieceIndex,1);
  }finally{if(old!==undefined)globalThis.Worker=old;else delete globalThis.Worker;}
 });
+
+test('Les messages de contrôle client sont indépendants du logiciel et du modèle machine',()=>{for(const mesh of [box(),box(350,20,20),box(10,10,10,[0,0,0],T.slice(1))]){const p=analyze(mesh);assert.doesNotMatch(JSON.stringify({methodology:p.methodology,issues:p.issues}),/Bambu Studio|H2S|P1S|H2C/);assert.equal(p.methodology,'Contrôle indicatif. Validation technique avant devis.');}});

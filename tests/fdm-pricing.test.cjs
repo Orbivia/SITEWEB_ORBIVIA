@@ -168,7 +168,7 @@ test('Usage critique : rendu réel du récapitulatif, bascule manuelle et envoi 
  src.slice(src.indexOf('function render()'),src.indexOf('async function parseFile()'))+
  '({el,render,handlers,sent,setDirect:v=>directDeliveryEnabled=v,setMode:v=>selectedMode=v,release:v=>released(v),state:()=>state})');
  const {el,render,handlers,sent}=fixture;
- render();assert.match(el('headline').textContent,/ HT$/);assert.match(el('send-summary').value,/Estimation affichée/);assert.equal(el('risk-choice').hidden,false);
+ render();assert.match(el('headline').textContent,/ HT$/);assert.match(el('send-summary').value,/Estimation affichée/);assert.equal(el('risk-choice').hidden,false);assert.match(el('send-summary').value,/Couleur : Noir · Réf\. 10101/);assert.doesNotMatch(el('send-summary').value,/Bambu|H2S|P1S|H2C/);
  handlers['contact:click']({preventDefault(){}});assert.equal(el('fdm-send').hidden,false);
  el('risk').checked=true;render();assert.equal(el('headline').textContent,'Sur devis');assert.equal(el('mobile-price').textContent,'Sur devis');assert.equal(el('tierBox').hidden,true);assert.doesNotMatch(el('send-summary').value,/Estimation affichée/);assert.match(el('send-summary').value,/usage réglementé/);
  el('risk').checked=false;render();assert.match(el('headline').textContent,/ HT$/);assert.match(el('send-summary').value,/Estimation affichée/);
@@ -210,7 +210,7 @@ test('Libellés simples FR et référence entre parenthèses sans modifier le de
  assert.match(src,/colorLabel\.textContent=displayColorName\(state\.material,color\)/);
  assert.match(src,/el\('tintName'\)\.textContent=displayColorRef\(material,color\)/);
  assert.match(src,/link\.textContent='Fiche technique '\+mats\[material\]\.label\+' · PDF ↗'/);
- assert.match(src,/'Couleur : '\+choice\.label\+\(choice\.code\?' · Réf\. Bambu '\+choice\.code/);
+ assert.match(src,/'Couleur : '\+displayColorName\(material,color\)\+\(choice\.code\?' · Réf\. '\+choice\.code/);
 });
 
 test('Print unifiée : page canonique, ancien lien sans second formulaire, query et ancre conservées',()=>{
@@ -235,3 +235,5 @@ test('Print unifiée : page canonique, ancien lien sans second formulaire, query
  assert.doesNotMatch(site,/devis-impression-3d\.html/);
  for(const name of ['index.html','contact.html','outils/index.html','plan-du-site.html','test-estimateur-impression-3d.html'])assert.doesNotMatch(read(name),/devis-impression-3d\.html/,name);
 });
+
+test('Contrôles et estimation sans nom de logiciel ni modèle machine',()=>{assert.match(src,/<p id="geometry-note">Contrôle indicatif\. Validation technique avant devis\.<\/p>/);assert.doesNotMatch(src,/Bambu Studio/);assert.doesNotMatch(src,/manual\.add\([^\n]*(?:Bambu|H2S|P1S|H2C)/);});
