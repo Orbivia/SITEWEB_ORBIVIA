@@ -7,12 +7,16 @@ import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname,sep} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-const root=process.cwd(), requests=[];let directFixture=false;
+const root=process.cwd(), requests=[];let directFixture=false,shippingFixture=false;
 const types={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.mjs':'text/javascript;charset=utf-8','.js':'text/javascript;charset=utf-8','.wasm':'application/wasm','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
  try{
   const pathname=new URL(req.url,'http://localhost').pathname,file=resolve(root,'.'+decodeURIComponent(pathname));
   if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
+  if(pathname==='/js/shipping-preview-config.mjs'){
+   const config=(await readFile(file,'utf8')).replace(/export const SHIPPING_PREVIEW_ENABLED=(true|false);/,'export const SHIPPING_PREVIEW_ENABLED='+shippingFixture+';');
+   res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(config);return;
+  }
   if(pathname==='/js/delivery-config.mjs'){
    const config=(await readFile(file,'utf8')).replace(/export const STEP_DIRECT_ENABLED=(true|false);/,'export const STEP_DIRECT_ENABLED='+directFixture+';');
    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(config);return;
@@ -63,6 +67,7 @@ try{
   await call('Page.navigate',{url:origin+'/impression-3d-lille.html'});
   await until('document.readyState==="complete" && !!document.querySelector("#file") && document.querySelector("#headline").textContent.length>0');
   assert.equal(await evalPage('document.querySelector("#file-help").hidden'),true);
+  assert.equal(await evalPage('document.querySelector("#shipping-box").hidden && document.querySelector("#shipping-box").disabled && document.querySelector("#shipping-price-note").hidden'),true);
   assert.equal(await evalPage('document.querySelector("#risk")===null && document.querySelector("#risk-choice")===null'),true);
   assert.equal(await evalPage('document.querySelector("#send-risk").type'),'hidden');
   assert.equal(requests.slice(begin).filter(x=>x.path.includes('/vendor/occt-')).length,0,'pas de WASM au chargement initial');
@@ -159,6 +164,24 @@ try{
   await until('document.querySelector("#fileinfo").textContent.includes("Aperçu STEP indisponible") && !document.querySelector("#contact").hidden');
   assert.match(await evalPage('document.querySelector("#contact").getAttribute("href")'),/^mailto:print@orbivia\.fr/);
   reports.push({screen:w+'×'+h,mode:'direct-flag-manual-invalid-volume',ok:true});
+  // Shipping is OFF in source. Enable only in isolated fake local module:
+  // old signed Worker never receives an unsigned delivery preference.
+  shippingFixture=true;
+  await call('Page.navigate',{url:origin+'/impression-3d-lille.html?fixture=shipping#dimensions'});
+  await until('document.readyState==="complete" && !document.querySelector("#shipping-box").hidden');
+  await evalPage('(()=>{for(const [id,v] of [["x","36"],["y","22"],["z","6"],["qty","5"]]){const e=document.getElementById(id);e.value=v;e.dispatchEvent(new Event("input",{bubbles:true}));}})()');
+  const pick=await evalPage('({price:document.querySelector("#headline").textContent,href:document.querySelector("#contact").getAttribute("href"),summary:document.querySelector("#send-summary").value,help:document.querySelector("#shipping-price-note").hidden})');
+  assert.match(pick.price,/ HT$/);assert.equal(pick.href,'#fdm-send');assert.equal(pick.help,true);assert.doesNotMatch(pick.summary,/Remise : Livraison/);
+  await evalPage('document.querySelector("#contact").click();document.querySelector("[name=fulfilment_mode][value=delivery]").click()');
+  const ship=await evalPage('({price:document.querySelector("#headline").textContent,href:decodeURIComponent(document.querySelector("#contact").getAttribute("href")),summary:document.querySelector("#send-summary").value,help:document.querySelector("#shipping-price-note").hidden,pending:document.querySelector("#fdm-send").hidden,form:new FormData(document.querySelector("#fdm-send")).has("fulfilment_mode"),width:document.documentElement.scrollWidth})');
+  assert.equal(ship.price,pick.price);assert.equal(ship.help,false);assert.equal(ship.pending,true);assert.equal(ship.form,false);assert.match(ship.href,/^mailto:print@orbivia\.fr/);assert.match(ship.summary,/Livraison en France métropolitaine \(sur devis\)/);assert.match(ship.summary,/fabrication uniquement, hors livraison/);assert.ok(ship.width<=w+1);
+  await evalPage('document.querySelector("#shipping-preference").value="home";document.querySelector("#shipping-preference").dispatchEvent(new Event("change",{bubbles:true}))');
+  assert.match(await evalPage('document.querySelector("#send-summary").value'),/Préférence : Domicile/);
+  await evalPage('document.querySelector("[name=fulfilment_mode][value=pickup]").click()');
+  assert.equal(await evalPage('document.querySelector("#contact").getAttribute("href")'),'#fdm-send');assert.equal(await evalPage('document.querySelector("#shipping-price-note").hidden'),true);assert.doesNotMatch(await evalPage('document.querySelector("#send-summary").value'),/Remise : Livraison/);
+  assert.equal(await evalPage('typeof window.__transmitted'),'undefined');
+  reports.push({screen:w+'×'+h,mode:'shipping-draft-off-pickup-delivery-manual',ok:true,noSend:true});
+  shippingFixture=false;
   directFixture=false;
  }
  console.log('STEP browser review OK',JSON.stringify(reports));
