@@ -1042,7 +1042,7 @@ function render(){
  const validFile=fileForQuote && fileForQuote.size>0 && fileForQuote.size<=limitBytes && /\.(stl|step|stp|3mf)$/i.test(name);
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
   (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
- directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit));
+ directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&!/\.st(?:e)?p$/i.test(name)));
  const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
  el('file-help').hidden=!sizeHint;
  el('file-help').textContent=sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
@@ -1121,11 +1121,28 @@ async function parseFile(){
  el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
  if(!fl)return;
  try{if(fl.size===0||fl.size>limitBytes)throw Error('taille');
- const name=fl.name.toLowerCase();if(/\.st(?:e)?p$/i.test(name))throw Error('step-on-quote');const data=await fl.arrayBuffer();if(my!==epoch)return;const found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;
+ const name=fl.name.toLowerCase(),isStep=/\.st(?:e)?p$/i.test(name);
+ const data=await fl.arrayBuffer();if(my!==epoch)return;
+ let found;
+ if(isStep){
+  if(fl.size>directLimit)throw Error('step-large');
+  el('fileinfo').textContent='Conversion STEP locale…';
+  const controller=new AbortController();diagnosticController=controller;
+  try{
+   const {stepPreview}=await import('./js/step-preview.mjs?v=20261226-step1');
+   if(my!==epoch)return;
+   const result=await stepPreview(data,controller.signal);
+   if(my!==epoch)return;
+   const out=bounds(),a=result.triangles;
+   for(let i=0;i<a.length;i+=9)out.add([a[i],a[i+1],a[i+2]],[a[i+3],a[i+4],a[i+5]],[a[i+6],a[i+7],a[i+8]]);
+   found=out.finish(1,true);
+   if(result.manualReason)found.manualReason=result.manualReason;
+  }catch{throw Error('step-on-quote');}
+ }else found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;
  if(!found)throw Error('type');if(my!==epoch)return;
  mesh=found;
  const multi=found.partCount>1, details=multi?found.partCount+(found.assemblyUncertain?' instances':' pièces')+' · encombrement global du lot : ':'Dimensions détectées : ';
- el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
+ el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':isStep?' · aperçu STEP indicatif.':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
  render();
  const controller=new AbortController();diagnosticController=controller;
  try{
@@ -1134,7 +1151,7 @@ async function parseFile(){
  }catch{
   if(my===epoch&&!controller.signal.aborted)diagnostic={status:'not_executed',blocking:false,issues:[{severity:'warning',message:'Pré-analyse locale indisponible.'}]};
  }
- }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide ou supérieur à 20 Mo.':e.message==='step-on-quote'?'Fichier STEP prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
+ }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide ou supérieur à 20 Mo.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('risk').addEventListener('change',render);
