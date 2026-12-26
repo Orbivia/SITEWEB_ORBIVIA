@@ -231,3 +231,5 @@ test('Print unifiée : page canonique, ancien lien sans second formulaire, query
 });
 
 test('Contrôles et estimation sans nom de logiciel ni modèle machine',()=>{assert.match(src,/<p id="geometry-note">Contrôle indicatif\. Validation technique avant devis\.<\/p>/);assert.doesNotMatch(src,/Bambu Studio/);assert.doesNotMatch(src,/manual\.add\([^\n]*(?:Bambu|H2S|P1S|H2C)/);});
+
+test('Confirmation : délai de devis annoncé uniquement dans le reçu caché avant succès',()=>{assert.match(src,/<section id="receipt"[^>]*hidden>\s*<svg[^>]*>[\s\S]*?<h2 id="done-title">Demande envoyée<\/h2><p>Nous vous transmettrons votre devis sous 24 h\.<\/p>/);assert.equal((src.match(/Nous vous transmettrons votre devis sous 24 h\./g)||[]).length,1);});
