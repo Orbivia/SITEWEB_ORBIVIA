@@ -242,7 +242,7 @@ footer.site-footer a:hover{text-decoration:underline}
 </section>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
-<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help" hidden></p><p id="fileinfo" class="status" role="status"></p></div>
+<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help" hidden></p><p id="fileinfo" class="status" role="status"></p><a id="step-licence" class="hint" href="/js/vendor/occt-0.0.23/notice.html" hidden>Licences STEP</a></div>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div hidden id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
@@ -435,7 +435,7 @@ function compute(s){
  if(!Number.isInteger(s.qty)||s.qty<1||!s.dims?.every(x=>Number.isFinite(x)&&x>=1&&x<=2000)) return {kind:'pending',reason:'Indiquez les trois dimensions ou choisissez un fichier, ainsi qu’une quantité entière.'};
  const [x,y,z]=s.dims;
  const fit=z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
- if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume imprimable de la H2S (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
+ if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume d’impression (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
  const outer=x*y*z;
  let plastic;
  if(s.mesh?.parts){const estimates=s.mesh.parts.map(sections);if(estimates.some(v=>!Number.isFinite(v)||v<=0))return {kind:'contact',reason:'Géométrie du lot à vérifier avant chiffrage.'};plastic=estimates.reduce((a,b)=>a+b,0);}
@@ -1042,7 +1042,8 @@ function render(){
  const validFile=fileForQuote && fileForQuote.size>0 && fileForQuote.size<=limitBytes && /\.(stl|step|stp|3mf)$/i.test(name);
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
   (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
- directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit));
+ directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&!/\.st(?:e)?p$/i.test(name)));
+ el('step-licence').hidden=!(fileForQuote&&/\.st(?:e)?p$/i.test(name));
  const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
  el('file-help').hidden=!sizeHint;
  el('file-help').textContent=sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
@@ -1121,11 +1122,28 @@ async function parseFile(){
  el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
  if(!fl)return;
  try{if(fl.size===0||fl.size>limitBytes)throw Error('taille');
- const name=fl.name.toLowerCase();if(/\.st(?:e)?p$/i.test(name))throw Error('step-on-quote');const data=await fl.arrayBuffer();if(my!==epoch)return;const found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;
+ const name=fl.name.toLowerCase(),isStep=/\.st(?:e)?p$/i.test(name);
+ const data=await fl.arrayBuffer();if(my!==epoch)return;
+ let found;
+ if(isStep){
+  if(fl.size>directLimit)throw Error('step-large');
+  el('fileinfo').textContent='Conversion STEP locale…';
+  const controller=new AbortController();diagnosticController=controller;
+  try{
+   const {stepPreview}=await import('./js/step-preview.mjs?v=20261226-step1');
+   if(my!==epoch)return;
+   const result=await stepPreview(data,controller.signal);
+   if(my!==epoch)return;
+   const out=bounds(),a=result.triangles;
+   for(let i=0;i<a.length;i+=9)out.add([a[i],a[i+1],a[i+2]],[a[i+3],a[i+4],a[i+5]],[a[i+6],a[i+7],a[i+8]]);
+   found=out.finish(1,true);
+   if(result.manualReason)found.manualReason=result.manualReason;
+  }catch{throw Error('step-on-quote');}
+ }else found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;
  if(!found)throw Error('type');if(my!==epoch)return;
  mesh=found;
  const multi=found.partCount>1, details=multi?found.partCount+(found.assemblyUncertain?' instances':' pièces')+' · encombrement global du lot : ':'Dimensions détectées : ';
- el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
+ el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':isStep?' · aperçu STEP indicatif.':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
  render();
  const controller=new AbortController();diagnosticController=controller;
  try{
@@ -1134,7 +1152,7 @@ async function parseFile(){
  }catch{
   if(my===epoch&&!controller.signal.aborted)diagnostic={status:'not_executed',blocking:false,issues:[{severity:'warning',message:'Pré-analyse locale indisponible.'}]};
  }
- }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide ou supérieur à 20 Mo.':e.message==='step-on-quote'?'Fichier STEP prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
+ }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide ou supérieur à 20 Mo.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('risk').addEventListener('change',render);

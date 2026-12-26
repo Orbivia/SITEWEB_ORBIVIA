@@ -1,0 +1,66 @@
+import assert from 'node:assert/strict';
+import {spawn,execFileSync} from 'node:child_process';
+import {createServer} from 'node:http';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {existsSync} from 'node:fs';
+import {tmpdir} from 'node:os';
+import {join,resolve,extname,sep} from 'node:path';
+import {setTimeout as delay} from 'node:timers/promises';
+const root=process.cwd(), requests=[];
+const types={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.mjs':'text/javascript;charset=utf-8','.js':'text/javascript;charset=utf-8','.wasm':'application/wasm','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
+const server=createServer(async(req,res)=>{
+ try{
+  const pathname=new URL(req.url,'http://localhost').pathname,file=resolve(root,'.'+decodeURIComponent(pathname));
+  if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
+  const data=await readFile(file);requests.push({path:pathname,bytes:data.length});
+  res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','Cache-Control':pathname.includes('/vendor/occt-')?'public,max-age=3600':'no-store'}).end(data);
+ }catch{res.writeHead(404).end();}
+});
+await new Promise(done=>server.listen(0,'127.0.0.1',done));
+const origin='http://127.0.0.1:'+server.address().port,tmp=await mkdtemp(join(tmpdir(),'orbivia-step-chrome-'));
+const mediumFile=join(tmp,'medium-assembly.stp');
+await writeFile(mediumFile,execFileSync('tar',['-xOf',join(root,'js/vendor/occt-0.0.23/sources/wrapper-source.tar.gz'),'occt-import-js-c2148e54b456b571238d35cac037d304053d64b2/test/testfiles/cax-if/as1_pe_203.stp']));
+const exe=['/usr/bin/google-chrome','/opt/google/chrome/chrome','/usr/bin/chromium'].find(existsSync)||'google-chrome';
+const proc=spawn(exe,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--no-first-run','--remote-debugging-port=0','--user-data-dir='+tmp,'about:blank'],{stdio:'ignore'});
+let ws,seq=0;const pending=new Map();
+function call(method,params={}){return new Promise((resolve,reject)=>{const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method));},25000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});}
+async function evalPage(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;}
+async function until(expression,limit=22000){const t=Date.now();while(Date.now()-t<limit){if(await evalPage(expression))return;await delay(60);}throw Error('Timed out: '+expression);}
+const reports=[];
+try{
+ let port=0;for(let i=0;i<130;i++){try{port=+(await readFile(join(tmp,'DevToolsActivePort'),'utf8')).split('\n')[0];break;}catch{await delay(100);}}
+ if(!port)throw Error('Chromium indisponible');
+ const tab=await(await fetch('http://127.0.0.1:'+port+'/json/new?about:blank',{method:'PUT'})).json();
+ ws=new WebSocket(tab.webSocketDebuggerUrl);
+ await new Promise((done,reject)=>{ws.onopen=done;ws.onerror=reject;});
+ ws.onmessage=e=>{const r=JSON.parse(e.data),p=pending.get(r.id);if(!p)return;pending.delete(r.id);clearTimeout(p.timer);r.error?p.reject(Error(JSON.stringify(r.error))):p.resolve(r.result||{});};
+ await call('Page.enable');await call('Runtime.enable');await call('DOM.enable');await call('Network.enable');
+ await call('Network.setBlockedURLs',{urls:['https://*']});
+ for(const [w,h,mobile] of [[1280,720,false],[390,844,true]]){
+  await call('Emulation.setDeviceMetricsOverride',{width:w,height:h,deviceScaleFactor:1,mobile});
+  await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
+  await call('Network.clearBrowserCache');
+  const begin=requests.length;
+  await call('Page.navigate',{url:origin+'/impression-3d-lille.html'});
+  await until('document.readyState==="complete" && !!document.querySelector("#file") && document.querySelector("#headline").textContent.length>0');
+  assert.equal(await evalPage('document.querySelector("#file-help").hidden'),true);
+  assert.equal(requests.slice(begin).filter(x=>x.path.includes('/vendor/occt-')).length,0,'pas de WASM au chargement initial');
+  for(const [file,kind] of [['cube-300mm.stp','cold'],['rounded-cube.step','warm'],['cube-in.step','manual'],['medium-assembly.stp','medium']]){
+   const doc=await call('DOM.getDocument'),q=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#file'});
+   const start=requests.length,t=performance.now();
+   await call('DOM.setFileInputFiles',{nodeId:q.nodeId,files:[kind==='medium'?mediumFile:join(root,'tests','fixtures','step',file)]});
+   await until('document.querySelector("#fileinfo").textContent.includes("aperçu STEP") && document.querySelector("#contact").hidden===false');
+   const ms=Math.round(performance.now()-t);
+   const report=await evalPage('({info:document.querySelector("#fileinfo").textContent,price:document.querySelector("#headline").textContent,href:document.querySelector("#contact").getAttribute("href"),file:document.querySelector("#file").files[0].name,scroll:document.documentElement.scrollWidth,width:innerWidth})');
+   assert.equal(report.file,file);assert.match(report.href,/^mailto:print@orbivia\.fr/);
+   assert.ok(report.scroll<=report.width+1,'pas de débordement horizontal');
+   if(kind==='cold'){assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);}
+   if(kind==='manual'){assert.match(report.info,/1000 × 1000 × 1000/);assert.equal(report.price,'Sur devis');}
+   if(kind==='medium'){assert.equal(report.price,'Sur devis');}
+   const vendorBytes=requests.slice(start).filter(x=>x.path.includes('/vendor/occt-')).reduce((n,r)=>n+r.bytes,0);
+   reports.push({screen:w+'×'+h,mode:kind,file,ms,vendorBytes,info:report.info,price:report.price});
+   console.log(JSON.stringify(reports.at(-1)));
+  }
+ }
+ console.log('STEP browser review OK',JSON.stringify(reports));
+}finally{ws?.close();proc.kill();server.close();await delay(300);await rm(tmp,{recursive:true,force:true,maxRetries:3});}
