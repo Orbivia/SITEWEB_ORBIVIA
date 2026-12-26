@@ -174,7 +174,7 @@ test('Usage critique : rendu réel du récapitulatif, bascule manuelle et envoi 
  el('risk').checked=true;fixture.setDirect(false);render();assert.match(decodeURIComponent(el('contact').href),/usage réglementé/);assert.doesNotMatch(decodeURIComponent(el('contact').href),/Estimation affichée/);
  fixture.setDirect(true);render();handlers['contact:click']({preventDefault(){}});
  const evt={preventDefault(){},currentTarget:el('fdm-send')};const p=handlers['fdm-send:submit'](evt);
- await handlers['fdm-send:submit'](evt);assert.equal(sent.length,1);assert.equal(sent[0].riskDisabled,true);assert.equal(sent[0].kind,'fdm');assert.match(sent[0].summary,/usage réglementé/);assert.doesNotMatch(sent[0].summary,/Estimation affichée/);
+ await handlers['fdm-send:submit'](evt);assert.equal(sent.length,1);assert.equal(sent[0].riskDisabled,true);assert.equal(sent[0].kind,'fdm');assert.equal(el('send-risk').value,'1');assert.equal(el('send-material').value,'pla');assert.equal(el('send-quantity').value,String(el('qty').valueAsNumber));assert.match(sent[0].summary,/usage réglementé/);assert.doesNotMatch(sent[0].summary,/Estimation affichée/);
  fixture.release('TEST1234-abcd');await p;assert.equal(fixture.state(),'sent');assert.equal(el('receipt').hidden,false);
 });
 
