@@ -7,6 +7,7 @@ const subjects={contact:'Orbivia | Nouveau contact',projet:'Orbivia | Demande de
 const text=(d,k,n)=>typeof d.get(k)==='string'?d.get(k).trim().slice(0,n):'';
 export function createHandler({send,verify}) {
   return async (r,env) => {
+    const receivedAt=new Date().toISOString();
     const origin=r.headers.get('origin')??'';
     const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','Vary':'Origin'};
     if(allowed.has(origin))headers['Access-Control-Allow-Origin']=origin;
@@ -70,11 +71,11 @@ export function createHandler({send,verify}) {
     }catch{return out(503,{ok:false,error:'verification'});}
     const ref=crypto.randomUUID();
     if(withdrawal){
-      const submittedAt=new Date().toISOString();
+      const submittedAt=receivedAt;
       const declaration='Je vous notifie par la présente ma rétractation du contrat indiqué ci-dessous.';
       const receipt={ref,submittedAt,name,contract,email:reply,declaration};
       const statement=[declaration,'Nom : '+name,'Contrat : '+contract,'E-mail : '+reply].join('\r\n');
-      const acknowledgement=['Objet : Accusé de réception de votre déclaration de rétractation','', 'Bonjour,','Nous accusons réception de votre déclaration de rétractation ci-dessous.','Référence : '+ref,'Date et heure de réception (UTC) : '+submittedAt,'',statement,'','Cet accusé confirme la réception de votre déclaration, sans préjuger de ses suites.','Orbivia'].join('\r\n');
+      const acknowledgement=['Objet : Accusé de réception de votre déclaration de rétractation','', 'Bonjour,','Nous accusons réception de votre déclaration de rétractation ci-dessous.','Référence : '+ref,'Date et heure de soumission (UTC, horodatage serveur) : '+submittedAt,'',statement,'','Cet accusé confirme la réception de votre déclaration, sans préjuger de ses suites.','Orbivia'].join('\r\n');
       const body=['DEMANDE DE RÉTRACTATION — ACCUSÉ À ADRESSER SANS RETARD','Vérifier la référence et l’adresse indiquée. Répondre manuellement ; aucune annulation ni aucun remboursement automatique.','',acknowledgement].join('\r\n');
       try{await send(env,{kind,reply,subject:subjects[kind],body,ref});}
       catch(e){return out(502,{ok:false,error:e?.message==='incertain'?'incertain':'relais'});}
