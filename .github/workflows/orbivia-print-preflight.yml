@@ -1,13 +1,12 @@
-name: Orbivia Print - verification lecture seule
-# Ce workflow ne publie rien. Le fichier de déclenchement ne sera ajouté
-# qu'après configuration et validation explicite de l'environnement GitHub.
+name: Orbivia Print - version non déployée
 on:
   push:
     branches:
       - orbivia-print-preflight-20261226
     paths:
       - .github/orbivia-print-preflight.trigger
-permissions: {}
+permissions:
+  contents: read
 concurrency:
   group: orbivia-print-preflight-20261226
   cancel-in-progress: false
@@ -19,6 +18,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: |
+          node --test tests/delivery.test.mjs tests/fdm-pricing.test.cjs
+          npm install --prefix "$RUNNER_TEMP/cli" --ignore-scripts --no-fund --no-audit wrangler@4.176.1
+          "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" versions upload --help | grep -E 'secrets-file|keep-vars'
       - name: Vérifier la version active du Worker en lecture seule
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -44,3 +50,27 @@ jobs:
           if len(vs)!=1 or not vs[0]['version_id'].startswith('80a59787') or vs[0]['percentage']!=100: raise SystemExit('Vérifier la version active avant modification')
           print('Version active conforme au tableau de bord. Aucun changement.')
           PY
+      - name: Préparer une seule version sans déploiement
+        working-directory: services/formulaires
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          set -eu
+          umask 077
+          dir=$(mktemp -d)
+          trap 'rm -rf -- "$dir"' EXIT
+          export TMPKEY="$dir/keys.json"
+          node <<'JS'
+          const {privateKey,publicKey}=require('node:crypto').generateKeyPairSync('ed25519')
+          const pub=publicKey.export({format:'jwk'}).x
+          const priv=privateKey.export({format:'der',type:'pkcs8'}).toString('base64url')
+          require('fs').writeFileSync(process.env.TMPKEY,JSON.stringify({ORBIVIA_INTAKE_ED25519_PKCS8:priv,ORBIVIA_INTAKE_ED25519_PUBLIC:pub}))
+          JS
+          if ! "$RUNNER_TEMP/cli/node_modules/.bin/wrangler" versions upload --config wrangler.toml --keep-vars --secrets-file "$TMPKEY" --message "Orbivia Print v2 - validation réception" > "$dir/log" 2>&1; then
+            grep -Eo 'code: [0-9]+|Unknown argument: [a-z-]+|Authentication error|Unauthorized|Forbidden' "$dir/log" || true
+            exit 1
+          fi
+          node -e "console.log('PUBLIC',require(process.env.TMPKEY).ORBIVIA_INTAKE_ED25519_PUBLIC)"
+          grep -Eo '[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}' "$dir/log" || true
