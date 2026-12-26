@@ -1,5 +1,5 @@
 import {validEmail} from './smtp.mjs';
-import {validatedFdm,signedIntake} from './intake.mjs';
+import {validatedFdm,signedIntake,validatedFulfilment} from './intake.mjs';
 export const MAX_FILE=5_000_000;
 const LIMIT=MAX_FILE+60_000;
 const allowed=new Set(['https://orbivia.fr','https://www.orbivia.fr']);
@@ -51,6 +51,12 @@ export function createHandler({send,verify}) {
     if(attachment&&attachment.size>MAX_FILE)return out(413,{ok:false,error:'taille'});
     const fdm=kind==='fdm'?validatedFdm(d):null;
     if(kind==='fdm'&&!fdm)return out(400,{ok:false,error:'parametres'});
+    // No address/postcode/parcel/rate/payment fields on public intake.
+    // Unknown shipping_ data is rejected, not swallowed as a legacy pickup.
+    for(const k of seen)if(k.startsWith('shipping_')&&k!=='shipping_preference')return out(400,{ok:false,error:'parametres'});
+    if(kind!=='fdm'&&(d.has('fulfilment_mode')||d.has('shipping_preference')))return out(400,{ok:false,error:'parametres'});
+    const fulfilment=kind==='fdm'?validatedFulfilment(d,env.ORBIVIA_SHIPPING_V3_ENABLED==='1'):null;
+    if(kind==='fdm'&&!fulfilment)return out(400,{ok:false,error:'parametres'});
     const token=text(d,'cf-turnstile-response',2048);
     if(!token)return out(403,{ok:false,error:'verification'});
     try{
@@ -60,7 +66,7 @@ export function createHandler({send,verify}) {
     const ref=crypto.randomUUID();
     let intake;
     if(fdm){
-      try{intake=await signedIntake(env.ORBIVIA_INTAKE_ED25519_PKCS8,env.ORBIVIA_INTAKE_ED25519_PUBLIC,{ref,ts:Math.floor(Date.now()/1000),email:reply,fdm,attachment});}
+      try{intake=await signedIntake(env.ORBIVIA_INTAKE_ED25519_PKCS8,env.ORBIVIA_INTAKE_ED25519_PUBLIC,{ref,ts:Math.floor(Date.now()/1000),email:reply,fdm,attachment,fulfilment});}
       catch{return out(503,{ok:false,error:'relais'});}
     }
     const lines=['Référence : '+ref,'E-mail : '+reply];
