@@ -1,12 +1,15 @@
 # Orbivia Print — livraison, brouillon NON PUBLIÉ
-Le flag SHIPPING_PREVIEW_ENABLED est false ; retrait à Wattignies inchangé.
+Les deux flags SHIPPING_PREVIEW_ENABLED et SHIPPING_V3_DIRECT_ENABLED sont false ; retrait à Wattignies inchangé.
 Le mode livraison futur propose une préférence point relais / domicile / à
 définir en France métropolitaine, sans imposer adresse, téléphone, CP ni
 choix de relais au dépôt initial. La fabrication seule garde son estimation ;
 port et emballage calculés au devis. Aucun tarif de transport inventé.
-Le parcours direct signé v2 ne contient pas la remise. Si on active le flag pour
-recette locale, livraison reste mailto manuel (préférence explicitement non
-autoritative) et n'entre jamais dans le flux signé ni la fabrication automatique.
+Le parcours direct signé v2 ne contient pas la remise. Avec seul le premier flag
+ON pour recette locale, livraison reste mailto manuel (préférence non autoritative).
+Le deuxième flag ON en plus du premier active les deux champs FormData V3, testés
+en mock navigateur uniquement, avec fichier original intact. Ne pas activer ce
+second flag avant validation Worker V3 et collecteur. Pas de fallback e-mail
+imposé pour les demandes valides dans le futur mode V3.
 Le retrait conserve le formulaire et les champs v2 à l'identique.
 Avant toute activation :
 1. Contrat signé Worker/collector versionné et vérifié du mode de remise,

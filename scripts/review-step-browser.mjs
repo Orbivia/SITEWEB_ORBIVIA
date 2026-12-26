@@ -7,14 +7,14 @@ import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname,sep} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
-const root=process.cwd(), requests=[];let directFixture=false,shippingFixture=false;
+const root=process.cwd(), requests=[];let directFixture=false,shippingFixture=false,shippingV3Fixture=false;
 const types={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.mjs':'text/javascript;charset=utf-8','.js':'text/javascript;charset=utf-8','.wasm':'application/wasm','.png':'image/png','.webp':'image/webp','.svg':'image/svg+xml','.woff2':'font/woff2'};
 const server=createServer(async(req,res)=>{
  try{
   const pathname=new URL(req.url,'http://localhost').pathname,file=resolve(root,'.'+decodeURIComponent(pathname));
   if(!file.startsWith(root+sep)){res.writeHead(403).end();return;}
   if(pathname==='/js/shipping-preview-config.mjs'){
-   const config=(await readFile(file,'utf8')).replace(/export const SHIPPING_PREVIEW_ENABLED=(true|false);/,'export const SHIPPING_PREVIEW_ENABLED='+shippingFixture+';');
+   const config=(await readFile(file,'utf8')).replace(/export const SHIPPING_PREVIEW_ENABLED=(true|false);/,'export const SHIPPING_PREVIEW_ENABLED='+shippingFixture+';').replace(/export const SHIPPING_V3_DIRECT_ENABLED=(true|false);/,'export const SHIPPING_V3_DIRECT_ENABLED='+shippingV3Fixture+';');
    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(config);return;
   }
   if(pathname==='/js/delivery-config.mjs'){
@@ -22,7 +22,7 @@ const server=createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(config);return;
   }
   if(directFixture&&pathname==='/js/delivery.mjs'){
-   const fixture="export const deliveryEnabled=()=>true;export const failure=e=>e.message;export async function sendRequest(form,kind){const f=new FormData(form),a=f.get('attachment');if(kind!=='fdm'||!(a instanceof File))throw Error('fixture');const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await a.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');window.__transmitted={name:a.name,size:a.size,hash:h,qty:f.get('quantity'),risk:f.get('risk'),material:f.get('material'),color:f.get('color'),summary:f.get('recapitulatif')};return 'FIXTURE-STEP-OK';}";
+   const fixture="export const deliveryEnabled=()=>true;export const failure=e=>e.message;export async function sendRequest(form,kind){const f=new FormData(form),a=f.get('attachment');if(kind!=='fdm'||!(a instanceof File))throw Error('fixture');const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await a.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');window.__transmitted={name:a.name,size:a.size,hash:h,qty:f.get('quantity'),risk:f.get('risk'),material:f.get('material'),color:f.get('color'),fulfilment:f.get('fulfilment_mode'),preference:f.get('shipping_preference'),summary:f.get('recapitulatif')};return 'FIXTURE-STEP-OK';}";
    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(fixture);return;
   }
   const data=await readFile(file);requests.push({path:pathname,bytes:data.length});
@@ -181,6 +181,27 @@ try{
   assert.equal(await evalPage('document.querySelector("#contact").getAttribute("href")'),'#fdm-send');assert.equal(await evalPage('document.querySelector("#shipping-price-note").hidden'),true);assert.doesNotMatch(await evalPage('document.querySelector("#send-summary").value'),/Remise : Livraison/);
   assert.equal(await evalPage('typeof window.__transmitted'),'undefined');
   reports.push({screen:w+'×'+h,mode:'shipping-draft-off-pickup-delivery-manual',ok:true,noSend:true});
+  // Both feature flags in local fake only. Exact V3 fields + STEP original
+  // reach mock sendRequest (no HTTP POST, no mail, no real Worker).
+  shippingV3Fixture=true;
+  const shippingStep=join(root,'tests','fixtures','step','cube-300mm.stp'),shippingBytes=await readFile(shippingStep);
+  await call('Page.navigate',{url:origin+'/impression-3d-lille.html?fixture=shipping-v3-direct'});
+  await until('document.readyState==="complete" && !document.querySelector("#shipping-box").hidden');
+  const shipDoc=await call('DOM.getDocument'),shipInput=await call('DOM.querySelector',{nodeId:shipDoc.root.nodeId,selector:'#file'});
+  await call('DOM.setFileInputFiles',{nodeId:shipInput.nodeId,files:[shippingStep]});
+  await until('document.querySelector("#fileinfo").textContent.includes(" mm") && !document.querySelector("#contact").hidden');
+  assert.equal(await evalPage('new FormData(document.querySelector("#fdm-send")).has("fulfilment_mode")'),false);
+  await evalPage('document.querySelector("[name=fulfilment_mode][value=delivery]").click();document.querySelector("#shipping-preference").value="relay";document.querySelector("#shipping-preference").dispatchEvent(new Event("change",{bubbles:true}))');
+  assert.equal(await evalPage('document.querySelector("#contact").getAttribute("href")'),'#fdm-send');
+  assert.equal(await evalPage('new FormData(document.querySelector("#fdm-send")).getAll("fulfilment_mode").join(",")'),'delivery');
+  assert.equal(await evalPage('new FormData(document.querySelector("#fdm-send")).getAll("shipping_preference").join(",")'),'relay');
+  await evalPage('document.querySelector("#contact").click();document.querySelector("#send-email").value="fixture@example.invalid";document.querySelector("#fdm-send").requestSubmit()');
+  await until('!document.querySelector("#receipt").hidden');
+  const deliverySent=await evalPage('window.__transmitted');
+  assert.equal(deliverySent.fulfilment,'delivery');assert.equal(deliverySent.preference,'relay');assert.equal(deliverySent.hash,createHash('sha256').update(shippingBytes).digest('hex'));
+  assert.match(deliverySent.summary,/fabrication uniquement, hors livraison/);
+  reports.push({screen:w+'×'+h,mode:'shipping-v3-direct-mock',ok:true,hashMatch:true});
+  shippingV3Fixture=false;
   shippingFixture=false;
   directFixture=false;
  }

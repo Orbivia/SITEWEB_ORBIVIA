@@ -330,6 +330,8 @@ footer.site-footer a:hover{text-decoration:underline}
 <p id="quoteHelp" class="caveat" role="status"></p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
 <input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><!-- v2 : 0 = aucune déclaration volontaire ; jamais une attestation d’absence de risque. --><input type="hidden" name="risk" id="send-risk" value="0">
+<!-- V3 candidate fields disabled unless signed delivery route explicitly activated. -->
+<input type="hidden" name="fulfilment_mode" id="send-fulfilment" disabled><input type="hidden" name="shipping_preference" id="send-shipping-preference" disabled>
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
 <label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600" placeholder="Usage ou contraintes particulières"></textarea>
 <p id="send-file" class="hint"></p>
@@ -429,7 +431,7 @@ const limitBytes=20*1024*1024;
 const directLimit=5000000;
 import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261226b';
 import { STEP_DIRECT_ENABLED } from './js/delivery-config.mjs?v=20261226-step2';
-import { SHIPPING_PREVIEW_ENABLED, shippingSelection } from './js/shipping-preview-config.mjs';
+import { SHIPPING_PREVIEW_ENABLED, SHIPPING_V3_DIRECT_ENABLED, shippingSelection } from './js/shipping-preview-config.mjs';
 const directDeliveryEnabled=deliveryEnabled();
 const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
 const estimates=new WeakMap();
@@ -1090,7 +1092,7 @@ function render(){
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  renderDiagnostic(file);
  const r=compute(s), has=r.kind==='price';
- const shipping=shippingSelection(SHIPPING_PREVIEW_ENABLED,root.querySelector('[name=fulfilment_mode]:checked')?.value,el('shipping-preference').value);
+ const shipping=shippingSelection(SHIPPING_PREVIEW_ENABLED,root.querySelector('[name=fulfilment_mode]:checked')?.value,el('shipping-preference').value,SHIPPING_V3_DIRECT_ENABLED);
  const shippingBox=el('shipping-box'),shippingOn=shipping.mode==='delivery';
  shippingBox.hidden=shippingBox.disabled=!SHIPPING_PREVIEW_ENABLED;
  el('shipping-preference-box').hidden=!shippingOn;
@@ -1143,6 +1145,10 @@ function render(){
  el('file-help').hidden=!sizeHint;
  el('file-help').textContent=oversizedFile?'Fichier volumineux : devis par e-mail.':sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
  el('file').disabled=!file;
+ const signedShipping=Boolean(shippingOn&&SHIPPING_V3_DIRECT_ENABLED&&directReady);
+ el('send-fulfilment').disabled=el('send-shipping-preference').disabled=!signedShipping;
+ el('send-fulfilment').value=signedShipping?'delivery':'';
+ el('send-shipping-preference').value=signedShipping?shipping.preference:'';
  el('send-material').value=material;
  el('send-color').value=color;
  el('send-quantity').value=String(s.qty);
