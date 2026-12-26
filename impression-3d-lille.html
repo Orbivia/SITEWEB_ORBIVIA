@@ -214,6 +214,42 @@ footer.site-footer a:hover{text-decoration:underline}
  .stage .stagehead,.stage .stagefoot{padding:9px 12px}
  .wrap .intro{padding-block:14px}
 }
+
+/* Pièce au premier plan : ajustement réel de la caméra, familles et types. */
+.wrap .layout{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+.layout .right .stage{grid-template-rows:auto clamp(350px,38vw,520px) auto}
+.stage .stagehead,.stage .stagefoot{padding:10px 15px}
+.stage:after{opacity:.42}
+.family-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:8px}
+.family-choice label,.material-types label{position:relative;min-width:0;margin:0;cursor:pointer}
+.family-choice input,.material-types input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.family-choice span,.material-types span{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #c8cfd4;border-radius:8px;text-align:center;padding:8px 4px;background:white;color:#24303b;font-weight:650;font-size:14px}
+.family-choice span{font-size:16px;min-height:47px}
+.family-choice input:checked+span{background:#26323d;border-color:#26323d;color:white}
+.material-types input:checked+span{background:#fff3d4;border-color:#bf8500;color:#6b4900;box-shadow:inset 0 0 0 1px #bf8500}
+.family-choice input:focus-visible+span,.material-types input:focus-visible+span{outline:3px solid #165db4;outline-offset:3px}
+#form .material-types{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#form #types-petg{grid-template-columns:repeat(2,minmax(0,1fr))}
+#form #material{margin-top:9px}
+.stage .orbit button{width:44px;height:44px;min-width:44px;min-height:44px;font-size:18px}
+@media(max-width:850px){
+ main.wrap{padding-inline:16px}
+ .wrap .layout{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:12px}
+ .layout #form>fieldset:first-child{grid-row:1;grid-column:1;order:-4;margin-bottom:0}
+ .layout .right .stage{grid-row:2;grid-column:1;order:-3;grid-template-rows:auto clamp(280px,80vw,430px) auto}
+ .layout .right #panel{grid-area:auto;order:4}
+ .layout #form .materials{order:1}
+ .layout #form .tints{order:2}
+ .layout #form .qty-line{order:3}
+ .layout #form .choice{gap:4px 12px}
+ .layout #form .choice label{font-size:13px;line-height:1.35}
+ .wrap .intro{padding-block:10px}
+ .stage .stagehead{font-size:10px}
+ .stage .stagehead,.stage .stagefoot{padding:7px 10px}
+ .stagefoot #viewinfo{font-size:12px}
+ .stagefoot .orbit{gap:4px}
+}
+
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
@@ -245,12 +281,18 @@ footer.site-footer a:hover{text-decoration:underline}
 </fieldset>
 <div class="mobile-estimate"><div><span>Votre estimation</span><strong id="mobile-price">Prix indicatifs</strong></div><a href="#panel">Détail ↓</a></div>
 <fieldset class="materials"><legend>Matière</legend>
-<div class="resins">
-<label><input type="radio" name="stock" value="pla" checked><span><b>PLA Basic</b></span></label>
-<label><input type="radio" name="stock" value="petg"><span><b>PETG Basic</b></span></label>
-<label><input type="radio" name="stock" value="plaPure"><span><b>PLA Pure</b></span></label>
-<label><input type="radio" name="stock" value="petgMatte"><span><b>PETG Matte</b></span></label>
-<label><input type="radio" name="stock" value="plaSilk"><span><b>PLA Silk+</b></span></label>
+<div class="family-choice" role="group" aria-label="Famille de filament">
+<label><input type="radio" name="family" value="pla" checked><span>PLA</span></label>
+<label><input type="radio" name="family" value="petg"><span>PETG</span></label>
+</div>
+<div class="resins material-types" id="types-pla" role="group" aria-label="Type de PLA">
+<label><input type="radio" name="stock" value="pla" checked aria-label="PLA Basic"><span>Basic</span></label>
+<label><input type="radio" name="stock" value="plaPure" aria-label="PLA Pure"><span>Pure</span></label>
+<label><input type="radio" name="stock" value="plaSilk" aria-label="PLA Silk+"><span>Silk+</span></label>
+</div>
+<div class="resins material-types" id="types-petg" role="group" aria-label="Type de PETG" hidden>
+<label><input type="radio" name="stock" value="petg" aria-label="PETG Basic"><span>Basic</span></label>
+<label><input type="radio" name="stock" value="petgMatte" aria-label="PETG Matte"><span>Matte</span></label>
 </div>
 <select id="material" aria-label="Autres filaments sur devis">
 <option value="">Autres filaments · sur devis</option>
@@ -834,10 +876,28 @@ function populatePalette(material){
  }
  else {link.removeAttribute('href');link.removeAttribute('aria-label');link.textContent='';}
 }
+const familyOf={pla:'pla',plaPure:'pla',plaSilk:'pla',petg:'petg',petgMatte:'petg'};
+const lastType={pla:'pla',petg:'petg'};
+function syncFamily(material){
+ const family=familyOf[material]||'';
+ for(const item of root.elements.family)item.checked=item.value===family;
+ el('types-pla').hidden=family!=='pla';el('types-petg').hidden=family!=='petg';
+ if(family)lastType[family]=material;
+}
 function pickMaterial(event){
  if(event.target.id==='material'){
-  for(const item of root.elements.stock)item.checked=!el('material').value && item.value==='pla';
- }else if(event.target.name==='stock')el('material').value='';
+  const selection=el('material').value||lastType.pla;
+  for(const item of root.elements.stock)item.checked=item.value===selection;
+  syncFamily(selection);
+ }else if(event.target.name==='family'){
+  const material=lastType[event.target.value];
+  if(!material)return;
+  el('material').value='';
+  for(const item of root.elements.stock)item.checked=item.value===material;
+  syncFamily(material);
+ }else if(event.target.name==='stock'){
+  el('material').value='';syncFamily(event.target.value);
+ }
 }
 root.addEventListener('input',pickMaterial);
 root.addEventListener('change',pickMaterial);
@@ -851,6 +911,18 @@ function colorToLinear(hex){
  if(/^[0-9a-f]{3}$/i.test(value))value=value.replace(/./g,c=>c+c);
  if(!/^[0-9a-f]{6}$/i.test(value))value='282828';
  return [0,2,4].map(i=>{const c=parseInt(value.slice(i,i+2),16)/255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);});
+}
+// Ajustement orthographique uniforme, à partir de la boîte 3D projetée.
+ // Le repère et les dimensions physiques ne sont jamais modifiés.
+function fitViewer(dims,yaw,pitch,w,h,zoom=1){
+ const radius=Math.hypot(...dims)/2||1;
+ const [x,y,z]=dims.map(v=>v/(2*radius));
+ const c=Math.cos(yaw),s=Math.sin(yaw),d=Math.cos(pitch),t=Math.sin(pitch);
+ const halfWidth=Math.abs(c)*x+Math.abs(s)*y;
+ const halfHeight=Math.abs(t*s)*x+Math.abs(t*c)*y+Math.abs(d)*z;
+ const sx=.88/Math.max(halfWidth,1e-9)*w/h,sy=.88/Math.max(halfHeight,1e-9);
+ const q=zoom*Math.min(sx,sy);
+ return [q*h/w,q];
 }
 function createViewer(){
  const canvas=el('meshcanvas'), labels=el('viewlabel'), info=el('viewinfo'), colorLabel=el('viewcolor');
@@ -886,15 +958,15 @@ function createViewer(){
  const u=Object.fromEntries(['orbit','scale','tint'].map(k=>[k,gl.getUniformLocation(program,k)]));
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  for(const [key,offset] of [['pos',0],['normal',12]]){let a=gl.getAttribLocation(program,key);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset);}
- let yaw=-.65,pitch=.59,zoom=1,frames=0,count=0,paintColor='#000000',key='',drag=null,ranges=[],levels=[],highlight=false;
+ let yaw=-.65,pitch=.59,zoom=1,frames=0,count=0,paintColor='#000000',key='',drag=null,ranges=[],levels=[],highlight=false,fitDims=[80,48,40];
  function paint(){
   frames=0;let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||gl.isContextLost())return;
   const ratio=Math.min(window.devicePixelRatio||1,2),W=Math.round(w*ratio),H=Math.round(h*ratio);
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const c=colorToLinear(paintColor);
-  const q=.98*zoom*Math.min(1,w/h);
-  gl.uniform2f(u.orbit,yaw,pitch);gl.uniform2f(u.scale,q*h/w,q);
+  const scale=fitViewer(fitDims,yaw,pitch,w,h,zoom);
+  gl.uniform2f(u.orbit,yaw,pitch);gl.uniform2f(u.scale,...scale);
   if(highlight&&ranges.some(r=>r.index!==null&&levels[r.index])){
    for(const r of ranges){const shade=r.index!==null?alertPalette[levels[r.index]]:null;gl.uniform3f(u.tint,...(shade?colorToLinear(shade):c));gl.drawArrays(gl.TRIANGLES,r.start,r.count);}
   }else{gl.uniform3f(u.tint,...c);gl.drawArrays(gl.TRIANGLES,0,count);}
@@ -903,6 +975,7 @@ function createViewer(){
  const reset=()=>{yaw=-.65;pitch=.59;zoom=1;queue();};
  const zoomBy=(factor)=>{zoom=Math.min(3,Math.max(.55,zoom*factor));queue();};
  function shape(packed,dims,center){
+  fitDims=dims.slice();
   const n=packed.length/3, data=new Float32Array(n*6),m=Math.hypot(...dims)/2||1;
   for(let i=0;i<packed.length;i+=9){
    const ax=packed[i],ay=packed[i+1],az=packed[i+2];
@@ -958,7 +1031,7 @@ function createViewer(){
   info.textContent=actual||valid?dim.map(round).join(' × ')+' mm'+(actual&&mesh.partCount>1?' · '+mesh.partCount+(mesh.assemblyUncertain?' instances':' pièces'):''):'';
   info.hidden=!(actual||valid);
   canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Gabarit des dimensions, pas la forme réelle':demo?'Équerre de démonstration':'Aperçu 3D sans fichier')+'. Flèches pour tourner, plus et moins pour zoomer.');
-  if(next!==key){key=next;if(actual){ranges=previewRanges(mesh);shape(mesh.preview,mesh.dims,mesh.center);}else if(valid){ranges=[];const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else if(demo){ranges=[];shape(example(),[80,48,40],[0,0,20]);}else {ranges=[];count=0;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.STATIC_DRAW);}}
+  if(next!==key){key=next;reset();if(actual){ranges=previewRanges(mesh);shape(mesh.preview,mesh.dims,mesh.center);}else if(valid){ranges=[];const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else if(demo){ranges=[];shape(example(),[80,48,40],[0,0,20]);}else {ranges=[];count=0;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.STATIC_DRAW);}}
   queue();
  }
  canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});

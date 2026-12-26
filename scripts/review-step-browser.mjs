@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import {spawn,execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,rm,mkdir} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname,sep} from 'node:path';
@@ -29,14 +29,20 @@ await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const origin='http://127.0.0.1:'+server.address().port,tmp=await mkdtemp(join(tmpdir(),'orbivia-step-chrome-'));
 const mediumFile=join(tmp,'medium-assembly.stp');
 await writeFile(mediumFile,execFileSync('tar',['-xOf',join(root,'js/vendor/occt-0.0.23/sources/wrapper-source.tar.gz'),'occt-import-js-c2148e54b456b571238d35cac037d304053d64b2/test/testfiles/cax-if/as1_pe_203.stp']));
+const stlFile=join(tmp,'fit-36x22x6.stl');
+const stlVertices=[[0,0,0],[36,0,0],[36,22,0],[0,22,0],[0,0,6],[36,0,6],[36,22,6],[0,22,6]];
+const stlFaces=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
+const facets=stlFaces.flatMap(([a,b,c,d])=>[[a,b,c],[a,c,d]]).map(f=>'facet normal 0 0 0\nouter loop\n'+f.map(i=>'vertex '+stlVertices[i].join(' ')).join('\n')+'\nendloop\nendfacet');
+await writeFile(stlFile,'solid fixture\n'+facets.join('\n')+'\nendsolid fixture');
 const smallAssembly=join(tmp,'assembly-in-gabarit.step');await writeFile(smallAssembly,(await readFile(join(root,'tests/fixtures/step/cube-mm.step'),'utf8')).replaceAll('.MILLI.,.METRE.','.MICRO.,.METRE.'));
-const exe=['/usr/bin/google-chrome','/opt/google/chrome/chrome','/usr/bin/chromium'].find(existsSync)||'google-chrome';
+const exe=process.env.CHROME_BIN||['/usr/bin/google-chrome','/opt/google/chrome/chrome','/usr/bin/chromium'].find(existsSync)||'google-chrome';
 const proc=spawn(exe,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--no-first-run','--remote-debugging-port=0','--user-data-dir='+tmp,'about:blank'],{stdio:'ignore'});
 let ws,seq=0;const pending=new Map();
 function call(method,params={}){return new Promise((resolve,reject)=>{const id=++seq,timer=setTimeout(()=>{pending.delete(id);reject(Error('CDP timeout '+method));},25000);pending.set(id,{resolve,reject,timer});ws.send(JSON.stringify({id,method,params}));});}
 async function evalPage(expression){const r=await call('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(r.exceptionDetails)throw Error(r.exceptionDetails.text);return r.result.value;}
 async function until(expression,limit=22000){const t=Date.now();while(Date.now()-t<limit){if(await evalPage(expression))return;await delay(60);}throw Error('Timed out: '+expression);}
 const reports=[];
+const previewDir=process.env.ORBIVIA_PREVIEW_DIR;if(previewDir)await mkdir(previewDir,{recursive:true});
 try{
  let port=0;for(let i=0;i<130;i++){try{port=+(await readFile(join(tmp,'DevToolsActivePort'),'utf8')).split('\n')[0];break;}catch{await delay(100);}}
  if(!port)throw Error('Chromium indisponible');
@@ -51,6 +57,8 @@ try{
   await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   directFixture=false;
   await call('Network.clearBrowserCache');
+  await call('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const gl=WebGLRenderingContext.prototype,draw=gl.drawArrays; if(draw.__orbivia)return; function capture(...args){draw.apply(this,args);if(!window.__captureFit)return;const w=this.drawingBufferWidth,h=this.drawingBufferHeight;if(!w||!h)return;const pixels=new Uint8Array(w*h*4);this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,pixels);let x0=w,x1=-1,y0=h,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>100){x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);}if(x1>=x0){window.__fitPixels={width:w,height:h,x0,x1,y0,y1,coverage:Math.max((x1-x0+1)/w,(y1-y0+1)/h)};}}capture.__orbivia=true;gl.drawArrays=capture;})()`});
+
   const begin=requests.length;
   await call('Page.navigate',{url:origin+'/impression-3d-lille.html'});
   await until('document.readyState==="complete" && !!document.querySelector("#file") && document.querySelector("#headline").textContent.length>0');
@@ -58,16 +66,42 @@ try{
   assert.equal(await evalPage('document.querySelector("#risk")===null && document.querySelector("#risk-choice")===null'),true);
   assert.equal(await evalPage('document.querySelector("#send-risk").type'),'hidden');
   assert.equal(requests.slice(begin).filter(x=>x.path.includes('/vendor/occt-')).length,0,'pas de WASM au chargement initial');
+  const fitDoc=await call('DOM.getDocument'),fitInput=await call('DOM.querySelector',{nodeId:fitDoc.root.nodeId,selector:'#file'});
+  await evalPage('window.__captureFit=true');
+  await call('DOM.setFileInputFiles',{nodeId:fitInput.nodeId,files:[stlFile]});
+  await until('document.querySelector("#fileinfo").textContent.includes("36 × 22 × 6") && window.__fitPixels && !document.querySelector("#contact").hidden');
+  await delay(250);
+  const stlView=await evalPage('({fit:window.__fitPixels,rect:document.querySelector("#meshcanvas").getBoundingClientRect().toJSON(),top:document.querySelector("#meshcanvas").getBoundingClientRect().top,price:document.querySelector("#headline").textContent,scroll:document.documentElement.scrollWidth})');
+  console.log('STL viewport',JSON.stringify({w,h,mobile,...stlView,layout:await evalPage('Object.fromEntries([".header",".intro","#form>fieldset:first-child",".stage","#form .materials","#panel"].map(s=>{const el=document.querySelector(s),c=getComputedStyle(el);return [s,{top:el.getBoundingClientRect().top,height:el.getBoundingClientRect().height,order:c.order,display:c.display,row:c.gridRow}]}))')}));
+  if(previewDir){const img=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(previewDir,'print-stl-'+w+'.png'),Buffer.from(img.data,'base64'));}
+  assert.ok(stlView.rect.height>=(mobile?280:350),'grand aperçu réel');assert.ok(stlView.fit.coverage>.72&&stlView.fit.coverage<.93,'STL cadré sans zone vide excessive');
+  assert.ok(stlView.fit.x0>0&&stlView.fit.y0>0&&stlView.fit.x1<stlView.fit.width-1&&stlView.fit.y1<stlView.fit.height-1,'STL non rogné');
+  assert.ok(!mobile||stlView.top<420,'aperçu visible près de la saisie'); assert.ok(stlView.scroll<=w+1);
+  assert.match(stlView.price,/12/);
+  const stateOf=()=>evalPage('({mat:document.querySelector("#send-material").value,color:document.querySelector("#send-color").value,pla:document.querySelector("#types-pla").hidden,petg:document.querySelector("#types-petg").hidden,tds:document.querySelector("#material-tds").href,badges:document.querySelectorAll(".color-discount").length,summary:document.querySelector("#send-summary").value,price:document.querySelector("#headline").textContent})');
+  await evalPage('document.querySelector("[name=family][value=petg]").click()');
+  let mat=await stateOf();assert.equal(mat.mat,'petg');assert.equal(mat.pla,true);assert.equal(mat.petg,false);assert.equal(mat.badges,2);assert.match(mat.summary,/30105/);
+  await evalPage('document.querySelector("#types-petg [name=stock][value=petgMatte]").click()');
+  mat=await stateOf();assert.equal(mat.mat,'petgMatte');assert.equal(mat.color,'blanc');assert.equal(mat.price,'Sur devis');assert.equal(mat.badges,0);assert.match(mat.summary,/35100/);assert.match(mat.tds,/PETG_Matte/);
+  await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#types-pla [name=stock][value=plaSilk]").click()');
+  mat=await stateOf();assert.equal(mat.mat,'plaSilk');assert.equal(mat.color,'or');assert.match(mat.summary,/13405/);
+  await evalPage('document.querySelector("[name=family][value=petg]").click()');mat=await stateOf();assert.equal(mat.mat,'petgMatte');
+  await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#types-pla [name=stock][value=pla]").click()');mat=await stateOf();assert.equal(mat.mat,'pla');assert.equal(mat.badges,2);assert.match(mat.summary,/10101/);
+  reports.push({screen:w+'×'+h,mode:'STL-cadrage-familles',coverage:stlView.fit.coverage,canvas:[stlView.rect.width,stlView.rect.height],top:stlView.top,price:stlView.price});
+  console.log(JSON.stringify(reports.at(-1)));
+  await evalPage('window.__captureFit=false');
+
   for(const [file,kind] of [['cube-300mm.stp','cold'],['rounded-cube.step','warm'],['cube-in.step','manual'],['medium-assembly.stp','medium']]){
    const doc=await call('DOM.getDocument'),q=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#file'});
    const start=requests.length,t=performance.now();
+   if(kind==='cold')await evalPage('window.__captureFit=true;window.__fitPixels=null');
    await call('DOM.setFileInputFiles',{nodeId:q.nodeId,files:[kind==='medium'?mediumFile:join(root,'tests','fixtures','step',file)]});
    await until('document.querySelector("#fileinfo").textContent.includes(" mm") && document.querySelector("#contact").hidden===false');
    const ms=Math.round(performance.now()-t);
    const report=await evalPage('({info:document.querySelector("#fileinfo").textContent,price:document.querySelector("#headline").textContent,href:document.querySelector("#contact").getAttribute("href"),file:document.querySelector("#file").files[0].name,scroll:document.documentElement.scrollWidth,width:innerWidth})');
    assert.equal(report.file,file);assert.match(report.href,/^mailto:print@orbivia\.fr/);
    assert.ok(report.scroll<=report.width+1,'pas de débordement horizontal');
-   if(kind==='cold'){assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);assert.equal(await evalPage('document.querySelector("#geometry-note").textContent'),'Contrôle indicatif. Validation technique avant devis.');assert.equal(await evalPage('document.querySelector("#geometry-check").hidden'),true);assert.doesNotMatch(await evalPage('document.querySelector("#geometry-check").textContent'),/Bambu|H2S|P1S|H2C/);}
+   if(kind==='cold'){await until('!!window.__fitPixels');const fit=await evalPage('window.__fitPixels');assert.ok(fit.coverage>.72&&fit.coverage<.93,'STEP auto-cadré');assert.ok(fit.x0>0&&fit.y0>0&&fit.x1<fit.width-1&&fit.y1<fit.height-1);await evalPage('window.__captureFit=false');assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);assert.equal(await evalPage('document.querySelector("#geometry-note").textContent'),'Contrôle indicatif. Validation technique avant devis.');assert.equal(await evalPage('document.querySelector("#geometry-check").hidden'),true);assert.doesNotMatch(await evalPage('document.querySelector("#geometry-check").textContent'),/Bambu|H2S|P1S|H2C/);}
    assert.doesNotMatch(await evalPage('document.querySelector("#send-summary").value'),/Bambu|H2S|P1S|H2C|usage réglementé|non critique|criticité : non/i);
    assert.equal(await evalPage('document.querySelector("#send-risk").value'),'0');
    if(kind==='manual'){assert.match(report.info,/1000 × 1000 × 1000/);assert.equal(report.price,'Sur devis');}

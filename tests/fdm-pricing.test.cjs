@@ -248,3 +248,23 @@ test('PLA stock spécialités : même prix matière, débit effectif conservateu
  assert.ok(src.indexOf('id="material-tds-row"')>src.indexOf('id="palette"'));
  assert.match(src,/id="step-licence"[^>]+>Licence<\/a>/);
 });
+
+
+test('Cadrage 3D automatique : échelle isotrope, boîte projetée dans 88% écran et plein cadre',()=>{
+ const {fitViewer}=require('node:vm').runInNewContext(src.slice(src.indexOf('function fitViewer('),src.indexOf('function createViewer('))+'({fitViewer})');
+ for(const dims of [[36,22,6],[1,2000,1],[300,300,300],[20,0,10],[100,50,50]]) for(const [w,h] of [[640,500],[350,310],[500,850]]) for(const [yaw,pitch] of [[-.65,.59],[0,0],[1.3,1.4],[2.5,-1.2]]){
+  const [sx,sy]=fitViewer(dims,yaw,pitch,w,h),r=Math.hypot(...dims)/2;
+  assert.ok(Math.abs(sx*w-sy*h)<1e-8,'aucun étirement des axes');
+  let dx=0,dy=0;
+  for(const a of [-1,1])for(const b of [-1,1])for(const c of [-1,1]){
+   const [x,y,z]=dims.map((v,i)=>v/(2*r)*[a,b,c][i]);
+   const xx=Math.cos(yaw)*x-Math.sin(yaw)*y,yy=Math.sin(yaw)*x+Math.cos(yaw)*y;
+   dx=Math.max(dx,Math.abs(xx*sx));dy=Math.max(dy,Math.abs((Math.cos(pitch)*z-Math.sin(pitch)*yy)*sy));
+  }
+  assert.ok(dx<=.88000001&&dy<=.88000001,'aucun rognage automatique');
+  if(dx||dy)assert.ok(Math.abs(Math.max(dx,dy)-.88)<1e-7,'pièce cadrée sur axe limitant');
+  const z=fitViewer(dims,yaw,pitch,w,h,1.2);assert.ok(Math.abs(z[0]/sx-1.2)<1e-9);
+ }
+ assert.match(src,/fitDims=dims\.slice\(\)/);
+ assert.match(src,/if\(next!==key\)\{key=next;reset\(\)/);
+});
