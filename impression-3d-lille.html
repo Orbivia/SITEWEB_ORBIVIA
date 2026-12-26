@@ -252,7 +252,7 @@ footer.site-footer a:hover{text-decoration:underline}
 <a id="contact" class="cta" href="/contact.html#contact-form">Demander un devis ›</a>
 <p id="quoteHelp" class="caveat" role="status"></p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
-<input type="hidden" name="recapitulatif" id="send-summary">
+<input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><input type="hidden" name="risk" id="send-risk">
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
 <label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600"></textarea>
 <p id="send-file" class="hint"></p>
@@ -1014,6 +1014,10 @@ function render(){
  directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit));
  el('risk-choice').hidden=!ready;
  el('file').disabled=!file;
+ el('send-material').value=material;
+ el('send-color').value=color;
+ el('send-quantity').value=String(s.qty);
+ el('send-risk').value=special?'1':'0';
  el('send-summary').value=[...lines,...(name?['Fichier : '+name]:[])].join('\n');
  el('send-file').hidden=!name;
  el('send-file').textContent=name?'Pièce jointe · '+name:'';

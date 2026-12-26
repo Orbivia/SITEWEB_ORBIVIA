@@ -1,4 +1,5 @@
 import {validEmail} from './smtp.mjs';
+import {validatedFdm,signedIntake} from './intake.mjs';
 export const MAX_FILE=5_000_000;
 const LIMIT=MAX_FILE+60_000;
 const allowed=new Set(['https://orbivia.fr','https://www.orbivia.fr']);
@@ -28,6 +29,8 @@ export function createHandler({send,verify}) {
     const attachment=files[0];
     if(attachment&&!/\.(stl|3mf|step|stp)$/i.test(attachment.name))return out(400,{ok:false,error:'format'});
     if(attachment&&attachment.size>MAX_FILE)return out(413,{ok:false,error:'taille'});
+    const fdm=kind==='fdm'?validatedFdm(d):null;
+    if(kind==='fdm'&&!fdm)return out(400,{ok:false,error:'parametres'});
     const token=text(d,'cf-turnstile-response',2048);
     if(!token)return out(403,{ok:false,error:'verification'});
     try{
@@ -35,12 +38,17 @@ export function createHandler({send,verify}) {
       if(!await verify(env,token,hostname))return out(403,{ok:false,error:'verification'});
     }catch{return out(503,{ok:false,error:'verification'});}
     const ref=crypto.randomUUID();
+    let intake;
+    if(fdm){
+      try{intake=await signedIntake(env.ORBIVIA_INTAKE_HMAC_KEY,{ref,ts:Math.floor(Date.now()/1000),email:reply,fdm,attachment});}
+      catch{return out(503,{ok:false,error:'relais'});}
+    }
     const lines=['Référence : '+ref,'E-mail : '+reply];
     for(const [k,l,n] of [['name','Nom / entreprise',100],['telephone','Téléphone',40],['disponibilites','Disponibilités',180],['projet_reference','Projet de référence',100],['page_origine','Origine',100]]){const v=text(d,k,n);if(v)lines.push(l+' : '+v);}
     if(call)lines.push('Préférence : rappel');
     if(message)lines.push('','Message :',message);
     if(summary)lines.push('','Récapitulatif déclaratif :',summary);
-    try{await send(env,{kind,reply,subject:subjects[kind],body:lines.join('\r\n'),attachment,ref});}
+    try{await send(env,{kind,reply,subject:subjects[kind],body:lines.join('\r\n'),attachment,ref,...(intake?{intake}:{})});}
     catch{return out(502,{ok:false,error:'relais'});}
     return out(200,{ok:true,ref});
   };
