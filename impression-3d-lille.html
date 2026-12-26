@@ -998,9 +998,10 @@ function render(){
  el('customBox').hidden=color!=='perso';
  el('less').disabled=el('qty').valueAsNumber<=1;
  el('more').disabled=el('qty').valueAsNumber>=9999;
+ const fileForQuote=file?el('file').files[0]:null;
  const liveDims=file?mesh?.dims:inputs.map(x=>x.valueAsNumber);
  const dims=liveDims;
- const s={material,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,diagnostic:file?diagnostic:null,geo:el('shape').value,loading:file&&loading,fileError:file&&fileError};
+ const s={material,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,diagnostic:file?diagnostic:null,geo:el('shape').value,loading:file&&loading,fileError:file&&(fileError||Boolean(fileForQuote&&fileForQuote.size>limitBytes))};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  renderDiagnostic(file);
  const r=compute(s), has=r.kind==='price';
@@ -1037,16 +1038,16 @@ function render(){
  }
  if(special)lines.push('La pièce présente des contraintes de sécurité ou un usage réglementé.');
  if(liveDims?.every(x=>Number.isFinite(x)&&x>0))lines.push('Dimensions : '+liveDims.map(round).join(' × ')+' mm');
- const fileForQuote=file?el('file').files[0]:null;
  const name=fileForQuote?.name.replace(/[\r\n]/g,' ')||'';
- const validFile=fileForQuote && fileForQuote.size>0 && fileForQuote.size<=limitBytes && /\.(stl|step|stp|3mf)$/i.test(name);
+ const validFile=fileForQuote && fileForQuote.size>0 && /\.(stl|step|stp|3mf)$/i.test(name);
+ const oversizedFile=Boolean(validFile&&fileForQuote.size>limitBytes);
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
   (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
  directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&!/\.st(?:e)?p$/i.test(name)));
  el('step-licence').hidden=!(fileForQuote&&/\.st(?:e)?p$/i.test(name));
  const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
  el('file-help').hidden=!sizeHint;
- el('file-help').textContent=sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
+ el('file-help').textContent=oversizedFile?'Fichier volumineux : devis par e-mail.':sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
  el('risk-choice').hidden=!ready;
  el('file').disabled=!file;
  el('send-material').value=material;
@@ -1061,11 +1062,13 @@ function render(){
  el('contact').href=directReady?'#fdm-send':mailLink();
  el('contact').textContent=directReady?'Demander un devis →':'Demander par e-mail →';
  el('quoteHelp').textContent=!ready||directReady?'':
-   file?'Ajoutez le fichier ou son lien de téléchargement au message pour print@orbivia.fr.':'Votre messagerie va s’ouvrir.';
- if(fileForQuote&&!validFile)el('message').textContent='Choisissez un STL, STEP ou 3MF non vide de 20 Mo maximum.';
+   oversizedFile?'Ajoutez un lien de téléchargement au message pour print@orbivia.fr.':file?'Ajoutez le fichier ou son lien de téléchargement au message pour print@orbivia.fr.':'Votre messagerie va s’ouvrir.';
+ if(fileForQuote&&!validFile)el('message').textContent='Choisissez un STL, STEP ou 3MF non vide.';
+ if(oversizedFile&&!loading)el('message').textContent='Fichier supérieur à 20 Mo : estimation sur devis.';
 }
 function mailLink(){
- const body=[el('send-summary').value,el('send-message').value,mode()==='file'?'Joindre le fichier ou ajouter un lien de téléchargement.':''].join('\n');
+ const selected=mode()==='file'?el('file').files[0]:null;
+ const body=[el('send-summary').value,el('send-message').value,selected?(selected.size>limitBytes?'Ajouter un lien de téléchargement du fichier.':'Joindre le fichier ou ajouter un lien de téléchargement.'):''].join('\n');
  return 'mailto:print@orbivia.fr?subject=Devis%20impression%203D&body='+encodeURIComponent(body);
 }
 el('contact').addEventListener('click',e=>{
@@ -1121,7 +1124,7 @@ async function parseFile(){
  el('file-name').title=fl?.name||'';
  el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
  if(!fl)return;
- try{if(fl.size===0||fl.size>limitBytes)throw Error('taille');
+ try{if(fl.size===0)throw Error('taille');if(!/\.(stl|step|stp|3mf)$/i.test(fl.name))throw Error('type');if(fl.size>limitBytes)throw Error('large-manual');
  const name=fl.name.toLowerCase(),isStep=/\.st(?:e)?p$/i.test(name);
  const data=await fl.arrayBuffer();if(my!==epoch)return;
  let found;
@@ -1152,7 +1155,7 @@ async function parseFile(){
  }catch{
   if(my===epoch&&!controller.signal.aborted)diagnostic={status:'not_executed',blocking:false,issues:[{severity:'warning',message:'Pré-analyse locale indisponible.'}]};
  }
- }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide ou supérieur à 20 Mo.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
+ }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier volumineux : estimation manuelle.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('risk').addEventListener('change',render);
