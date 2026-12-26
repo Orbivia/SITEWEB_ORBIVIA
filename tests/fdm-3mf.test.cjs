@@ -155,6 +155,7 @@ test('3MF lot : rendu réel des quantités, prix unitaire par lot et récapitula
  const fixture=vm.runInNewContext(
  source.slice(source.indexOf('const colors='),source.indexOf('const limitBytes='))+
  source.slice(source.indexOf('const machineRate='),source.indexOf('function stl('))+program+
+ fs.readFileSync(require('node:path').join(__dirname,'../js/shipping-preview-config.mjs'),'utf8').replace(/^export /gm,'')+
  source.slice(source.indexOf('function render()'),source.indexOf("el('contact').addEventListener('click'"))+
  '({el,render,setDiagnostic:d=>diagnostic=d})',{fixtureMesh:m});
  const {el,render,setDiagnostic}=fixture;

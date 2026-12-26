@@ -250,6 +250,10 @@ footer.site-footer a:hover{text-decoration:underline}
  .stagefoot .orbit{gap:4px}
 }
 
+#shipping-box{margin-top:14px!important;padding-top:10px;border-top:1px solid var(--line)}
+#shipping-box .shipping-choices span{font-size:13px;font-weight:650;min-height:44px;display:flex;align-items:center}
+#shipping-preference-box{margin-top:8px}
+#shipping-price-note{color:inherit;margin:7px 0!important}
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
@@ -312,13 +316,22 @@ footer.site-footer a:hover{text-decoration:underline}
 </fieldset>
 <div class="qty-line"><label for="qty" id="qty-label">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
 
+<fieldset id="shipping-box" hidden disabled><legend>Remise</legend>
+<div class="resins shipping-choices" role="group" aria-label="Mode de remise">
+<label><input name="fulfilment_mode" type="radio" value="pickup" checked><span>Retrait à Wattignies</span></label>
+<label><input name="fulfilment_mode" type="radio" value="delivery"><span>Livraison · France métropolitaine</span></label>
+</div>
+<label id="shipping-preference-box" hidden>Préférence<select id="shipping-preference" disabled><option value="undecided">À définir</option><option value="relay">Point relais</option><option value="home">À domicile</option></select></label>
+</fieldset>
 </form>
-<div class="right"><aside id="panel"><div class="eyebrow">Estimation du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
+<div class="right"><aside id="panel"><div class="eyebrow" id="estimate-label">Estimation du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p><p id="shipping-price-note" class="caveat" hidden>Frais de livraison et d’emballage calculés au devis.</p>
 <div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col" id="tier-quantity">Quantité</th><th scope="col">Total HT</th><th scope="col" id="tier-unit">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table></div>
 <a id="contact" class="cta" href="/contact.html#contact-form">Demander un devis ›</a>
 <p id="quoteHelp" class="caveat" role="status"></p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
 <input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><!-- v2 : 0 = aucune déclaration volontaire ; jamais une attestation d’absence de risque. --><input type="hidden" name="risk" id="send-risk" value="0">
+<!-- V3 candidate fields disabled unless signed delivery route explicitly activated. -->
+<input type="hidden" name="fulfilment_mode" id="send-fulfilment" disabled><input type="hidden" name="shipping_preference" id="send-shipping-preference" disabled>
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
 <label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600" placeholder="Usage ou contraintes particulières"></textarea>
 <p id="send-file" class="hint"></p>
@@ -418,6 +431,7 @@ const limitBytes=20*1024*1024;
 const directLimit=5000000;
 import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261226b';
 import { STEP_DIRECT_ENABLED } from './js/delivery-config.mjs?v=20261226-step2';
+import { SHIPPING_PREVIEW_ENABLED, SHIPPING_V3_DIRECT_ENABLED, shippingSelection } from './js/shipping-preview-config.mjs';
 const directDeliveryEnabled=deliveryEnabled();
 const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
 const estimates=new WeakMap();
@@ -1078,6 +1092,14 @@ function render(){
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  renderDiagnostic(file);
  const r=compute(s), has=r.kind==='price';
+ const shipping=shippingSelection(SHIPPING_PREVIEW_ENABLED,root.querySelector('[name=fulfilment_mode]:checked')?.value,el('shipping-preference').value,SHIPPING_V3_DIRECT_ENABLED);
+ const shippingBox=el('shipping-box'),shippingOn=shipping.mode==='delivery';
+ shippingBox.hidden=shippingBox.disabled=!SHIPPING_PREVIEW_ENABLED;
+ el('shipping-preference-box').hidden=!shippingOn;
+ el('shipping-preference').disabled=!shippingOn;
+ el('shipping-price-note').hidden=!shippingOn;
+ el('estimate-label').textContent=shippingOn?'Estimation fabrication · Hors livraison':'Estimation du lot · Hors livraison';
+
  const partCount=file?(mesh?.partCount??1):1, multi=partCount>1, instanceLabel=mesh?.assemblyUncertain?'instances':'pièces';
  el('qty-label').textContent=multi?'Quantité de lots du fichier':'Quantité';
  el('tier-quantity').textContent=multi?'Lots':'Quantité';
@@ -1097,6 +1119,7 @@ function render(){
   row.cells[2].textContent=q.kind==='price'?eachFmt(q.total/n)+' €':'—';
  }
  const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+displayColorName(material,color)+(choice.code?' · Réf. '+choice.code:'')+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
+ if(shipping.summary)lines.push(shipping.summary);
  if(!file)lines.push('Forme : '+choose('shape'));
  if(multi)lines.push('Unité de quantité : lot du fichier ('+partCount+' '+instanceLabel+' par lot).',(mesh?.assemblyUncertain?'Instances au total : ':'Pièces au total : ')+(Number.isInteger(s.qty)&&s.qty>0?partCount*s.qty:'à préciser'));
  if(file&&mesh?.plates>1)lines.push('Nombre de plateaux détectés : '+mesh.plates);
@@ -1104,7 +1127,7 @@ function render(){
  if(file&&mesh?.manualReason)lines.push('Chiffrage manuel : '+mesh.manualReason);
  else if(file&&diagnostic?.blocking)lines.push('Chiffrage manuel : défaut géométrique détecté, à vérifier.');
  if(has){
-  lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
+  lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot'+(shippingOn?' (fabrication uniquement, hors livraison)':'')+'.');
   if(r.stockDiscount)lines.push('Tarif noir/blanc : −'+r.stockDiscount+' % sur la fabrication.');
   if(r.discount)lines.push('Remise série : −'+r.discount+' %.');
   if(r.minimumApplied)lines.push('Minimum de commande de 12 € HT appliqué.');
@@ -1116,12 +1139,16 @@ function render(){
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
   (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
  const stepFile=Boolean(fileForQuote&&/\.st(?:e)?p$/i.test(name));
- directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&(!stepFile||STEP_DIRECT_ENABLED&&eligibleStepTransport(mesh,diagnostic,fileError))));
+ directReady=Boolean(ready&&directDeliveryEnabled&&shipping.directEligible&&(!file||fileForQuote.size<=directLimit&&(!stepFile||STEP_DIRECT_ENABLED&&eligibleStepTransport(mesh,diagnostic,fileError))));
  el('step-licence').hidden=!stepFile;
  const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
  el('file-help').hidden=!sizeHint;
  el('file-help').textContent=oversizedFile?'Fichier volumineux : devis par e-mail.':sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
  el('file').disabled=!file;
+ const signedShipping=Boolean(shippingOn&&SHIPPING_V3_DIRECT_ENABLED&&directReady);
+ el('send-fulfilment').disabled=el('send-shipping-preference').disabled=!signedShipping;
+ el('send-fulfilment').value=signedShipping?'delivery':'';
+ el('send-shipping-preference').value=signedShipping?shipping.preference:'';
  el('send-material').value=material;
  el('send-color').value=color;
  el('send-quantity').value=String(s.qty);

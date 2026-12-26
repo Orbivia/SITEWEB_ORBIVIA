@@ -161,6 +161,7 @@ test('Usage non déclaré : récapitulatif neutre, repli manuel et envoi simulé
  const fixture=require('node:vm').runInNewContext(
  src.slice(src.indexOf('const colors='),src.indexOf('const limitBytes='))+
  src.slice(src.indexOf('const machineRate='),src.indexOf('function stl('))+stateProgram+
+ fs.readFileSync(require('node:path').join(__dirname,'../js/shipping-preview-config.mjs'),'utf8').replace(/^export /gm,'')+
  src.slice(src.indexOf('function render()'),src.indexOf('async function parseFile()'))+
  '({el,render,handlers,sent,setDirect:v=>directDeliveryEnabled=v,setMode:v=>selectedMode=v,release:v=>released(v),state:()=>state})');
  const {el,render,handlers,sent}=fixture;
