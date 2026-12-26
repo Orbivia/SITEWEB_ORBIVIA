@@ -19,44 +19,28 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 8
     steps:
-      - name: Installer la version officielle exacte de Wrangler sans secret
-        shell: bash
-        env:
-          npm_config_registry: https://registry.npmjs.org
-          WRANGLER_SEND_METRICS: 'false'
-        run: |
-          set -euo pipefail
-          umask 077
-          mkdir -p "$RUNNER_TEMP/orbivia-print-preflight/cli"
-          npm install --prefix "$RUNNER_TEMP/orbivia-print-preflight/cli" --save-exact --no-fund --no-audit --ignore-scripts wrangler@4.176.1
-          "$RUNNER_TEMP/orbivia-print-preflight/cli/node_modules/.bin/wrangler" --version
-
-      - name: Verifier exclusivement le Worker existant
-        shell: bash
+      - name: Vérifier la version active du Worker en lecture seule
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          WRANGLER_SEND_METRICS: 'false'
-          WRANGLER_LOG: error
-          CI: 'true'
         run: |
-          set -euo pipefail
-          set +x
-          umask 077
-          [[ -n "${CLOUDFLARE_API_TOKEN:-}" ]] || { echo "Jeton non configure; aucun appel Cloudflare."; exit 1; }
-          [[ "${CLOUDFLARE_ACCOUNT_ID:-}" =~ ^[0-9a-f]{32}$ ]] || { echo "Identifiant de compte absent ou invalide; aucun appel Cloudflare."; exit 1; }
-          tmp="$(mktemp -d "$RUNNER_TEMP/orbivia-print-preflight.XXXXXXXX")"
-          trap 'rm -rf -- "$tmp"' EXIT
-          export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/config"
-          mkdir -p "$HOME" "$XDG_CONFIG_HOME"
-          # Aucun checkout : aucun code du site ni script du projet n'est execute.
-          # Le nom et le compte cible sont explicites, sans selection automatique.
-          printf 'name = "orbivia-formulaires"\naccount_id = "%s"\ncompatibility_date = "2026-12-01"\n' "$CLOUDFLARE_ACCOUNT_ID" > "$tmp/wrangler.toml"
-          cd "$tmp"
-          if ! "$RUNNER_TEMP/orbivia-print-preflight/cli/node_modules/.bin/wrangler" deployments list --name orbivia-formulaires --config "$tmp/wrangler.toml" --json > "$tmp/deployments.json" 2> "$tmp/wrangler.err"; then
-            echo "Lecture refusee ou indisponible. Aucune publication."
-            exit 1
-          fi
-          # Les logs publics ne contiennent ni valeurs d'authentification,
-          # ni compte, ni versions, ni auteurs, ni corps de reponse.
-          node -e 'try { const d=JSON.parse(require("node:fs").readFileSync(process.argv[1],"utf8")); const a=Array.isArray(d)?d:d.deployments; if(!Array.isArray(a)||a.length===0||!a[0]||typeof a[0].id!=="string"||!Array.isArray(a[0].versions)||a[0].versions.length===0) process.exit(1); console.log("Acces strict au Worker existant confirme : lecture d’au moins un deploiement. Aucun changement Cloudflare."); } catch { process.exit(1); }' "$tmp/deployments.json" || { echo "Reponse inattendue; controle non concluant."; exit 1; }
+          python3 - <<'PY'
+          import os, json, re, http.client
+          account=os.environ['CLOUDFLARE_ACCOUNT_ID']
+          token=os.environ['CLOUDFLARE_API_TOKEN']
+          if not re.fullmatch('[a-f0-9]{32}',account) or not token: raise SystemExit('Configuration absente')
+          c=http.client.HTTPSConnection('api.cloudflare.com',timeout=25)
+          c.request('GET',f'/client/v4/accounts/{account}/workers/scripts/orbivia-formulaires/deployments',headers={'Authorization':'Bearer '+token})
+          r=c.getresponse()
+          print('HTTP',r.status)
+          if r.status!=200: raise SystemExit('Lecture impossible')
+          data=json.load(r)
+          if not data.get('success'): raise SystemExit('Erreur API')
+          ds=data['result']
+          if isinstance(ds,dict): ds=ds.get('deployments')
+          if not ds: raise SystemExit('Aucun déploiement')
+          d=max(ds,key=lambda x:x['created_on'])
+          vs=d['versions']
+          if len(vs)!=1 or not vs[0]['version_id'].startswith('80a59787') or vs[0]['percentage']!=100: raise SystemExit('Vérifier la version active avant modification')
+          print('Version active conforme au tableau de bord. Aucun changement.')
+          PY
