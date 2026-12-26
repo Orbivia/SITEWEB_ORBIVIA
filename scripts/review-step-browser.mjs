@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
-import {spawn} from 'node:child_process';
+import {spawn,execFileSync} from 'node:child_process';
 import {createServer} from 'node:http';
-import {mkdtemp,readFile,rm} from 'node:fs/promises';
+import {mkdtemp,readFile,writeFile,rm} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,resolve,extname,sep} from 'node:path';
@@ -18,6 +18,8 @@ const server=createServer(async(req,res)=>{
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const origin='http://127.0.0.1:'+server.address().port,tmp=await mkdtemp(join(tmpdir(),'orbivia-step-chrome-'));
+const mediumFile=join(tmp,'medium-assembly.stp');
+await writeFile(mediumFile,execFileSync('tar',['-xOf',join(root,'js/vendor/occt-0.0.23/sources/wrapper-source.tar.gz'),'occt-import-js-c2148e54b456b571238d35cac037d304053d64b2/test/testfiles/cax-if/as1_pe_203.stp']));
 const exe=['/usr/bin/google-chrome','/opt/google/chrome/chrome','/usr/bin/chromium'].find(existsSync)||'google-chrome';
 const proc=spawn(exe,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--no-first-run','--remote-debugging-port=0','--user-data-dir='+tmp,'about:blank'],{stdio:'ignore'});
 let ws,seq=0;const pending=new Map();
@@ -43,10 +45,10 @@ try{
   await until('document.readyState==="complete" && !!document.querySelector("#file") && document.querySelector("#headline").textContent.length>0');
   assert.equal(await evalPage('document.querySelector("#file-help").hidden'),true);
   assert.equal(requests.slice(begin).filter(x=>x.path.includes('/vendor/occt-')).length,0,'pas de WASM au chargement initial');
-  for(const [file,kind] of [['cube-300mm.stp','cold'],['rounded-cube.step','warm'],['cube-in.step','manual']]){
+  for(const [file,kind] of [['cube-300mm.stp','cold'],['rounded-cube.step','warm'],['cube-in.step','manual'],['medium-assembly.stp','medium']]){
    const doc=await call('DOM.getDocument'),q=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#file'});
    const start=requests.length,t=performance.now();
-   await call('DOM.setFileInputFiles',{nodeId:q.nodeId,files:[join(root,'tests','fixtures','step',file)]});
+   await call('DOM.setFileInputFiles',{nodeId:q.nodeId,files:[kind==='medium'?mediumFile:join(root,'tests','fixtures','step',file)]});
    await until('document.querySelector("#fileinfo").textContent.includes("aperçu STEP") && document.querySelector("#contact").hidden===false');
    const ms=Math.round(performance.now()-t);
    const report=await evalPage('({info:document.querySelector("#fileinfo").textContent,price:document.querySelector("#headline").textContent,href:document.querySelector("#contact").getAttribute("href"),file:document.querySelector("#file").files[0].name,scroll:document.documentElement.scrollWidth,width:innerWidth})');
@@ -54,6 +56,7 @@ try{
    assert.ok(report.scroll<=report.width+1,'pas de débordement horizontal');
    if(kind==='cold'){assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);}
    if(kind==='manual'){assert.match(report.info,/1000 × 1000 × 1000/);assert.equal(report.price,'Sur devis');}
+   if(kind==='medium'){assert.equal(report.price,'Sur devis');}
    const vendorBytes=requests.slice(start).filter(x=>x.path.includes('/vendor/occt-')).reduce((n,r)=>n+r.bytes,0);
    reports.push({screen:w+'×'+h,mode:kind,file,ms,vendorBytes,info:report.info,price:report.price});
    console.log(JSON.stringify(reports.at(-1)));
