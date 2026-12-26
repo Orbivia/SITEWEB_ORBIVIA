@@ -1,0 +1,34 @@
+name: Print STEP — vendor vérifié (branche isolée)
+on:
+  push:
+    branches: [print-step-local-preview]
+    paths: [.github/workflows/print-step-vendor.yml]
+permissions:
+  contents: write
+jobs:
+  vendor:
+    if: github.repository == 'Orbivia/SITEWEB_ORBIVIA' && github.ref == 'refs/heads/print-step-local-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: Télécharger les fichiers exacts, sans exécuter le paquet
+        shell: bash
+        run: |
+          set -euo pipefail
+          tmp="$(mktemp -d)"
+          trap 'rm -rf "$tmp"' EXIT
+          curl --fail --silent --show-error --location --proto '=https' --max-time 60 'https://registry.npmjs.org/occt-import-js/-/occt-import-js-0.0.23.tgz' -o "$tmp/package.tgz"
+          test "$(openssl dgst -sha512 -binary "$tmp/package.tgz" | base64 -w0)" = 'RFfYQXYFX5C1mB1Aywm0ShcUKzXOr/VzTnlzhBSDJOR6YCAPt1HYCzeXWg1vwwjn/cUxwqRNhhtf1dlewoZYCQ=='
+          mkdir -p "$tmp/unpack" js/vendor/occt-0.0.23
+          tar -xzf "$tmp/package.tgz" -C "$tmp/unpack" --no-same-owner package/dist/occt-import-js.js package/dist/occt-import-js.wasm package/dist/license.occt-import-js.txt package/dist/license.occt.txt
+          cp "$tmp/unpack/package/dist/"* js/vendor/occt-0.0.23/
+          cd js/vendor/occt-0.0.23
+          echo '3fb44ce11d00611f9b3f3c5775d520ebab48930c1f08279b7b1316f05f0d3379  occt-import-js.js' | sha256sum -c
+          echo '33391fc9d94ea5c869a6718488bf0a9a464222bac9bdc764dfe1690cef281952  occt-import-js.wasm' | sha256sum -c
+          cd ../../..
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add js/vendor/occt-0.0.23
+          git commit -m 'Vendor OCCT import 0.0.23 with license and checked SHA-256'
+          git push origin HEAD:refs/heads/print-step-local-preview
