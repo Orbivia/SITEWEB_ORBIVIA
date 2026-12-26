@@ -242,7 +242,7 @@ footer.site-footer a:hover{text-decoration:underline}
 </section>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
-<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help">5 Mo en direct · 20 Mo en local · STEP sur devis.</p><p id="fileinfo" class="status" role="status"></p></div>
+<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help" hidden></p><p id="fileinfo" class="status" role="status"></p></div>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div hidden id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
@@ -1043,6 +1043,9 @@ function render(){
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
   (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
  directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit));
+ const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
+ el('file-help').hidden=!sizeHint;
+ el('file-help').textContent=sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
  el('risk-choice').hidden=!ready;
  el('file').disabled=!file;
  el('send-material').value=material;

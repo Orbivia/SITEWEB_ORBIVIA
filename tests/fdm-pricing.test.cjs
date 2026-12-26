@@ -155,7 +155,8 @@ test('Usage critique : rendu réel du récapitulatif, bascule manuelle et envoi 
  let state='editing',directReady=false,directDeliveryEnabled=true,mesh=null,loading=false,fileError=false;
  const root={querySelector(){return {value:'noir'}}};
  let diagnostic=null; const renderDiagnostic=()=>{};
- const mode=()=> 'dims',selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
+ let selectedMode='dims';el('file').files=[];
+ const mode=()=> selectedMode,selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
  const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6;
  const document={querySelector:k=>el(k)};
  const sendRequest=(_,kind)=>{sent.push({kind,summary:el('send-summary').value,riskDisabled:el('risk').disabled});return new Promise(resolve=>released=resolve);};
@@ -165,13 +166,22 @@ test('Usage critique : rendu réel du récapitulatif, bascule manuelle et envoi 
  src.slice(src.indexOf('const colors='),src.indexOf('const limitBytes='))+
  src.slice(src.indexOf('const machineRate='),src.indexOf('function stl('))+stateProgram+
  src.slice(src.indexOf('function render()'),src.indexOf('async function parseFile()'))+
- '({el,render,handlers,sent,setDirect:v=>directDeliveryEnabled=v,release:v=>released(v),state:()=>state})');
+ '({el,render,handlers,sent,setDirect:v=>directDeliveryEnabled=v,setMode:v=>selectedMode=v,release:v=>released(v),state:()=>state})');
  const {el,render,handlers,sent}=fixture;
  render();assert.match(el('headline').textContent,/ HT$/);assert.match(el('send-summary').value,/Estimation affichée/);assert.equal(el('risk-choice').hidden,false);
  handlers['contact:click']({preventDefault(){}});assert.equal(el('fdm-send').hidden,false);
  el('risk').checked=true;render();assert.equal(el('headline').textContent,'Sur devis');assert.equal(el('mobile-price').textContent,'Sur devis');assert.equal(el('tierBox').hidden,true);assert.doesNotMatch(el('send-summary').value,/Estimation affichée/);assert.match(el('send-summary').value,/usage réglementé/);
  el('risk').checked=false;render();assert.match(el('headline').textContent,/ HT$/);assert.match(el('send-summary').value,/Estimation affichée/);
  el('risk').checked=true;fixture.setDirect(false);render();assert.match(decodeURIComponent(el('contact').href),/usage réglementé/);assert.doesNotMatch(decodeURIComponent(el('contact').href),/Estimation affichée/);
+ // L'aide de taille reste invisible par défaut et ne remplace pas les protections.
+ assert.match(src,/<p class="hint" id="file-help" hidden><\/p>/);
+ assert.doesNotMatch(src,/5 Mo en direct · 20 Mo en local/);
+ fixture.setMode('file');el('file').files=[];render();assert.equal(el('file-help').hidden,true);
+ el('file').files=[{name:'pièce.STEP',size:5e6}];render();assert.equal(el('file-help').hidden,true);assert.match(el('contact').href,/^mailto:print@orbivia\.fr/);
+ el('file').files=[{name:'pièce.stl',size:5e6+1}];render();assert.equal(el('file-help').hidden,false);assert.match(el('file-help').textContent,/5 Mo/);assert.match(el('contact').href,/^mailto:/);
+ el('file').files=[{name:'pièce.3mf',size:2e7+1}];render();assert.equal(el('file-help').hidden,true);assert.equal(el('contact').hidden,true);assert.match(el('message').textContent,/20 Mo/);
+ el('file').files=[];render();assert.equal(el('file-help').hidden,true);assert.equal(el('file-help').textContent,'');
+ fixture.setMode('dims');
  fixture.setDirect(true);render();handlers['contact:click']({preventDefault(){}});
  const evt={preventDefault(){},currentTarget:el('fdm-send')};const p=handlers['fdm-send:submit'](evt);
  await handlers['fdm-send:submit'](evt);assert.equal(sent.length,1);assert.equal(sent[0].riskDisabled,true);assert.equal(sent[0].kind,'fdm');assert.equal(el('send-risk').value,'1');assert.equal(el('send-material').value,'pla');assert.equal(el('send-quantity').value,String(el('qty').valueAsNumber));assert.match(sent[0].summary,/usage réglementé/);assert.doesNotMatch(sent[0].summary,/Estimation affichée/);
