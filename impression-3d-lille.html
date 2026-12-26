@@ -1027,7 +1027,7 @@ function render(){
 }
 function mailLink(){
  const body=[el('send-summary').value,el('send-message').value,mode()==='file'?'Fichier à joindre manuellement.':''].join('\n');
- return 'mailto:pierre.charlier@orbivia.fr?subject=Devis%20impression%203D&body='+encodeURIComponent(body);
+ return 'mailto:print@orbivia.fr?subject=Devis%20impression%203D&body='+encodeURIComponent(body);
 }
 el('contact').addEventListener('click',e=>{
  if(!directReady)return;

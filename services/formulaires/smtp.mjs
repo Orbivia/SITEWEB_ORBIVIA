@@ -15,11 +15,13 @@ const encodedParts = function* (bytes) {
   }
 };
 export const recipient = 'pierre.charlier@orbivia.fr';
+// Route exclusively from the validated form kind, never a request-supplied address.
+const recipientForKind = kind => kind === 'fdm' ? 'print@orbivia.fr' : recipient;
 export const validEmail = s => /^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)+$/.test(s) && s.length<=254;
-export async function* mime({from,reply,subject,body,attachment,ref}) {
+export async function* mime({from,kind,reply,subject,body,attachment,ref}) {
   if (!validEmail(from)||!validEmail(reply)) throw Error('address');
   const boundary='orbivia-'+crypto.randomUUID();
-  const head=[`From: Orbivia Formulaires <${from}>`,`To: ${recipient}`,`Reply-To: ${reply}`,`Subject: ${encodeHeader(subject)}`,`Date: ${new Date().toUTCString()}`,`Message-ID: <${ref}@orbivia.fr>`,'MIME-Version: 1.0'];
+  const head=[`From: Orbivia Formulaires <${from}>`,`To: ${recipientForKind(kind)}`,`Reply-To: ${reply}`,`Subject: ${encodeHeader(subject)}`,`Date: ${new Date().toUTCString()}`,`Message-ID: <${ref}@orbivia.fr>`,'MIME-Version: 1.0'];
   const plain=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',''];
   if (!attachment) yield [...head,...plain].join(eol);
   else yield [...head,`Content-Type: multipart/mixed; boundary="${boundary}"`,'',`--${boundary}`,...plain].join(eol);
@@ -71,7 +73,7 @@ export async function sendSMTP(connect,env,msg) {
     await cmd(binary64(utf8(from)),334);
     await cmd(binary64(utf8(env.SMTP_PASSWORD)),235);
     await cmd('MAIL FROM:<'+from+'>',250);
-    await cmd('RCPT TO:<'+recipient+'>',250,251);
+    await cmd('RCPT TO:<'+recipientForKind(msg.kind)+'>',250,251);
     await cmd('DATA',354);
     let batch='';
     for await(const part of mime({...msg,from})){

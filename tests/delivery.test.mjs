@@ -18,8 +18,10 @@ test('les trois entrées produisent trois objets distincts ; STL transmis intact
   assert.equal(r.status,200);assert.equal((await r.json()).ok,true);
  }
  assert.equal(new Set(messages.map(x=>x.subject)).size,3);
+ assert.deepEqual(messages.map(x=>x.kind),['contact','projet','fdm']);
  assert.match(messages[1].body,/Estimation transférée/);
  let raw='';for await(const s of mime({...messages[2],from:'formulaires@orbivia.fr'}))raw+=s;
+ assert.match(raw,/To: print@orbivia\.fr\r\n/);
  assert.match(raw,/Reply-To: boite-test@example.com/);
  assert.match(raw,/filename="essai.stl"/);
  assert.ok(raw.includes(Buffer.from(await stl.arrayBuffer()).toString('base64')));
@@ -41,7 +43,8 @@ test('anti-spam, fichier non autorisé, origine et réception SMTP sont bloquant
  }
  assert.equal(sent,1);
 });
-test('SMTP : la demande n’est acceptée qu’après le 250 final',async()=>{
+test('SMTP : routage fixe distinct, la demande n’est acceptée qu’après le 250 final',async()=>{
+ for(const [kind,dest] of [['contact','pierre.charlier@orbivia.fr'],['projet','pierre.charlier@orbivia.fr'],['fdm','print@orbivia.fr']]){
  const commands=[]; const enc=new TextEncoder(),dec=new TextDecoder();
  const scripted=['220 service ready','250-server.example\r\n250 AUTH LOGIN','334 username','334 password','235 authenticated','250 accepted','250 accepted','354 send data','250 message queued'];
  const fakeConnect=(address,opts)=>{
@@ -50,10 +53,25 @@ test('SMTP : la demande n’est acceptée qu’après le 250 final',async()=>{
   return {readable:new ReadableStream({start(c){stream=c;c.enqueue(enc.encode(scripted.shift()+'\r\n'));}}),
    writable:new WritableStream({write(bytes){const payload=dec.decode(bytes);commands.push(payload);if(scripted.length)stream.enqueue(enc.encode(scripted.shift()+'\r\n'));}}),close:async()=>{}};
  };
- await sendSMTP(fakeConnect,{SMTP_USER:'formulaires@orbivia.fr',SMTP_PASSWORD:'secret-de-test'},{reply:'test@example.com',subject:'Orbivia | test',body:'aucun envoi réseau',ref:'synthetic'});
+ const handler=createHandler({verify:async()=>true,send:(env,m)=>sendSMTP(fakeConnect,env,m)});
+ const result=await handler(await makeRequest(kind,{recipient:'other@example.com',to:'other@example.com'}),{SMTP_USER:'formulaires@orbivia.fr',SMTP_PASSWORD:'secret-de-test'});
+ assert.equal(result.status,200);assert.equal((await result.json()).ok,true);
  assert.equal(commands[1],'AUTH LOGIN\r\n');
- assert.equal(commands[5],'RCPT TO:<pierre.charlier@orbivia.fr>\r\n');
+ assert.equal(commands[4],'MAIL FROM:<formulaires@orbivia.fr>\r\n');
+ assert.equal(commands[5],'RCPT TO:<'+dest+'>\r\n');
+ const payload=commands.slice(7).join('');
+ assert.ok(payload.includes('\r\nTo: '+dest+'\r\n'));
+ assert.ok(payload.includes('\r\nReply-To: boite-test@example.com\r\n'));
+ assert.ok(!payload.includes('other@example.com'));
  assert.match(commands.at(-1),/\.\r\n$/);
+ }
+});
+
+test('le repli e-mail 3D pointe exclusivement vers la boîte Print',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const page=await readFile(new globalThis.URL('../impression-3d-lille.html',import.meta.url),'utf8');
+ assert.match(page,/mailto:print@orbivia\.fr\?subject=Devis%20impression%203D/);
+ assert.doesNotMatch(page,/mailto:pierre\.charlier@orbivia\.fr\?subject=Devis%20impression%203D/);
 });
 
 test('le relais reçoit le champ du devis de contact.html avec ou sans précision', async () => {

@@ -40,7 +40,7 @@ export function createHandler({send,verify}) {
     if(call)lines.push('Préférence : rappel');
     if(message)lines.push('','Message :',message);
     if(summary)lines.push('','Récapitulatif déclaratif :',summary);
-    try{await send(env,{reply,subject:subjects[kind],body:lines.join('\r\n'),attachment,ref});}
+    try{await send(env,{kind,reply,subject:subjects[kind],body:lines.join('\r\n'),attachment,ref});}
     catch{return out(502,{ok:false,error:'relais'});}
     return out(200,{ok:true,ref});
   };
