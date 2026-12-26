@@ -13,7 +13,7 @@ function output(issues,metrics,checks,limits,notExecuted=false){
  const blocking=issues.some(i=>i.severity==='error');
  return {status:blocking?'blocked':notExecuted?'not_executed':issues.some(i=>i.severity==='warning')?'warning':'ok',
   blocking,issues,metrics,checks,limits,
-  methodology:'Pré-analyse géométrique, orientation fournie ; validation finale dans Bambu Studio.'};
+  methodology:'Contrôle indicatif. Validation technique avant devis.'};
 }
 function optLimit(n,def,cap){return Number.isSafeInteger(n)&&n>0?Math.min(n,cap):def;}
 function opts(o={}){
@@ -112,7 +112,7 @@ export function analyzePrintability(mesh, options={}){
   }
   metrics.fitsCurrentOrientation=fitH2S(dims);
   metrics.axisPermutationMayFit=axisPermutationFits(dims);
-  if(!metrics.fitsCurrentOrientation){checks.dimensions='outside';add('outside_h2s_current_orientation','warning','Enveloppe hors volume H2S 340 × 320 × 340 mm dans cette orientation. Une autre orientation ou une découpe reste à étudier ; aucun prix automatique dans cette orientation.',{dimensionsMm:dims,axisPermutationMayFit:metrics.axisPermutationMayFit});}
+  if(!metrics.fitsCurrentOrientation){checks.dimensions='outside';add('outside_h2s_current_orientation','warning','Enveloppe hors volume d’impression 340 × 320 × 340 mm dans cette orientation. Une autre orientation ou une découpe reste à étudier ; aucun prix automatique dans cette orientation.',{dimensionsMm:dims,axisPermutationMayFit:metrics.axisPermutationMayFit});}
   checks.thinEnvelope='ok';
   // Seulement l'enveloppe globale ; aucune mesure de paroi locale.
   if(Math.min(...dims)<limits.thinEnvelopeMm){checks.thinEnvelope='warning';add('thin_global_envelope','warning','Enveloppe globale inférieure à 0,8 mm sur au moins un axe. Vérifier paramètres et faisabilité ; ce n’est pas une mesure d’épaisseur de paroi.',{smallestDimensionMm:Math.min(...dims)});}
@@ -179,14 +179,14 @@ export function analyzePrintability(mesh, options={}){
   // Contact présumé si le point inférieur de cette pièce est placé sur le plateau (pas la position réelle d'un projet).
   metrics.estimatedBedContactAreaMm2=bedArea;metrics.estimatedBedContactFraction=bedArea/(dims[0]*dims[1]);
   checks.bedContact='heuristic';
-  if(bedArea<1||metrics.estimatedBedContactFraction<0.005)add('limited_bed_contact','warning','Faible contact plan estimé au point bas de la pièce : orientation, bordure ou supports à vérifier dans Bambu Studio.',{areaMm2:bedArea,fraction:metrics.estimatedBedContactFraction});
+  if(bedArea<1||metrics.estimatedBedContactFraction<0.005)add('limited_bed_contact','warning','Faible contact plan estimé au point bas de la pièce : orientation, bordure ou supports à vérifier techniquement.',{areaMm2:bedArea,fraction:metrics.estimatedBedContactFraction});
   // Les normales ne sont interprétées que pour une seule coque fermée cohérente.
   if(reliable&&vol>volumeEpsilon){
    let count=0,area=0;const orient=signed<0?-1:1,threshold=Math.cos(limits.overhangAngleDeg*Math.PI/180);
    for(let i=0;i<n;i++)if(twiceAreas[i]>0&&!bedFace[i]&&-crossZ[i]*orient/twiceAreas[i]>=threshold){count++;area+=twiceAreas[i]/2;}
    metrics.overhangTriangleCount=count;metrics.overhangAreaMm2=area;metrics.overhangSurfaceFraction=surfaceArea>0?area/surfaceArea:0;
    checks.overhang='heuristic';
-   if(area>0)add('downward_overhangs','warning','Surfaces orientées vers le bas hors zone d’appui (heuristique à 45°). Supports, ponts et orientation à vérifier dans Bambu Studio.',{count,areaMm2:area,fraction:metrics.overhangSurfaceFraction});
+   if(area>0)add('downward_overhangs','warning','Surfaces orientées vers le bas hors zone d’appui (heuristique à 45°). Supports, ponts et orientation à vérifier techniquement.',{count,areaMm2:area,fraction:metrics.overhangSurfaceFraction});
   }else{
    checks.overhang='not_executed';add('overhang_unverified','warning','Surplombs non calculés : les normales ne sont pas suffisamment fiables pour cette géométrie.');
   }
@@ -237,9 +237,9 @@ export function analyzePrintabilityAsync(meshOrPieces, options={}, control={}){
    if(settled)return;settled=true;clearTimeout(timer);control.signal?.removeEventListener('abort',abort);if(worker)worker.terminate();resolve(result);
   }
   try{
-   worker=new Worker(new URL('./printability-worker.mjs',import.meta.url),{type:'module'});
+   worker=new Worker(new URL('./printability-worker.mjs?v=20261226-neutral',import.meta.url),{type:'module'});
    const timeout=Number.isFinite(control.timeoutMs)?Math.max(100,Math.min(limits.workerTimeoutMs,control.timeoutMs)):limits.workerTimeoutMs;
-   timer=setTimeout(()=>finish(fallback('worker_timeout','Pré-analyse interrompue au-delà de la durée maximale ; vérification dans Bambu Studio.')),timeout);
+   timer=setTimeout(()=>finish(fallback('worker_timeout','Pré-analyse interrompue au-delà de la durée maximale ; vérification technique.')),timeout);
    control.signal?.addEventListener('abort',abort,{once:true});
    if(control.signal?.aborted){abort();return;}
    worker.onmessage=e=>{
