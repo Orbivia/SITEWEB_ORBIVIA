@@ -150,7 +150,7 @@ test('3MF lot : rendu réel des quantités, prix unitaire par lot et récapitula
  const root={querySelector(){return {value:'noir'}}};
  let diagnostic=null; const renderDiagnostic=()=>{};
  const mode=()=> 'file',selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
- const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6;
+ const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6,STEP_DIRECT_ENABLED=false;
  `;
  const fixture=vm.runInNewContext(
  source.slice(source.indexOf('const colors='),source.indexOf('const limitBytes='))+

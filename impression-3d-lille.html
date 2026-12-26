@@ -377,6 +377,7 @@ const mats={
 const limitBytes=20*1024*1024;
 const directLimit=5000000;
 import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261226b';
+import { STEP_DIRECT_ENABLED } from './js/delivery-config.mjs?v=20261226-step2';
 const directDeliveryEnabled=deliveryEnabled();
 const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
 const estimates=new WeakMap();
@@ -465,6 +466,11 @@ function bounds(){
  }
  function finish(scale=1,allowFlat=false){const dims=mx.map((n,i)=>(n-mn[i])*scale);if(!count||!dims.every(x=>Number.isFinite(x)&&(allowFlat?x>=0:x>0))||!dims.some(x=>x>0))throw Error('volume absent');return {dims,volume:Math.abs(vs)/6*scale**3,preview:Float32Array.from(preview,x=>x*scale),center:mx.map((v,i)=>(v+mn[i])*scale/2)};}
  return {add,finish};
+}
+function eligibleStepTransport(mesh,diagnostic,fileError){
+ if(fileError||!mesh||!diagnostic||diagnostic.blocking||!['ok','warning'].includes(diagnostic.status)||!['','assembly'].includes(mesh.stepReview))return false;
+ const d=mesh.dims;if(!Array.isArray(d)||d.length!==3||!d.every(v=>Number.isFinite(v)&&v>=1))return false;
+ const [x,y,z]=d;return z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
 }
 function stl(buf){
  const array=new DataView(buf), out=bounds(), n=buf.byteLength>=84?array.getUint32(80,true):0;
@@ -1037,8 +1043,9 @@ function render(){
  const oversizedFile=Boolean(validFile&&fileForQuote.size>limitBytes);
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
   (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
- directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&!/\.st(?:e)?p$/i.test(name)));
- el('step-licence').hidden=!(fileForQuote&&/\.st(?:e)?p$/i.test(name));
+ const stepFile=Boolean(fileForQuote&&/\.st(?:e)?p$/i.test(name));
+ directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&(!stepFile||STEP_DIRECT_ENABLED&&eligibleStepTransport(mesh,diagnostic,fileError))));
+ el('step-licence').hidden=!stepFile;
  const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
  el('file-help').hidden=!sizeHint;
  el('file-help').textContent=oversizedFile?'Fichier volumineux : devis par e-mail.':sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
@@ -1124,7 +1131,7 @@ async function parseFile(){
   el('fileinfo').textContent='Conversion STEP locale…';
   const controller=new AbortController();diagnosticController=controller;
   try{
-   const {stepPreview}=await import('./js/step-preview.mjs?v=20261226-step1');
+   const {stepPreview}=await import('./js/step-preview.mjs?v=20261226-step2');
    if(my!==epoch)return;
    const result=await stepPreview(data,controller.signal);
    if(my!==epoch)return;
@@ -1132,6 +1139,7 @@ async function parseFile(){
    for(let i=0;i<a.length;i+=9)out.add([a[i],a[i+1],a[i+2]],[a[i+3],a[i+4],a[i+5]],[a[i+6],a[i+7],a[i+8]]);
    found=out.finish(1,true);
    if(result.manualReason)found.manualReason=result.manualReason;
+   found.stepReview=result.manualReasonCode;
   }catch{throw Error('step-on-quote');}
  }else found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;
  if(!found)throw Error('type');if(my!==epoch)return;
