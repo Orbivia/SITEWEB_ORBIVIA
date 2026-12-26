@@ -61,6 +61,12 @@ try{
    reports.push({screen:w+'×'+h,mode:kind,file,ms,vendorBytes,info:report.info,price:report.price});
    console.log(JSON.stringify(reports.at(-1)));
   }
+  await evalPage("(()=>{window.__largeReads=0;const original=File.prototype.arrayBuffer;File.prototype.arrayBuffer=function(){window.__largeReads++;return original.call(this)};const dt=new DataTransfer();dt.items.add(new File([new Uint8Array(20*1024*1024+1)],'large-test.stl'));const input=document.querySelector('#file');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()");
+  await until('document.querySelector("#fileinfo").textContent.includes("volumineux") && !document.querySelector("#contact").hidden');
+  const large=await evalPage('({price:document.querySelector("#headline").textContent,link:decodeURIComponent(document.querySelector("#contact").getAttribute("href")),help:document.querySelector("#quoteHelp").textContent,directHidden:document.querySelector("#fdm-send").hidden,reads:window.__largeReads})');
+  assert.equal(large.price,'Sur devis');assert.equal(large.directHidden,true);assert.equal(large.reads,0);
+  assert.match(large.link,/^mailto:print@orbivia\.fr/);assert.match(large.link,/Ajouter un lien de téléchargement du fichier/);assert.match(large.help,/lien de téléchargement/);
+  reports.push({screen:w+'×'+h,mode:'oversized-manual',bytes:20*1024*1024+1,reads:large.reads,price:large.price});
  }
  console.log('STEP browser review OK',JSON.stringify(reports));
 }finally{ws?.close();proc.kill();server.close();await delay(300);await rm(tmp,{recursive:true,force:true,maxRetries:3});}

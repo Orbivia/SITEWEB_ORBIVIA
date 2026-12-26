@@ -179,7 +179,9 @@ test('Usage critique : rendu réel du récapitulatif, bascule manuelle et envoi 
  fixture.setMode('file');el('file').files=[];render();assert.equal(el('file-help').hidden,true);
  el('file').files=[{name:'pièce.STEP',size:5e6}];render();assert.equal(el('file-help').hidden,true);assert.match(el('contact').href,/^mailto:print@orbivia\.fr/);
  el('file').files=[{name:'pièce.stl',size:5e6+1}];render();assert.equal(el('file-help').hidden,false);assert.match(el('file-help').textContent,/5 Mo/);assert.match(el('contact').href,/^mailto:/);
- el('file').files=[{name:'pièce.3mf',size:2e7+1}];render();assert.equal(el('file-help').hidden,true);assert.equal(el('contact').hidden,true);assert.match(el('message').textContent,/20 Mo/);
+ el('file').files=[{name:'pièce.3mf',size:2e7+1}];fixture.setDirect(true);render();assert.equal(el('file-help').hidden,false);assert.equal(el('contact').hidden,false);assert.equal(el('fdm-send').hidden,true);assert.equal(el('headline').textContent,'Sur devis');assert.match(el('message').textContent,/20 Mo/);assert.match(el('quoteHelp').textContent,/lien de téléchargement/);assert.match(decodeURIComponent(el('contact').href),/Ajouter un lien de téléchargement du fichier/);
+ el('file').files=[{name:'invalide.exe',size:2e7+1}];render();assert.equal(el('contact').hidden,true);
+ el('file').files=[{name:'vide.stl',size:0}];render();assert.equal(el('contact').hidden,true);
  el('file').files=[];render();assert.equal(el('file-help').hidden,true);assert.equal(el('file-help').textContent,'');
  fixture.setMode('dims');
  fixture.setDirect(true);render();handlers['contact:click']({preventDefault(){}});
