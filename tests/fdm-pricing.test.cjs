@@ -85,7 +85,7 @@ test('Catalogue : 16 références, couleurs valides selon matériau, aucun prix 
   if(!Object.hasOwn(colors,material)){assert.deepEqual(Object.keys(paletteFor(material)),['perso']);assert.equal(defaultColor(material),'perso');assert.equal(mats[material].tds,undefined);}
   for(const color of known){
    const r=compute({...sample,material,color});
-   assert.equal(r.kind,((material==='pla'||material==='petg')&&Object.hasOwn(colors[material],color))?'price':'contact',material+' '+color);
+   assert.equal(r.kind,(Boolean(mats[material].gram)&&Object.hasOwn(colors[material]??{},color))?'price':'contact',material+' '+color);
   }
   assert.equal(compute({...sample,material,color:undefined}).kind,'contact');
  }
@@ -233,3 +233,18 @@ test('Print unifiée : page canonique, ancien lien sans second formulaire, query
 test('Contrôles et estimation sans nom de logiciel ni modèle machine',()=>{assert.match(src,/<p id="geometry-note">Contrôle indicatif\. Validation technique avant devis\.<\/p>/);assert.doesNotMatch(src,/Bambu Studio/);assert.doesNotMatch(src,/manual\.add\([^\n]*(?:Bambu|H2S|P1S|H2C)/);});
 
 test('Confirmation : délai de devis annoncé uniquement dans le reçu caché avant succès',()=>{assert.match(src,/<section id="receipt"[^>]*hidden>\s*<svg[^>]*>[\s\S]*?<h2 id="done-title">Demande envoyée<\/h2><p>Nous vous transmettrons votre devis sous 24 h\.<\/p>/);assert.equal((src.match(/Nous vous transmettrons votre devis sous 24 h\./g)||[]).length,1);});
+
+test('PLA stock spécialités : même prix matière, débit effectif conservateur, pas de remise inventée',()=>{
+ for(const material of ['plaPure','plaSilk']){
+  assert.equal(mats[material].gram,.06);assert.equal(mats[material].flow,4.3);
+  assert.equal(mats[material].density,material==='plaPure'?1.24:1.27);
+  const color=defaultColor(material),r=compute({...sample,material,color,qty:5});
+  assert.equal(r.kind,'price');assert.equal(r.stockDiscount,0);
+  assert.equal(r.total,Math.max(12,Math.ceil(5*(r.grams*.06+r.hours*3.5)*.96)));
+ }
+ assert.equal(compute({...sample,material:'petgMatte',color:'blanc'}).kind,'contact');
+ assert.doesNotMatch(src,/Disponibilité au devis\.|Remises cumulables\.|aperçu STEP indicatif/);
+ for(const material of ['pla','petg','plaPure','petgMatte','plaSilk']) assert.match(src,new RegExp('name="stock" value="'+material+'"'));
+ assert.ok(src.indexOf('id="material-tds-row"')>src.indexOf('id="palette"'));
+ assert.match(src,/id="step-licence"[^>]+>Licence<\/a>/);
+});

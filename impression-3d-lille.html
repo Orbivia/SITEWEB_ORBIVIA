@@ -127,8 +127,8 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 .intro .print-subtitle{font-size:clamp(14px,1.8vw,16px);font-weight:550;color:var(--muted)}
 #palette .color-option{position:relative;min-height:80px;padding-top:20px}
 #palette .color-option>.color-discount{position:absolute;z-index:1;right:3px;top:3px;white-space:nowrap;font-size:10px;font-weight:800;line-height:1.15;padding:2px 4px;border-radius:999px;color:#422d00;background:#f4b51c;border:1px solid #b57a00;width:auto;height:auto;box-shadow:none}
-.palette-note{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;line-height:1.3;margin:7px 0 0}
-.palette-note p{font-size:inherit;margin:0!important}
+.file-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+.file-meta #step-licence{font-size:11px;text-decoration:underline;text-underline-offset:2px;color:var(--muted)}
 #quoteHelp:empty{display:none}
 .stagefoot{justify-content:space-between}
 .stagefoot .orbit{margin-left:auto}
@@ -137,7 +137,6 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 #geometry-check{order:-1;border:1px solid var(--line);border-left:3px solid #aeb8bf;padding:12px 14px;background:#fff;font-size:13px;color:var(--ink);min-width:0;overflow-wrap:anywhere}
 #geometry-check[data-status=blocked]{border-left-color:#b84338}
 #geometry-check[data-status=warning],#geometry-check[data-status=not_executed]{border-left-color:var(--amber)}
-#geometry-check[data-status=ok]{border-left-color:#3b8560}
 #geometry-title{font-size:14px;font-weight:650;margin:0}
 #geometry-note{color:var(--muted);font-size:12px;margin:6px 0 0}
 #geometry-issues{margin:8px 0 0;padding-left:19px}
@@ -240,22 +239,21 @@ footer.site-footer a:hover{text-decoration:underline}
 </section>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
-<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help" hidden></p><p id="fileinfo" class="status" role="status"></p><a id="step-licence" class="hint" href="/js/vendor/occt-0.0.23/notice.html" hidden>Licences STEP</a></div>
+<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help" hidden></p><div class="file-meta"><p id="fileinfo" class="status" role="status"></p><a id="step-licence" class="hint" href="/js/vendor/occt-0.0.23/notice.html" aria-label="Licence du convertisseur STEP" hidden>Licence</a></div></div>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div hidden id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
 <div class="mobile-estimate"><div><span>Votre estimation</span><strong id="mobile-price">Prix indicatifs</strong></div><a href="#panel">Détail ↓</a></div>
 <fieldset class="materials"><legend>Matière</legend>
 <div class="resins">
-<label><input type="radio" name="stock" value="pla" checked><span><b>PLA Basic</b>Maquettes et prototypes</span></label>
-<label><input type="radio" name="stock" value="petg"><span><b>PETG Basic</b>Pièces fonctionnelles</span></label>
+<label><input type="radio" name="stock" value="pla" checked><span><b>PLA Basic</b></span></label>
+<label><input type="radio" name="stock" value="petg"><span><b>PETG Basic</b></span></label>
+<label><input type="radio" name="stock" value="plaPure"><span><b>PLA Pure</b></span></label>
+<label><input type="radio" name="stock" value="petgMatte"><span><b>PETG Matte</b></span></label>
+<label><input type="radio" name="stock" value="plaSilk"><span><b>PLA Silk+</b></span></label>
 </div>
 <select id="material" aria-label="Autres filaments sur devis">
 <option value="">Autres filaments · sur devis</option>
-<optgroup label="Finitions au catalogue · sur devis">
-<option value="plaPure">PLA Pure</option>
-<option value="petgMatte">PETG Matte</option>
-<option value="plaSilk">PLA Silk+</option></optgroup>
 <optgroup label="Autres filaments · sur devis et disponibilité à confirmer">
 <option value="abs">ABS · pièces résistantes aux chocs</option>
 <option value="asa">ASA · extérieur et UV</option>
@@ -264,10 +262,10 @@ footer.site-footer a:hover{text-decoration:underline}
 <option value="pc">PC · résistance thermique</option>
 <option value="cf">Filament chargé · carbone ou verre</option>
 <option value="other">Autre ou à déterminer</option></optgroup></select>
-<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique PLA Basic · PDF ↗</a></p>
 </fieldset>
 <fieldset class="tints"><legend>Couleur <span id="tintName"></span></legend>
-<div id="palette" role="group" aria-label="Teintes du filament"></div><div class="palette-note"><p id="color-availability">Disponibilité au devis.</p><p id="stock-offer">Remises cumulables.</p></div>
+<div id="palette" role="group" aria-label="Teintes du filament"></div>
+<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique PLA Basic · PDF ↗</a></p>
 <label id="customBox" hidden>Teinte souhaitée ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
 </fieldset>
 <div class="qty-line"><label for="qty" id="qty-label">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
@@ -290,7 +288,7 @@ footer.site-footer a:hover{text-decoration:underline}
 <div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span></div>
 <canvas id="meshcanvas" tabindex="0" role="img"></canvas>
 <div class="stagefoot"><span id="viewinfo"></span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
-<section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
+<div id="geometry-live" class="sr" role="status"></div><section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
 <h2 id="geometry-title">Pré-analyse géométrique</h2>
 <ul id="geometry-issues"></ul>
 <div id="geometry-controls" hidden><label><input id="geometry-highlight" type="checkbox" checked> Afficher les alertes sur le modèle</label><span id="geometry-red" hidden><i class="geometry-swatch error"></i> Défaut du maillage</span><span id="geometry-orange" hidden><i class="geometry-swatch warning"></i> Point à vérifier</span></div>
@@ -369,9 +367,9 @@ function displayColorRef(material,color){
 const mats={
  pla:{label:'PLA Basic',gram:0.06,density:1.24,flow:9,tds:'https://store.bblcdn.eu/s8/default/073e722a4aa44f7cbfdc419d597475cc/Bambu_PLA_Basic_Technical_Data_Sheet.pdf'},
  petg:{label:'PETG Basic',gram:0.08,density:1.27,flow:7,tds:'https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf'},
- plaPure:{label:'PLA Pure',tds:'https://store.bblcdn.com/s7/default/27097dd1552447c9819dd18da9489cc3/PLA_PURE_TDS_26-11-4.pdf'},
+ plaPure:{label:'PLA Pure',gram:0.06,density:1.24,flow:4.3,tds:'https://store.bblcdn.com/s7/default/27097dd1552447c9819dd18da9489cc3/PLA_PURE_TDS_26-11-4.pdf'},
  petgMatte:{label:'PETG Matte',tds:'https://store.bblcdn.com/s7/default/cce5108890a648e8ba6674747cb00086/PETG_Matte.pdf'},
- plaSilk:{label:'PLA Silk+',tds:'https://store.bblcdn.com/s7/default/3d4344cb7ecc4daf98a0d53c2fdb39b4/Bambu_PLA_Silk__Technical_Data_Sheet.pdf'},
+ plaSilk:{label:'PLA Silk+',gram:0.06,density:1.27,flow:4.3,tds:'https://store.bblcdn.com/s7/default/3d4344cb7ecc4daf98a0d53c2fdb39b4/Bambu_PLA_Silk__Technical_Data_Sheet.pdf'},
  abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}
 };
 const limitBytes=20*1024*1024;
@@ -421,7 +419,7 @@ const fmt=(v)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',ma
 function compute(s){
  const m=mats[s.material];
  if(!m) return {kind:'contact',reason:'Filament à confirmer.'};
- if(!m.gram) return {kind:'contact',reason:'Ce filament est traité sur devis. Nous vérifions le matériau et les conditions d’impression selon votre pièce.'};
+ if(!m.gram) return {kind:'contact',reason:'Prix confirmé au devis.'};
  if(s.risk) return {kind:'contact',reason:'Cet usage demande une étude préalable. Décrivez les contraintes : aucun prix automatique ne serait fiable ici.'};
  if(!Object.hasOwn(colors[s.material]??{},s.color)) return {kind:'contact',reason:'La teinte exacte et sa disponibilité sont à confirmer sur devis.'};
  if(s.qty>30||(s.mesh?.partCount??1)*s.qty>30) return {kind:'contact',reason:'Pour plus de 30 pièces au total, nous chiffrons la série sur devis.'};
@@ -447,7 +445,7 @@ function compute(s){
  const grams=plastic*m.density/1000;
  const hours=(plastic/m.flow*1.15+Math.ceil(z/layer)*1.5+300)/3600;
  const discount=Math.min(20,s.qty-1);
- const stockDiscount=['noir','blanc'].includes(s.color)?10:0;
+ const stockDiscount=hasStockBadge(s.material,s.color)?10:0;
  const gross=s.qty*(hours*machineRate+grams*m.gram);
  // Les deux remises sont successives, puis arrondi à l'euro supérieur et minimum de commande.
  const total=Math.max(minimum,Math.ceil(gross*(100-discount)*(100-stockDiscount)/10000));
@@ -781,13 +779,16 @@ function previewRanges(mesh){
 }
 function renderDiagnostic(file){
  const panel=el('geometry-check');
- panel.hidden=!file||!mesh;
- if(panel.hidden){panel.dataset.status='idle';return;}
+ if(!file||!mesh){panel.hidden=true;panel.dataset.status='idle';el('geometry-live').textContent='';return;}
  const title=el('geometry-title'), list=el('geometry-issues');
  list.replaceChildren();
  const status=diagnostic?.status||'pending';
  panel.dataset.status=status;
- title.textContent=({pending:'Pré-analyse en cours…',blocked:'Maillage à vérifier · Sur devis',warning:'Points à vérifier',not_executed:'Pré-analyse limitée',ok:'Aucun défaut détecté lors du contrôle'})[status]||'Pré-analyse géométrique';
+ panel.hidden=status==='ok'||status==='pending';
+ // Keep actual analysis state and screen-reader status independent of visual warnings.
+ const spoken=status==='ok'?'Contrôle indicatif terminé.':status==='pending'?'Pré-analyse en cours.':'';
+ if(el('geometry-live').textContent!==spoken)el('geometry-live').textContent=spoken;
+ title.textContent=({blocked:'Maillage à vérifier · Sur devis',warning:'Points à vérifier',not_executed:'Pré-analyse limitée'})[status]||'Pré-analyse géométrique';
  const {rows,levels}=diagnosticView(mesh,diagnostic);
  for(const row of rows.slice(0,6)){
   const li=document.createElement('li');li.textContent=row.text;li.dataset.severity=row.severity;list.append(li);
@@ -825,8 +826,6 @@ function populatePalette(material){
   }
   container.append(label);
  }
- el('stock-offer').hidden=!mats[material]?.gram;
- el('color-availability').hidden=!Object.hasOwn(colors,material);
  const tds=mats[material]?.tds, link=el('material-tds');
  el('material-tds-row').hidden=!tds;
  if(tds){
@@ -1145,7 +1144,7 @@ async function parseFile(){
  if(!found)throw Error('type');if(my!==epoch)return;
  mesh=found;
  const multi=found.partCount>1, details=multi?found.partCount+(found.assemblyUncertain?' instances':' pièces')+' · encombrement global du lot : ':'Dimensions détectées : ';
- el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':isStep?' · aperçu STEP indicatif.':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
+ el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':isStep?'':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
  render();
  const controller=new AbortController();diagnosticController=controller;
  try{

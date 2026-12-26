@@ -105,7 +105,7 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   }
   async function importFixture(name,bytes){
    await evalJS(`(()=>{window.__orbiviaDraw=[];const file=document.querySelector('#file'),dt=new DataTransfer();dt.items.add(new File([Uint8Array.from(${JSON.stringify(Array.from(bytes))})],${JSON.stringify(name)}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));})()`);
-   for(let i=0;i<90;i++){if(await evalJS("!document.querySelector('#geometry-check')?.hidden&&['ok','warning','blocked','not_executed'].includes(document.querySelector('#geometry-check')?.dataset.status)"))break;await delay(100);}
+   for(let i=0;i<90;i++){if(await evalJS("['ok','warning','blocked','not_executed'].includes(document.querySelector('#geometry-check')?.dataset.status)"))break;await delay(100);}
    await delay(120);
    return await evalJS(`({label:document.querySelector('#headline').textContent,status:document.querySelector('#geometry-check').dataset.status,hidden:document.querySelector('#geometry-check').hidden,summary:document.querySelector('#send-summary').value,issues:document.querySelector('#geometry-issues').textContent,draw:window.__orbiviaDraw||[]})`);
   }
@@ -113,7 +113,7 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   const colorAt=(hex)=>hex.match(/../g).map(v=>{const x=parseInt(v,16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});
   const isTint=(draw,hex)=>draw?.tint?.every((x,i)=>Math.abs(x-colorAt(hex)[i])<.001);
   let print=await importFixture('cube.stl',encoder.encode(stlText(false,false)));
-  assert.equal(print.status,'ok');assert.equal(print.hidden,false);assert.match(print.label,/^12\s€ HT$/);assert.match(print.summary,/Fichier : cube\.stl/);
+  assert.equal(print.status,'ok');assert.equal(print.hidden,true);assert.match(print.label,/^12\s€ HT$/);assert.match(print.summary,/Fichier : cube\.stl/);
   assert.ok(print.draw.some(d=>d.count===36&&isTint(d,'000000')),'cube noir '+JSON.stringify(print.draw));
   print=await importFixture('cube-oblique.stl',encoder.encode(stlText(true,false)));
   assert.equal(print.status,'warning');assert.match(print.label,/^12\s€ HT$/);assert.match(print.issues,/Appui à vérifier|Supports possibles selon orientation/);

@@ -18,7 +18,7 @@ const server=createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(config);return;
   }
   if(directFixture&&pathname==='/js/delivery.mjs'){
-   const fixture="export const deliveryEnabled=()=>true;export const failure=e=>e.message;export async function sendRequest(form,kind){const f=new FormData(form),a=f.get('attachment');if(kind!=='fdm'||!(a instanceof File))throw Error('fixture');const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await a.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');window.__transmitted={name:a.name,size:a.size,hash:h,qty:f.get('quantity'),risk:f.get('risk'),summary:f.get('recapitulatif')};return 'FIXTURE-STEP-OK';}";
+   const fixture="export const deliveryEnabled=()=>true;export const failure=e=>e.message;export async function sendRequest(form,kind){const f=new FormData(form),a=f.get('attachment');if(kind!=='fdm'||!(a instanceof File))throw Error('fixture');const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await a.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');window.__transmitted={name:a.name,size:a.size,hash:h,qty:f.get('quantity'),risk:f.get('risk'),material:f.get('material'),color:f.get('color'),summary:f.get('recapitulatif')};return 'FIXTURE-STEP-OK';}";
    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(fixture);return;
   }
   const data=await readFile(file);requests.push({path:pathname,bytes:data.length});
@@ -62,12 +62,12 @@ try{
    const doc=await call('DOM.getDocument'),q=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#file'});
    const start=requests.length,t=performance.now();
    await call('DOM.setFileInputFiles',{nodeId:q.nodeId,files:[kind==='medium'?mediumFile:join(root,'tests','fixtures','step',file)]});
-   await until('document.querySelector("#fileinfo").textContent.includes("aperçu STEP") && document.querySelector("#contact").hidden===false');
+   await until('document.querySelector("#fileinfo").textContent.includes(" mm") && document.querySelector("#contact").hidden===false');
    const ms=Math.round(performance.now()-t);
    const report=await evalPage('({info:document.querySelector("#fileinfo").textContent,price:document.querySelector("#headline").textContent,href:document.querySelector("#contact").getAttribute("href"),file:document.querySelector("#file").files[0].name,scroll:document.documentElement.scrollWidth,width:innerWidth})');
    assert.equal(report.file,file);assert.match(report.href,/^mailto:print@orbivia\.fr/);
    assert.ok(report.scroll<=report.width+1,'pas de débordement horizontal');
-   if(kind==='cold'){assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);assert.equal(await evalPage('document.querySelector("#geometry-note").textContent'),'Contrôle indicatif. Validation technique avant devis.');assert.equal(await evalPage('document.querySelector("#geometry-check").hidden'),false);assert.doesNotMatch(await evalPage('document.querySelector("#geometry-check").textContent'),/Bambu|H2S|P1S|H2C/);}
+   if(kind==='cold'){assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);assert.equal(await evalPage('document.querySelector("#geometry-note").textContent'),'Contrôle indicatif. Validation technique avant devis.');assert.equal(await evalPage('document.querySelector("#geometry-check").hidden'),true);assert.doesNotMatch(await evalPage('document.querySelector("#geometry-check").textContent'),/Bambu|H2S|P1S|H2C/);}
    assert.doesNotMatch(await evalPage('document.querySelector("#send-summary").value'),/Bambu|H2S|P1S|H2C|usage réglementé|non critique|criticité : non/i);
    assert.equal(await evalPage('document.querySelector("#send-risk").value'),'0');
    if(kind==='manual'){assert.match(report.info,/1000 × 1000 × 1000/);assert.equal(report.price,'Sur devis');}
@@ -89,16 +89,28 @@ try{
    await until('document.readyState==="complete" && location.search.includes("'+kind+'") && !!document.querySelector("#file")');
    const doc=await call('DOM.getDocument'),q=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#file'});
    await call('DOM.setFileInputFiles',{nodeId:q.nodeId,files:[path]});
-   await until('document.querySelector("#fileinfo").textContent.includes("aperçu STEP") && !document.querySelector("#contact").hidden');
+   await until('document.querySelector("#fileinfo").textContent.includes(" mm") && !document.querySelector("#contact").hidden');
    await evalPage('document.querySelector("#qty").value="30";document.querySelector("#qty").dispatchEvent(new Event("input",{bubbles:true}))');
    assert.equal(await evalPage('document.querySelector("#contact").getAttribute("href")'),'#fdm-send');
    assert.equal(await evalPage('document.querySelector("#receipt").hidden'),true);
    if(kind==='direct-assembly')assert.equal(await evalPage('document.querySelector("#headline").textContent'),'Sur devis');
+   if(kind==='direct-simple'){
+    for(const [material,color,ref,tds,price] of [['plaPure','noir','17101','PLA_PURE',true],['plaSilk','or','13405','PLA_Silk',true],['petgMatte','blanc','35100','PETG_Matte',false]]){
+     await evalPage('document.querySelector("[name=stock][value='+material+']").click()');
+     const state=await evalPage('({material:document.querySelector("#send-material").value,color:document.querySelector("#send-color").value,summary:document.querySelector("#send-summary").value,price:document.querySelector("#headline").textContent,tds:document.querySelector("#material-tds").href,tdsBelow:document.querySelector("#material-tds-row").getBoundingClientRect().top>=document.querySelector("#palette").getBoundingClientRect().bottom,width:document.documentElement.scrollWidth})');
+     assert.equal(state.material,material);assert.equal(state.color,color);assert.ok(state.summary.includes(ref));assert.ok(state.tds.includes(tds));assert.equal(state.tdsBelow,true);assert.equal(state.price==='Sur devis',!price);assert.ok(state.width<=w+1);
+     assert.equal(await evalPage('document.querySelector("#contact").getAttribute("href")'),'#fdm-send');
+    }
+    await evalPage('document.querySelector("[name=stock][value=plaPure]").click()');
+    assert.equal(await evalPage('document.querySelector("#step-licence").textContent'),'Licence');
+    assert.equal(await evalPage('document.querySelector("#step-licence").hidden'),false);
+   }
    await evalPage('document.querySelector("#contact").click();document.querySelector("#send-email").value="fixture@example.invalid";document.querySelector("#fdm-send").requestSubmit();');
    await until('!document.querySelector("#receipt").hidden');
    const sent=await evalPage('window.__transmitted');
    assert.equal(sent.name,path.split('/').at(-1));assert.equal(sent.size,bytes.length);assert.equal(sent.hash,hash);assert.equal(sent.qty,'30');assert.equal(sent.risk,'0');
    assert.doesNotMatch(sent.summary,/non critique|criticité : non|usage réglementé : non/i);
+   if(kind==='direct-simple'){assert.equal(sent.material,'plaPure');assert.equal(sent.color,'noir');assert.match(sent.summary,/Réf. 17101/);}
    if(kind==='direct-assembly')assert.doesNotMatch(sent.summary,/Estimation affichée/);
    assert.match(await evalPage('document.querySelector("#receipt").textContent'),/Nous vous transmettrons votre devis sous 24 h/);
    reports.push({screen:w+'×'+h,mode:kind,qty:30,bytes:sent.size,hashMatch:true,manualPrice:kind==='direct-assembly'});
@@ -107,7 +119,7 @@ try{
   await until('document.readyState==="complete" && location.search.includes("manual-volume")');
   const doc=await call('DOM.getDocument'),q=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#file'});
   await call('DOM.setFileInputFiles',{nodeId:q.nodeId,files:[join(root,'tests','fixtures','step','cube-in.step')]});
-  await until('document.querySelector("#fileinfo").textContent.includes("aperçu STEP") && !document.querySelector("#contact").hidden');
+  await until('document.querySelector("#fileinfo").textContent.includes(" mm") && !document.querySelector("#contact").hidden');
   assert.match(await evalPage('document.querySelector("#contact").getAttribute("href")'),/^mailto:print@orbivia\.fr/);
   await evalPage("(()=>{const dt=new DataTransfer();dt.items.add(new File(['not a STEP'],'invalid.step'));const input=document.querySelector('#file');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()");
   await until('document.querySelector("#fileinfo").textContent.includes("Aperçu STEP indisponible") && !document.querySelector("#contact").hidden');

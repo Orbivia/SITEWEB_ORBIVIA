@@ -265,7 +265,7 @@ def stock_color(p):
     assert 'Sur devis' in p.inner_text('#headline')
     assert 'RAL 5015' in p.input_value('#send-summary')
     for material,count,first,code,tds in [('plaPure',4,'noir','17101','PLA_PURE'),('petgMatte',2,'blanc','35100','PETG_Matte'),('plaSilk',2,'or','13405','PLA_Silk')]:
-        p.select_option('#material',material)
+        p.click('label:has([name="stock"][value="'+material+'"])')
         assert p.locator('#palette input[name=color]').count()==count
         palette_layout(p,0)
         assert p.locator('#palette input[value='+first+']').is_checked()
@@ -273,9 +273,8 @@ def stock_color(p):
         assert code in p.input_value('#send-summary')
         assert tds in p.get_attribute('#material-tds','href')
         assert p.inner_text('#material-tds')=='Fiche technique '+{'plaPure':'PLA Pure','petgMatte':'PETG Matte','plaSilk':'PLA Silk+'}[material]+' · PDF ↗'
-        assert 'Sur devis' in p.inner_text('#headline')
-        assert not p.is_visible('#tierBox')
-        assert not p.is_visible('#stock-offer')
+        assert ('Sur devis' in p.inner_text('#headline'))==(material=='petgMatte')
+        assert p.is_visible('#tierBox')==(material!='petgMatte')
         assert p.input_value('#custom')==''
     p.select_option('#material','abs')
     assert p.locator('#palette input[name=color]').count()==1
