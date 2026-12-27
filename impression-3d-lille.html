@@ -293,19 +293,26 @@ footer.site-footer a:hover{text-decoration:underline}
 #big-view #view-toggle svg{display:none}
 #big-view #view-toggle:after{content:'×';font-size:26px;line-height:1}
 
-.layout .right .stage:has(#import-zone:not([hidden])){display:block;min-height:0;height:clamp(245px,27vw,350px);background:radial-gradient(ellipse at 50% 35%,#384957,#1c2833)}
-.stage:has(#import-zone:not([hidden])) :is(.stagehead,.stagefoot,#meshcanvas){display:none}
-#import-zone:not([hidden]){position:absolute;inset:0;display:flex;flex-direction:column;justify-content:center;align-items:center;cursor:pointer;text-align:center;z-index:3;color:white;font-size:15px;gap:4px}
-#import-zone:before{content:"";position:absolute;inset:14px;border:1px dashed #ffffff73;border-radius:12px}
-#import-zone svg{color:#ffbb26;margin-bottom:10px}
-#import-zone strong{font-size:clamp(19px,2vw,24px);letter-spacing:-.03em}
-#import-zone span{color:#e0e6ea;font-weight:400}
-#import-zone small{margin-top:13px;font-size:12px;letter-spacing:.1em;color:#dfe4ea}
-.stage.dragging,#import-zone:hover:before,.layout:has(#file:focus-visible) #import-zone:before{outline:2px solid #ffbd2b;outline-offset:-3px}
-.stage.dragging #import-zone{background:#ffbf2517}
+/* La zone d’import compacte laisse place au visualiseur après sélection. */
+.layout .right .stage:has(#import-zone:not([hidden])){display:block;min-height:0;height:168px;background:#fafbfc;border:1px solid #d5dce2;border-radius:13px}
+.stage:has(#import-zone:not([hidden])) :is(.stagehead,.stagefoot,#meshcanvas),
+.stage:has(#import-zone:not([hidden]))::after,.stage:has(#import-zone:not([hidden]))::before{display:none}
+#import-zone:not([hidden]){position:absolute;inset:0;display:grid;grid-template-columns:auto auto;place-content:center;align-items:center;gap:4px 18px;cursor:pointer;z-index:3;color:#18212b;transition:background .15s}
+#import-zone svg{grid-row:1/4;width:56px;height:56px;padding:13px;background:#fff0c8;color:#8a5700;border-radius:50%}
+#import-zone strong{font-size:20px;letter-spacing:-.03em;line-height:1.25}
+#import-zone span{color:#4d5862;font-size:14px;font-weight:400}
+#import-zone small{font-size:11px;font-weight:600;letter-spacing:.07em;color:#586572}
+.stage.dragging,#import-zone:hover,.layout:has(#file:focus-visible) #import-zone{outline:2px solid #e7a116;outline-offset:-2px;border-radius:inherit}
+.stage.dragging #import-zone,#import-zone:hover{background:#fffaed}
 #filebox:not(:has(#replace-file:not([hidden]))) .file-meta{display:none}
 #replace-file[hidden]{display:none}
-@media(max-width:850px){.layout .right .stage:has(#import-zone:not([hidden])){height:clamp(195px,52vw,255px)}}
+@media(max-width:850px){.layout .right .stage:has(#import-zone:not([hidden])){height:108px}
+ #import-zone:not([hidden]){gap:3px 14px}
+ #import-zone svg{width:44px;height:44px;padding:10px}
+ #import-zone strong{font-size:17px}
+ #import-zone span{font-size:13px}
+ #import-zone small{font-size:10px}
+}
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
@@ -389,7 +396,7 @@ footer.site-footer a:hover{text-decoration:underline}
 <p id="send-status" role="alert" tabindex="-1"></p>
 <a id="mailFallback" class="risk" hidden>Contacter Orbivia par e-mail</a></aside><section class="stage" aria-label="Visualisation 3D">
 <label for="file" id="import-zone">
-<svg aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30V6m-9 9 9-9 9 9M7 29v8q0 4 4 4h26q4 0 4-4v-8"/></svg>
+<svg aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30V6m-9 9 9-9 9 9M7 29v8q0 4 4 4h26q4 0 4-4v-8"/></svg>
 <strong>Ajouter un fichier 3D</strong><span>ou glissez-le ici</span><small>STL · STEP · 3MF</small></label>
 <div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span><button type="button" id="view-toggle" aria-label="Agrandir l’aperçu 3D" title="Plein écran"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/></svg></button></div>
 <canvas id="meshcanvas" tabindex="0" role="img"></canvas>
