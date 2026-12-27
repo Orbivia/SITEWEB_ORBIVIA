@@ -256,6 +256,21 @@ footer.site-footer a:hover{text-decoration:underline}
  .stagefoot .orbit{gap:4px}
 }
 
+ 
+#form .family-choice{grid-template-columns:1fr 1fr 1.28fr;margin:0}
+#form .family-choice span{height:52px;flex-direction:column;line-height:1.25;font-size:clamp(12px,3.5vw,15px)}
+#form .family-choice small{font-size:11px;font-weight:500}
+#form .family-choice input:checked+span{background:#ffbb26;color:#18212b;border-color:#e7a116}
+#form .tints #palette{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#form #palette .color-option{grid-template-rows:29px 16px 14px;padding:17px 1px 5px;min-height:84px;gap:1px}
+#form #palette .color-chip{width:26px;height:26px}
+#form #palette .color-caption{font-size:11px;font-weight:600;line-height:1.1}
+#form #palette .finish{display:block;width:100%;height:auto;box-shadow:none;background:none;border-radius:0;text-align:center;font-size:10px;color:#505d69;line-height:1}
+#form #palette .color-option:has(input:checked){outline:1px solid #ca8700}
+#panel #contact.cta{width:100%;justify-content:center;text-align:center}
+#form #material-tds-row{margin-top:11px;font-size:13px}
+#form #material{margin-top:10px}
+@media(max-width:355px){#form .tints #palette{grid-template-columns:repeat(4,minmax(0,1fr))}}
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
@@ -290,7 +305,9 @@ footer.site-footer a:hover{text-decoration:underline}
 <div class="family-choice" role="group" aria-label="Famille de filament">
 <label><input type="radio" name="family" value="pla" checked><span>PLA</span></label>
 <label><input type="radio" name="family" value="petg"><span>PETG</span></label>
+<label><input type="radio" name="family" value="other"><span>Autre matière<small>Sur devis →</small></span></label>
 </div>
+<div hidden>
 <div class="resins material-types" id="types-pla" role="group" aria-label="Type de PLA">
 <label><input type="radio" name="stock" value="pla" checked aria-label="PLA Basic"><span>Basic</span></label>
 <label><input type="radio" name="stock" value="plaPure" aria-label="PLA Pure"><span>Pure</span></label>
@@ -300,8 +317,9 @@ footer.site-footer a:hover{text-decoration:underline}
 <label><input type="radio" name="stock" value="petg" aria-label="PETG Basic"><span>Basic</span></label>
 <label><input type="radio" name="stock" value="petgMatte" aria-label="PETG Matte"><span>Matte</span></label>
 </div>
-<select id="material" aria-label="Autres filaments sur devis">
-<option value="">Autres filaments · sur devis</option>
+</div>
+<select hidden id="material" aria-label="Autres filaments sur devis">
+<option selected disabled value="">Autres filaments · sur devis</option>
 <optgroup label="Autres filaments · sur devis et disponibilité à confirmer">
 <option value="abs">ABS · pièces résistantes aux chocs</option>
 <option value="asa">ASA · extérieur et UV</option>
@@ -310,10 +328,11 @@ footer.site-footer a:hover{text-decoration:underline}
 <option value="pc">PC · résistance thermique</option>
 <option value="cf">Filament chargé · carbone ou verre</option>
 <option value="other">Autre ou à déterminer</option></optgroup></select>
+<p class="hint" id="other-help" hidden>Importez une pièce ou saisissez ses dimensions pour demander un devis. <a href="/contact.html?projet=Impression%203D#contact-form">Demande sans dimensions</a></p>
 </fieldset>
-<fieldset class="tints"><legend>Couleur <span id="tintName"></span></legend>
+<fieldset class="tints"><legend>Couleur et finition <span id="tintName"></span></legend>
 <div id="palette" role="group" aria-label="Teintes du filament"></div>
-<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique PLA Basic · PDF ↗</a></p>
+<p class="hint" id="material-tds-row" aria-live="polite" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique PLA Basic · PDF ↗</a></p>
 <label id="customBox" hidden>Teinte souhaitée ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
 </fieldset>
 <div class="qty-line"><label for="qty" id="qty-label">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
@@ -851,29 +870,46 @@ const mode=()=>root.querySelector('input[name=mode]:checked').value;
 const choose=(id)=>el(id).selectedOptions[0].textContent;
 let paletteMaterial='';
 function selectMaterial(){return el('material').value||root.elements.stock.value||'pla';}
-function populatePalette(material){
- if(paletteMaterial===material)return;
- paletteMaterial=material;
- const palette=paletteFor(material), first=defaultColor(material), container=el('palette');
- container.replaceChildren();
- el('custom').value='';
- for(const [key,choice] of Object.entries(palette)){
+const familyOf={pla:'pla',plaPure:'pla',plaSilk:'pla',petg:'petg',petgMatte:'petg'};
+const lastType={pla:'pla',petg:'petg'},lastColor={};
+function populatePalette(selected){
+ const family=familyOf[selected]||'other';
+ el('material').hidden=family!=='other';
+ el('palette').hidden=family==='other';
+ if(paletteMaterial!==family){
+  paletteMaterial=family;
+  const container=el('palette'),first=lastColor[family]||defaultColor(selected);
+  container.replaceChildren();
+  el('custom').value='';
+  const entries=[];
+  for(const material of Object.keys(familyOf).filter(k=>familyOf[k]===family)){
+   for(const [key,choice] of Object.entries(colors[material]))entries.push([material,key,choice]);
+  }
+  entries.push([family,'perso',paletteFor(family).perso]);
+  for(const [material,key,choice] of entries){
   const label=document.createElement('label'),radio=document.createElement('input'),chip=document.createElement('span'),caption=document.createElement('span');
   const privileged=hasStockBadge(material,key);
-  label.title=displayColorRef(material,key);label.className='color-option';
-  radio.type='radio';radio.name='color';radio.value=key;radio.checked=key===first;
-  radio.setAttribute('aria-label',displayColorRef(material,key)+(privileged?' · Tarif privilégié : −10 %':''));
+  label.title=displayColorRef(material,key)+' · '+mats[material].label;label.className='color-option';
+  radio.type='radio';radio.name='color';radio.value=key;radio.dataset.material=material;radio.checked=material===selected&&key===first;
+  radio.setAttribute('aria-label',label.title+(privileged?' · Tarif privilégié : −10 %':''));
   chip.className='color-chip';
   chip.style.setProperty('--paint',key==='perso'?'conic-gradient(#e56857,#f2c442,#4caa76,#3d80c6,#9755be,#e56857)':choice.hex);
   if(['blanc','jaune','abricot','or','perso'].includes(key))chip.style.setProperty('--tick','#121a20');
   caption.className='color-caption';
   caption.textContent=displayColorName(material,key);
-  label.append(radio,chip,caption);
+  const finish=document.createElement('span');
+  finish.className='finish';
+  finish.textContent=key==='perso'?'Sur devis':mats[material].label.split(' ').pop();
+  label.append(radio,chip,caption,finish);
   if(privileged){
    const badge=document.createElement('span');badge.className='color-discount';badge.textContent='−10 %';badge.setAttribute('aria-hidden','true');label.append(badge);
   }
   container.append(label);
  }
+ }
+ updateSheet(selected);
+}
+function updateSheet(material){
  const tds=mats[material]?.tds, link=el('material-tds');
  el('material-tds-row').hidden=!tds;
  if(tds){
@@ -882,29 +918,30 @@ function populatePalette(material){
  }
  else {link.removeAttribute('href');link.removeAttribute('aria-label');link.textContent='';}
 }
-const familyOf={pla:'pla',plaPure:'pla',plaSilk:'pla',petg:'petg',petgMatte:'petg'};
-const lastType={pla:'pla',petg:'petg'};
-function syncFamily(material){
- const family=familyOf[material]||'';
- for(const item of root.elements.family)item.checked=item.value===family;
- el('types-pla').hidden=family!=='pla';el('types-petg').hidden=family!=='petg';
- if(family)lastType[family]=material;
-}
-function pickMaterial(event){
- if(event.target.id==='material'){
-  const selection=el('material').value||lastType.pla;
-  for(const item of root.elements.stock)item.checked=item.value===selection;
-  syncFamily(selection);
- }else if(event.target.name==='family'){
-  const material=lastType[event.target.value];
-  if(!material)return;
-  el('material').value='';
-  for(const item of root.elements.stock)item.checked=item.value===material;
-  syncFamily(material);
- }else if(event.target.name==='stock'){
-  el('material').value='';syncFamily(event.target.value);
+function pickMaterial({target}){
+ if(target.name==='color'){
+  const material=target.dataset.material;
+  const family=familyOf[material];
+  if(!family)return;
+  lastType[family]=material;
+  lastColor[family]=target.value;
+  root.elements.stock.value=material;
+ }else if(target.name==='family'){
+  const family=target.value;
+  el('material').value=family==='other'?'other':'';
+  if(family!=='other')root.elements.stock.value=lastType[family];
  }
 }
+
+const otherChoice=root.querySelector('input[name=family][value=other]');
+otherChoice.addEventListener('click',()=>{
+ requestAnimationFrame(()=>{
+  if(!otherChoice.checked)return;
+  if(directReady)el('contact').click();
+  else if(!el('contact').hidden)el('contact').focus();
+  else el('material').focus();
+ });
+});
 root.addEventListener('input',pickMaterial);
 root.addEventListener('change',pickMaterial);
 for(const [id,direction] of [['less',-1],['more',1]]){
@@ -1137,6 +1174,7 @@ function render(){
  el('send-file').textContent=name?'Pièce jointe · '+name:'';
  if(!directReady)el('fdm-send').hidden=true;
  el('contact').hidden=!ready||!el('fdm-send').hidden;
+ el('other-help').hidden=Boolean(mats[material].tds)||ready;
  el('contact').href=directReady?'#fdm-send':mailLink();
  el('contact').textContent=directReady?'Demander un devis →':'Demander par e-mail →';
  el('quoteHelp').textContent=!ready||directReady?'':
