@@ -171,11 +171,17 @@ footer.site-footer a:hover{text-decoration:underline}
 .print-service-info p{color:var(--muted);font-size:14px;margin:6px 0 10px}
 .print-service-info details{margin:14px 0;font-size:13px;color:var(--muted)}
 .print-service-info summary{cursor:pointer;font-weight:600;min-height:28px}
-.print-service-info .machines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.print-service-info .machines article{padding:9px;border:1px solid var(--line);background:var(--soft)}
-.print-service-info .machines img{width:100%;height:auto;max-height:110px;object-fit:contain}
-.print-service-info .machines h3{margin:4px 0;font-size:14px}
-.print-service-info .machines p{font-size:12px;margin:0}
+.print-service-info .machines{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:14px 2px;background:#f7f7f7;border-radius:12px;container-type:inline-size}
+.print-service-info .machines article{text-align:center;min-width:0;line-height:1.35;color:var(--ink)}
+/* Cadrages des visuels carrés. Garder les machines entières, sans cartouches commerciaux. */
+.print-service-info .machine{position:relative;overflow:hidden;width:90%;max-width:118px;aspect-ratio:7/9;margin:0 auto 8px}
+.print-service-info .machines img{position:absolute;width:171.43%;max-width:none;height:auto;left:50%;transform:translateX(-50%);top:-16%}
+.print-service-info .h2s-plus img{top:-19%;left:47%}
+.print-service-info .p1s-plus img{top:-19%}
+.print-service-info .ele img{width:123%;top:2%;mix-blend-mode:multiply;clip-path:inset(0 20%)}
+.print-service-info .machines h3{margin:3px 0 0;font-size:clamp(11px,3cqw,14px);letter-spacing:-.03em}
+.print-service-info .machines small,.print-service-info .machines p{font-size:clamp(10px,2.4cqw,12px);margin:0;color:var(--muted)}
+@container (max-width:500px){.machines h3 span{display:block}.print-service-info .machines p{display:none}}
 .print-service-info .service-case{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:12px;text-decoration:none;color:var(--ink)}
 .print-service-info .service-case img{width:100%;height:auto;max-height:180px;object-fit:contain}
 .print-service-info .service-case div{display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:13px}
@@ -341,10 +347,10 @@ footer.site-footer a:hover{text-decoration:underline}
 <section id="cas"><h2>L’atelier</h2><p>Impression filament et résine, de la pièce unique à la petite série.</p>
 <a class="text-link" href="contact.html?projet=Impression%203D#contact-form">Résine ou conception sur mesure →</a>
 <details><summary>Voir les imprimantes</summary><div class="machines">
-  <article><div class="machine h2c"><img width="600" height="600" loading="lazy" src="img/atelier/h2c.webp" alt=""></div><small>Bambu Lab</small><h3>H2C + AMS</h3><p>Multi-matériaux</p></article>
-  <article><div class="machine h2s-plus"><img width="600" height="600" loading="lazy" src="img/atelier/h2s-plus.webp" alt=""></div><small>Bambu Lab</small><h3>H2S + AMS</h3><p>Grand format</p></article>
-  <article><div class="machine p1s-plus"><img width="600" height="600" loading="lazy" src="img/atelier/p1s-plus.webp" alt=""></div><small>Bambu Lab</small><h3>P1S + AMS</h3><p>Petites séries</p></article>
-  <article><div class="machine ele"><img width="600" height="600" loading="lazy" src="img/atelier/ele.webp" alt=""></div><small>Elegoo</small><h3>Saturn 4 Ultra</h3><p>Résine · détails fins</p></article>
+  <article><div class="machine h2c"><img width="600" height="600" loading="lazy" src="img/atelier/h2c.webp" alt=""></div><small>Bambu Lab</small><h3>H2C <span>+ AMS</span></h3><p>Multi-matériaux</p></article>
+  <article><div class="machine h2s-plus"><img width="600" height="600" loading="lazy" src="img/atelier/h2s-plus.webp" alt=""></div><small>Bambu Lab</small><h3>H2S <span>+ AMS</span></h3><p>Grand format</p></article>
+  <article><div class="machine p1s-plus"><img width="600" height="600" loading="lazy" src="img/atelier/p1s-plus.webp" alt=""></div><small>Bambu Lab</small><h3>P1S <span>+ AMS</span></h3><p>Petites séries</p></article>
+  <article><div class="machine ele"><img width="600" height="600" loading="lazy" src="img/atelier/ele.webp" alt=""></div><small>Elegoo</small><h3>Saturn 4 <span>Ultra</span></h3><p>Résine · détails fins</p></article>
  </div>
  <small>Visuels des imprimantes Bambu Lab et Elegoo</small></details>
 </section>
