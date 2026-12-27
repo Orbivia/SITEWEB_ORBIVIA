@@ -432,6 +432,16 @@ html:has(#mat-help[open]){overflow:hidden}
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
 <input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><!-- v2 : 0 = aucune déclaration volontaire ; jamais une attestation d’absence de risque. --><input type="hidden" name="risk" id="send-risk" value="0">
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
+<fieldset id="send-shipping" style="margin:10px 0 0">
+<legend style="margin:0;font-size:14px">Remise de la commande</legend>
+<label for="shipping-method" class="sr">Mode de livraison</label>
+<select id="shipping-method" name="shipping_method" required>
+<option value="" selected disabled>Choisir la remise</option><option value="pickup">Retrait gratuit à Wattignies</option><option value="relay">Livraison en point relais</option><option value="home">Livraison à domicile</option>
+</select>
+<div id="shipping-postcode-row" hidden><label for="shipping-postcode">Code postal de livraison (France métropolitaine) <span aria-hidden="true">*</span></label>
+<input id="shipping-postcode" name="shipping_postcode" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="(?:0[1-9]|[1-8][0-9]|9[0-5])[0-9]{3}" title="Code postal à cinq chiffres en France métropolitaine"></div>
+<p class="hint" id="shipping-hint">Les frais de livraison seront calculés après analyse du fichier et inclus dans le devis soumis à validation.</p>
+</fieldset>
 <label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600" placeholder="Usage ou contraintes particulières"></textarea>
 <p id="send-file" class="hint"></p>
 <p class="hint">Fichier et demande transmis uniquement à l’envoi. Pas de document confidentiel. <a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></p>
@@ -1323,7 +1333,10 @@ function render(){
 }
 function mailLink(){
  const selected=mode()==='file'?el('file').files[0]:null;
- const body=[el('send-summary').value,el('send-message').value,'Précisez l’usage ou les contraintes particulières si nécessaire.',selected?(selected.size>limitBytes?'Ajouter un lien de téléchargement du fichier.':'Joindre le fichier ou ajouter un lien de téléchargement.'):''].join('\n');
+ const shipping=el('shipping-method').value;
+ const remise=({pickup:'Retrait à Wattignies',relay:'Point relais',home:'Domicile'})[shipping];
+ const shippingText=remise?'Remise souhaitée : '+remise+((shipping==='relay'||shipping==='home')&&el('shipping-postcode').value?' · Code postal : '+el('shipping-postcode').value:''):'';
+ const body=[el('send-summary').value,shippingText,el('send-message').value,'Précisez l’usage ou les contraintes particulières si nécessaire.',selected?(selected.size>limitBytes?'Ajouter un lien de téléchargement du fichier.':'Joindre le fichier ou ajouter un lien de téléchargement.'):''].join('\n');
  return 'mailto:print@orbivia.fr?subject=Devis%20impression%203D&body='+encodeURIComponent(body);
 }
 el('contact').addEventListener('click',e=>{
@@ -1333,6 +1346,15 @@ el('contact').addEventListener('click',e=>{
  el('contact').hidden=true;
  el('send-email').focus();
 });
+function updateShippingFields(){
+ const method=el('shipping-method').value;
+ const needPostcode=method==='relay'||method==='home';
+ el('shipping-postcode-row').hidden=!needPostcode;
+ el('shipping-postcode').required=needPostcode;
+ if(!needPostcode)el('shipping-postcode').value='';
+}
+el('shipping-method').addEventListener('change',updateShippingFields);
+updateShippingFields();
 el('fdm-send').addEventListener('submit',async e=>{
  e.preventDefault();
  const form=e.currentTarget,btn=el('send-go'),status=el('send-status');
@@ -1340,6 +1362,7 @@ el('fdm-send').addEventListener('submit',async e=>{
  state='sending';
  root.inert=el('tierBox').inert=true;
  el('send-email').readOnly=el('send-message').readOnly=true;
+ el('send-shipping').inert=true;
  btn.disabled=true;
  btn.textContent='Envoi en cours…';
  status.textContent='';
@@ -1352,6 +1375,7 @@ el('fdm-send').addEventListener('submit',async e=>{
   state=uncertain?'uncertain':'editing';
   root.inert=el('tierBox').inert=uncertain;
   el('send-email').readOnly=el('send-message').readOnly=uncertain;
+  el('send-shipping').inert=uncertain;
   btn.disabled=btn.hidden=uncertain;
   btn.textContent='Réessayer';
   status.textContent=uncertain?'Envoi non confirmé. Contactez Orbivia avant de renouveler votre demande.':failure(error);
