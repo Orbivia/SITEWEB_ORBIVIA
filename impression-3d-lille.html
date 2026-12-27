@@ -263,6 +263,11 @@ footer.site-footer a:hover{text-decoration:underline}
 #form .family-choice input:checked+span{background:#ffbb26;color:#18212b;border-color:#e7a116}
 #form .tints #palette{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
 #form #palette .color-option{grid-template-rows:29px 16px 14px;padding:17px 1px 5px;min-height:84px;gap:1px}
+#form #palette .color-option:has(input[value="perso"]){grid-column:span 2}
+@media(max-width:355px){
+ #form #palette .color-option:has(input[value="perso"][data-material="pla"]){grid-column:span 3}
+ #form #palette:has(input[data-material="petg"]){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
 #form #palette .color-chip{width:26px;height:26px}
 #form #palette .color-caption{font-size:11px;font-weight:600;line-height:1.1}
 #form #palette .finish{display:block;width:100%;height:auto;box-shadow:none;background:none;border-radius:0;text-align:center;font-size:10px;color:#505d69;line-height:1}
@@ -947,6 +952,7 @@ function populatePalette(selected){
   const finish=document.createElement('span');
   finish.className='finish';
   finish.textContent=key==='perso'?'Sur devis':mats[material].label.split(' ').pop();
+  if(key==='perso')caption.textContent='Autre couleur';
   label.append(radio,chip,caption,finish);
   if(privileged){
    const badge=document.createElement('span');badge.className='color-discount';badge.textContent='−10 %';badge.setAttribute('aria-hidden','true');label.append(badge);
