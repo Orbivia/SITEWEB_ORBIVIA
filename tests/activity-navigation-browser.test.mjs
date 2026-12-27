@@ -125,6 +125,13 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   assert.ok(print.draw.some(d=>d.count===36&&isTint(d,'000000')),'cube noir '+JSON.stringify(print.draw));
   print=await importFixture('cube-oblique.stl',encoder.encode(stlText(true,false)));
   assert.equal(print.status,'warning');assert.match(print.label,/^12\s€ HT$/);assert.match(print.issues,/Appui à vérifier|Supports possibles selon orientation/);
+  assert.equal(await evalJS("document.querySelector('#geometry-detail').open"),false,'détails fermés par défaut');
+  assert.match(await evalJS("document.querySelector('#geometry-title').textContent"),/vérifier|supports/i);
+  assert.equal(await evalJS("document.querySelector('#geometry-blocking').hidden"),true);
+  await evalJS("document.querySelector('#geometry-open').click()");
+  assert.equal(await evalJS("document.querySelector('#geometry-detail').open"),true,'détails accessibles au clic');
+  await evalJS("document.querySelector('#geometry-close').click()");
+  assert.equal(await evalJS("document.querySelector('#geometry-detail').open"),false);
   print.draw=await waitDraw(draw=>draw.some(d=>d.count===36&&isTint(d,'F5A524')));
   assert.ok(print.draw.some(d=>d.count===36&&isTint(d,'F5A524')),'orange '+JSON.stringify(print.draw));
   await evalJS("document.querySelector('#geometry-highlight').click()");await delay(100);
@@ -133,6 +140,8 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   assert.ok((await waitDraw(draw=>draw.some(d=>isTint(d,'FFFFFF')))).some(d=>isTint(d,'FFFFFF')),'filament blanc restauré');
   print=await importFixture('cube-ouvert.stl',encoder.encode(stlText(false,true)));
   assert.equal(print.status,'blocked');assert.equal(print.label,'Sur devis');assert.match(print.issues,/Maillage ouvert/);
+  assert.equal(await evalJS("document.querySelector('#geometry-blocking').hidden"),false,'défaut bloquant visible sans pop-up');
+  assert.match(await evalJS("document.querySelector('#geometry-blocking').textContent"),/Maillage/);
   print.draw=await waitDraw(draw=>draw.some(d=>d.count===30&&isTint(d,'E34D48')));
   assert.ok(print.draw.some(d=>d.count===30&&isTint(d,'E34D48')),'rouge '+JSON.stringify(print.draw));
   // 3MF multi-parts stocké, 3 objets distincts ; offsets = 36, 36, 30 sommets.

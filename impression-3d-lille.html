@@ -134,7 +134,18 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 .stagefoot .orbit{margin-left:auto}
 @media(max-width:720px){.intro{padding:14px 0 14px}.intro h1{font-size:clamp(32px,8vw,44px)}}
 /* Pré-analyse locale : sous l’aperçu, sans verdict de fabrication. */
-#geometry-check{order:-1;border:1px solid var(--line);border-left:3px solid #aeb8bf;padding:12px 14px;background:#fff;font-size:13px;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+#geometry-check{order:-1;border:1px solid var(--line);border-left:3px solid #aeb8bf;padding:4px 10px;background:#fff;font-size:13px;color:var(--ink);min-width:0;overflow-wrap:anywhere}
+#geometry-summary{display:flex;align-items:center;justify-content:space-between;gap:8px;min-width:0}
+#geometry-open{display:inline-flex;align-items:center;gap:5px;flex-shrink:0;min-height:44px;background:transparent;border:0;padding:0 3px;color:#754d00;font:inherit;cursor:pointer}
+#geometry-open span{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid #bd810e;background:#ffefc4;border-radius:50%;font:bold 14px Georgia,serif;color:#26323d}
+#geometry-open:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
+#geometry-blocking{margin:0 0 7px;font-size:12px;color:#a52e27}
+#geometry-detail{margin:auto;padding:0;border:0;border-radius:20px;width:min(420px,calc(100vw - 32px));max-height:88dvh;background:white;color:#19222a;box-shadow:0 12px 64px #16212e33}
+#geometry-detail::backdrop{background:#10202f66}
+html:has(#geometry-detail[open]){overflow:hidden}
+#geometry-detail-title{margin:0 32px 16px 0;font-size:21px;letter-spacing:-.04em;line-height:1.2}
+#geometry-close{position:absolute;top:15px;right:13px;width:38px;height:38px;border:0;border-radius:50%;background:#f1f3f5;font:23px Arial;color:#24313c;cursor:pointer}
+#geometry-detail .help-content{overflow-wrap:anywhere}
 #geometry-check[data-status=blocked]{border-left-color:#b84338}
 #geometry-check[data-status=warning],#geometry-check[data-status=not_executed]{border-left-color:var(--amber)}
 #geometry-title{font-size:14px;font-weight:650;margin:0}
@@ -436,10 +447,15 @@ html:has(#mat-help[open]){overflow:hidden}
 <canvas id="meshcanvas" tabindex="0" role="img"></canvas>
 <div class="stagefoot"><span id="viewinfo"></span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
 <div id="geometry-live" class="sr" role="status"></div><section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
-<h2 id="geometry-title">Pré-analyse géométrique</h2>
+<div id="geometry-summary"><h2 id="geometry-title">Pré-analyse géométrique</h2><button id="geometry-open" type="button" aria-haspopup="dialog" aria-controls="geometry-detail" aria-label="Détails des points à vérifier"><span aria-hidden="true">i</span> Détails</button></div>
+<p id="geometry-blocking" hidden></p>
+<dialog id="geometry-detail" aria-labelledby="geometry-detail-title"><div class="help-content">
+<button type="button" id="geometry-close" aria-label="Fermer" autofocus>×</button>
+<h2 id="geometry-detail-title">Points à vérifier</h2>
 <ul id="geometry-issues"></ul>
 <div id="geometry-controls" hidden><label><input id="geometry-highlight" type="checkbox" checked> Afficher les alertes sur le modèle</label><span id="geometry-red" hidden><i class="geometry-swatch error"></i> Défaut du maillage</span><span id="geometry-orange" hidden><i class="geometry-swatch warning"></i> Point à vérifier</span></div>
 <p id="geometry-note">Contrôle indicatif. Validation technique avant devis.</p>
+</div></dialog>
 </section>
 </div></div>
 <p class="note">Minimum 12 € HT · Remise série jusqu’à 20 %. Hors supports, modélisation et livraison. Prix confirmé au devis.</p><div class="print-service-info" id="print-service-info">
@@ -926,18 +942,28 @@ function previewRanges(mesh){
  return start===total?ranges:[{index:null,start:0,count:total}];
 }
 function renderDiagnostic(file){
- const panel=el('geometry-check');
- if(!file||!mesh){panel.hidden=true;panel.dataset.status='idle';el('geometry-live').textContent='';return;}
+ const panel=el('geometry-check'),detail=el('geometry-detail');
+ if(!file||!mesh){panel.hidden=true;if(detail.open)detail.close();panel.dataset.status='idle';el('geometry-live').textContent='';return;}
  const title=el('geometry-title'), list=el('geometry-issues');
  list.replaceChildren();
  const status=diagnostic?.status||'pending';
  panel.dataset.status=status;
  panel.hidden=status==='ok'||status==='pending';
+ if(panel.hidden&&detail.open)detail.close();
  // Keep actual analysis state and screen-reader status independent of visual warnings.
  const spoken=status==='ok'?'Contrôle indicatif terminé.':status==='pending'?'Pré-analyse en cours.':'';
  if(el('geometry-live').textContent!==spoken)el('geometry-live').textContent=spoken;
- title.textContent=({blocked:'Maillage à vérifier · Sur devis',warning:'Points à vérifier',not_executed:'Pré-analyse limitée'})[status]||'Pré-analyse géométrique';
  const {rows,levels}=diagnosticView(mesh,diagnostic);
+ const warningCount=levels.filter(level=>level==='warning').length;
+ const supportsOnly=warningCount>0&&rows.length>0&&rows.every(row=>row.text.endsWith(diagnosticLabels.downward_overhangs));
+ const pieces=mesh.assemblyUncertain?'éléments':'pièces';
+ const warningSummary=supportsOnly?(warningCount>1?`${warningCount} ${pieces} peuvent nécessiter des supports`:'Des supports peuvent être nécessaires'):(warningCount>1?`${warningCount} ${pieces} à vérifier`:warningCount===1?'Un point à vérifier':'Pré-analyse limitée');
+ const summary=({blocked:'Maillage à vérifier · Sur devis',warning:warningSummary,not_executed:'Pré-analyse limitée'})[status]||'Pré-analyse géométrique';
+ if(title.textContent!==summary)title.textContent=summary;
+ const blocking=el('geometry-blocking');
+ blocking.hidden=status!=='blocked';
+ blocking.textContent=status==='blocked'?(rows.find(row=>row.severity==='error')?.text||'Vérification technique nécessaire avant devis.'):'';
+
  for(const row of rows.slice(0,6)){
   const li=document.createElement('li');li.textContent=row.text;li.dataset.severity=row.severity;list.append(li);
  }
@@ -1388,6 +1414,11 @@ async function parseFile(){
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
+const geometryDetail=el('geometry-detail');
+el('geometry-open').addEventListener('click',()=>{if(!geometryDetail.open)geometryDetail.showModal();});
+el('geometry-close').addEventListener('click',()=>geometryDetail.close());
+geometryDetail.addEventListener('click',e=>{if(e.target===geometryDetail)geometryDetail.close();});
+geometryDetail.addEventListener('close',()=>{if(!el('geometry-check').hidden)el('geometry-open').focus();});
 function handleMode(){
  const next=mode();
  if(next===selectedMode)return false;
