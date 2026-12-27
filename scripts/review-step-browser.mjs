@@ -18,7 +18,7 @@ const server=createServer(async(req,res)=>{
    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(config);return;
   }
   if(directFixture&&pathname==='/js/delivery.mjs'){
-   const fixture="export const deliveryEnabled=()=>true;export const failure=e=>e.message;export async function sendRequest(form,kind){const f=new FormData(form),a=f.get('attachment');if(kind!=='fdm'||!(a instanceof File))throw Error('fixture');const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await a.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');window.__transmitted={name:a.name,size:a.size,hash:h,qty:f.get('quantity'),risk:f.get('risk'),material:f.get('material'),color:f.get('color'),summary:f.get('recapitulatif')};return 'FIXTURE-STEP-OK';}";
+   const fixture="export const deliveryEnabled=()=>true;export const failure=e=>e.message;export async function sendRequest(form,kind){const f=new FormData(form),a=f.get('attachment');if(kind!=='fdm'||!(a instanceof File))throw Error('fixture');const h=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await a.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');window.__transmitted={name:a.name,size:a.size,hash:h,qty:f.get('quantity'),risk:f.get('risk'),shipping:f.get('shipping_method'),postcode:f.get('shipping_postcode'),material:f.get('material'),color:f.get('color'),summary:f.get('recapitulatif')};return 'FIXTURE-STEP-OK';}";
    res.writeHead(200,{'Content-Type':'text/javascript','Cache-Control':'no-store'}).end(fixture);return;
   }
   const data=await readFile(file);requests.push({path:pathname,bytes:data.length});
@@ -139,10 +139,10 @@ try{
     assert.equal(await evalPage('document.querySelector("#step-licence").textContent'),'Licence');
     assert.equal(await evalPage('document.querySelector("#step-licence").hidden'),false);
    }
-   await evalPage('document.querySelector("#contact").click();document.querySelector("#send-email").value="fixture@example.invalid";document.querySelector("#fdm-send").requestSubmit();');
+   await evalPage('document.querySelector("#contact").click();document.querySelector("#send-email").value="fixture@example.invalid";const m=document.querySelector("#shipping-method");m.value="relay";m.dispatchEvent(new Event("change",{bubbles:true}));document.querySelector("#shipping-postcode").value="59000";document.querySelector("#fdm-send").requestSubmit();');
    await until('!document.querySelector("#receipt").hidden');
    const sent=await evalPage('window.__transmitted');
-   assert.equal(sent.name,path.split('/').at(-1));assert.equal(sent.size,bytes.length);assert.equal(sent.hash,hash);assert.equal(sent.qty,'30');assert.equal(sent.risk,'0');
+   assert.equal(sent.name,path.split('/').at(-1));assert.equal(sent.size,bytes.length);assert.equal(sent.hash,hash);assert.equal(sent.qty,'30');assert.equal(sent.risk,'0');assert.equal(sent.shipping,'relay');assert.equal(sent.postcode,'59000');
    assert.doesNotMatch(sent.summary,/non critique|criticité : non|usage réglementé : non/i);
    if(kind==='direct-simple'){assert.equal(sent.material,'plaPure');assert.equal(sent.color,'noir');assert.match(sent.summary,/Réf. 17101/);}
    if(kind==='direct-assembly')assert.doesNotMatch(sent.summary,/Estimation affichée/);

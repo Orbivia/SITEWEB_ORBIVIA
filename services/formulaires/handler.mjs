@@ -66,6 +66,10 @@ export function createHandler({send,verify}) {
     const lines=['Référence : '+ref,'E-mail : '+reply];
     for(const [k,l,n] of [['name','Nom / entreprise',100],['telephone','Téléphone',40],['disponibilites','Disponibilités',180],['projet_reference','Projet de référence',100],['page_origine','Origine',100]]){const v=text(d,k,n);if(v)lines.push(l+' : '+v);}
     if(call)lines.push('Préférence : rappel');
+    if(fdm?.shipping_method){
+      lines.push('Remise souhaitée : '+({pickup:'Retrait à Wattignies',relay:'Point relais',home:'Domicile'})[fdm.shipping_method]);
+      if(fdm.shipping_postcode)lines.push('Code postal de livraison : '+fdm.shipping_postcode);
+    }
     if(message)lines.push('','Message :',message);
     if(summary)lines.push('','Récapitulatif déclaratif :',summary);
     try{await send(env,{kind,reply,subject:subjects[kind],body:lines.join('\r\n'),attachment,ref,...(intake?{intake}:{})});}

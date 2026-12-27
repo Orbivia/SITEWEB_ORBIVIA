@@ -13,10 +13,18 @@ const field = (form,key) => {
   const values=form.getAll(key);
   return values.length===1&&typeof values[0]==='string'?values[0]:null;
 };
+const shippingValid=(method,postcode)=>['pickup','relay','home'].includes(method)&&
+  (method==='pickup'?postcode===null:typeof postcode==='string'&&/^(?:0[1-9]|[1-8][0-9]|9[0-5])[0-9]{3}$/.test(postcode));
 export function validatedFdm(form){
   const material=field(form,'material'),color=field(form,'color'),qty=field(form,'quantity'),r=field(form,'risk');
   if(!Object.hasOwn(stock,material)||color!=='perso'&&!Object.hasOwn(stock[material],color)||!qty||! /^[1-9][0-9]{0,3}$/.test(qty)||!['0','1'].includes(r))return null;
-  return {material,color,filament_ref:color==='perso'?null:stock[material][color],quantity:Number(qty),risk:r==='1'};
+  const base={material,color,filament_ref:color==='perso'?null:stock[material][color],quantity:Number(qty),risk:r==='1'};
+  if(!form.has('shipping_method')&&!form.has('shipping_postcode'))return base;
+  const method=field(form,'shipping_method'),raw=field(form,'shipping_postcode');
+  if(raw===null||method===null)return null;
+  const postcode=method==='pickup'&&raw===''?null:raw;
+  if(!shippingValid(method,postcode))return null;
+  return {...base,shipping_method:method,shipping_postcode:postcode};
 }
 function decodeKey(text,size){
   if(typeof text!=='string'||! /^[A-Za-z0-9_-]+$/.test(text)||text.length!==Math.ceil(size*8/6))throw Error('intake_config');
@@ -28,13 +36,16 @@ function decodeKey(text,size){
 export async function signedIntake(privateText,publicText,{ref,ts,email,fdm,attachment}){
   // RFC 8410: Ed25519 PKCS#8 DER (48 bytes), raw public key (32 bytes).
   const privateBytes=decodeKey(privateText,48),publicBytes=decodeKey(publicText,32);
+  const shipping=Object.hasOwn(fdm,'shipping_method')||Object.hasOwn(fdm,'shipping_postcode');
+  if(shipping&&(!Object.hasOwn(fdm,'shipping_method')||!Object.hasOwn(fdm,'shipping_postcode')||!shippingValid(fdm.shipping_method,fdm.shipping_postcode)))throw Error('shipping_invalid');
   const json=JSON.stringify({
     ref,ts,email,material:fdm.material,color:fdm.color,filament_ref:fdm.filament_ref,quantity:fdm.quantity,risk:fdm.risk,
     attachment_name:attachment?attachmentName(attachment.name):null,
     attachment_sha256:attachment?hex(await crypto.subtle.digest('SHA-256',await attachment.arrayBuffer())):null,
-    attachment_size:attachment?.size??0
+    attachment_size:attachment?.size??0,
+    ...(shipping?{shipping_method:fdm.shipping_method,shipping_postcode:fdm.shipping_postcode}:{})
   });
-  const envelope='v2.'+b64url(enc.encode(json));
+  const envelope=(shipping?'v3.':'v2.')+b64url(enc.encode(json));
   if(('X-Orbivia-Intake: '+envelope).length>998)throw Error('intake_header_size');
   const key=await crypto.subtle.importKey('pkcs8',privateBytes,{name:'Ed25519'},false,['sign']);
   const verifier=await crypto.subtle.importKey('raw',publicBytes,{name:'Ed25519'},false,['verify']);

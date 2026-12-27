@@ -78,6 +78,7 @@ def submit(p, kind, expected='confirmed', report=False):
         assert 'piece.step' in p.inner_text('#file-name')
         p.click('#contact')
         p.fill('#send-email','essai@example.invalid')
+        p.select_option('#shipping-method','pickup')
         assert not p.is_visible('#receipt')
         p.click('#send-go')
         if expected=='confirmed':
@@ -313,6 +314,7 @@ def critical_usage_flow(p):
     assert 'Estimation affichée' in p.input_value('#send-summary')
     p.fill('#send-message','Exemple : contraintes à vérifier')
     p.fill('#send-email','essai@example.invalid')
+    p.select_option('#shipping-method','pickup')
     p.click('#send-go')
     p.wait_for_selector('#receipt')
     assert len(requests)==1
@@ -386,6 +388,7 @@ def three_mf_flow(p):
     p.fill('#qty','1')
     p.click('#contact')
     p.fill('#send-email','essai@example.invalid')
+    p.select_option('#shipping-method','pickup')
     p.click('#send-go')
     p.wait_for_selector('#receipt')
     assert len(requests)==1
