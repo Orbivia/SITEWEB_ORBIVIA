@@ -78,15 +78,15 @@ try{
   assert.ok(stlView.fit.x0>0&&stlView.fit.y0>0&&stlView.fit.x1<stlView.fit.width-1&&stlView.fit.y1<stlView.fit.height-1,'STL non rogné');
   assert.ok(!mobile||stlView.top<420,'aperçu visible près de la saisie'); assert.ok(stlView.scroll<=w+1);
   assert.match(stlView.price,/12/);
-  const stateOf=()=>evalPage('({mat:document.querySelector("#send-material").value,color:document.querySelector("#send-color").value,pla:document.querySelector("#types-pla").hidden,petg:document.querySelector("#types-petg").hidden,tds:document.querySelector("#material-tds").href,badges:document.querySelectorAll(".color-discount").length,summary:document.querySelector("#send-summary").value,price:document.querySelector("#headline").textContent})');
+  const stateOf=()=>evalPage('({mat:document.querySelector("#send-material").value,color:document.querySelector("#send-color").value,family:document.querySelector("[name=family]:checked").value,variants:[...new Set(Array.from(document.querySelectorAll("#palette [data-material]"),e=>e.dataset.material))],selectedBadge:!!document.querySelector("#palette input:checked").parentElement.querySelector(".color-discount"),tds:document.querySelector("#material-tds").href,badges:document.querySelectorAll(".color-discount").length,summary:document.querySelector("#send-summary").value,price:document.querySelector("#headline").textContent})');
   await evalPage('document.querySelector("[name=family][value=petg]").click()');
-  let mat=await stateOf();assert.equal(mat.mat,'petg');assert.equal(mat.pla,true);assert.equal(mat.petg,false);assert.equal(mat.badges,2);assert.match(mat.summary,/30105/);
-  await evalPage('document.querySelector("#types-petg [name=stock][value=petgMatte]").click()');
-  mat=await stateOf();assert.equal(mat.mat,'petgMatte');assert.equal(mat.color,'blanc');assert.equal(mat.price,'Sur devis');assert.equal(mat.badges,0);assert.match(mat.summary,/35100/);assert.match(mat.tds,/PETG_Matte/);
-  await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#types-pla [name=stock][value=plaSilk]").click()');
+  let mat=await stateOf();assert.equal(mat.mat,'petg');assert.equal(mat.family,'petg');assert.deepEqual(mat.variants,['petg','petgMatte']);assert.equal(mat.selectedBadge,true);assert.equal(mat.badges,2);assert.match(mat.summary,/30105/);
+  await evalPage('document.querySelector("#palette [data-material=petgMatte][value=blanc]").click()');
+  mat=await stateOf();assert.equal(mat.mat,'petgMatte');assert.equal(mat.color,'blanc');assert.equal(mat.price,'Sur devis');assert.equal(mat.badges,2);assert.equal(mat.selectedBadge,false);assert.match(mat.summary,/35100/);assert.match(mat.tds,/PETG_Matte/);
+  await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#palette [data-material=plaSilk][value=or]").click()');
   mat=await stateOf();assert.equal(mat.mat,'plaSilk');assert.equal(mat.color,'or');assert.match(mat.summary,/13405/);
   await evalPage('document.querySelector("[name=family][value=petg]").click()');mat=await stateOf();assert.equal(mat.mat,'petgMatte');
-  await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#types-pla [name=stock][value=pla]").click()');mat=await stateOf();assert.equal(mat.mat,'pla');assert.equal(mat.badges,2);assert.match(mat.summary,/10101/);
+  await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#palette [data-material=pla][value=noir]").click()');mat=await stateOf();assert.equal(mat.mat,'pla');assert.equal(mat.badges,2);assert.match(mat.summary,/10101/);
   reports.push({screen:w+'×'+h,mode:'STL-cadrage-familles',coverage:stlView.fit.coverage,canvas:[stlView.rect.width,stlView.rect.height],top:stlView.top,price:stlView.price});
   console.log(JSON.stringify(reports.at(-1)));
   await evalPage('window.__captureFit=false');
@@ -130,12 +130,12 @@ try{
    if(kind==='direct-assembly')assert.equal(await evalPage('document.querySelector("#headline").textContent'),'Sur devis');
    if(kind==='direct-simple'){
     for(const [material,color,ref,tds,price] of [['plaPure','noir','17101','PLA_PURE',true],['plaSilk','or','13405','PLA_Silk',true],['petgMatte','blanc','35100','PETG_Matte',false]]){
-     await evalPage('document.querySelector("[name=stock][value='+material+']").click()');
+     await evalPage('document.querySelector("[name=family][value='+ (material.startsWith('petg')?'petg':'pla') +']").click();document.querySelector("#palette [data-material='+material+'][value='+color+']").click()');
      const state=await evalPage('({material:document.querySelector("#send-material").value,color:document.querySelector("#send-color").value,summary:document.querySelector("#send-summary").value,price:document.querySelector("#headline").textContent,tds:document.querySelector("#material-tds").href,tdsBelow:document.querySelector("#material-tds-row").getBoundingClientRect().top>=document.querySelector("#palette").getBoundingClientRect().bottom,width:document.documentElement.scrollWidth})');
      assert.equal(state.material,material);assert.equal(state.color,color);assert.ok(state.summary.includes(ref));assert.ok(state.tds.includes(tds));assert.equal(state.tdsBelow,true);assert.equal(state.price==='Sur devis',!price);assert.ok(state.width<=w+1);
      assert.equal(await evalPage('document.querySelector("#contact").getAttribute("href")'),'#fdm-send');
     }
-    await evalPage('document.querySelector("[name=stock][value=plaPure]").click()');
+    await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#palette [data-material=plaPure][value=noir]").click()');
     assert.equal(await evalPage('document.querySelector("#step-licence").textContent'),'Licence');
     assert.equal(await evalPage('document.querySelector("#step-licence").hidden'),false);
    }
