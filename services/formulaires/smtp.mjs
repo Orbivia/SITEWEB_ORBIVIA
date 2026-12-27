@@ -24,7 +24,7 @@ export async function* mime({from,kind,reply,subject,body,attachment,ref,intake}
   const boundary='orbivia-'+crypto.randomUUID();
   const head=[`From: Orbivia Formulaires <${from}>`,`To: ${recipientForKind(kind)}`,`Reply-To: ${reply}`,`Subject: ${encodeHeader(subject)}`,`Date: ${new Date().toUTCString()}`,`Message-ID: <${ref}@orbivia.fr>`,'MIME-Version: 1.0'];
   if(kind==='fdm'){
-    if(!/^v2\.[A-Za-z0-9_-]+$/.test(intake?.envelope??'')||!/^ed25519=[A-Za-z0-9_-]{86}$/.test(intake?.signature??'')||! /^[0-9a-f]{64}$/.test(intake?.keyId??'')||('X-Orbivia-Intake: '+intake.envelope).length>998)throw Error('intake');
+    if(!/^v[23]\.[A-Za-z0-9_-]+$/.test(intake?.envelope??'')||!/^ed25519=[A-Za-z0-9_-]{86}$/.test(intake?.signature??'')||! /^[0-9a-f]{64}$/.test(intake?.keyId??'')||('X-Orbivia-Intake: '+intake.envelope).length>998)throw Error('intake');
     head.push('X-Orbivia-Intake: '+intake.envelope,'X-Orbivia-Signature: '+intake.signature,'X-Orbivia-Key-Id: '+intake.keyId);
   }
   const plain=['Content-Type: text/plain; charset=UTF-8','Content-Transfer-Encoding: base64','',''];
