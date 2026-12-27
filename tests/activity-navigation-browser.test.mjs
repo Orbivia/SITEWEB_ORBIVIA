@@ -104,7 +104,7 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
    const v=verts(rot),lines=['solid cube'];for(const tri of tris(open))lines.push('facet normal 0 0 0','outer loop',...tri.map(i=>'vertex '+v[i].join(' ')),'endloop','endfacet');lines.push('endsolid cube');return lines.join('\n');
   }
   async function importFixture(name,bytes){
-   await evalJS(`(()=>{window.__orbiviaDraw=[];const file=document.querySelector('#file'),dt=new DataTransfer();dt.items.add(new File([Uint8Array.from(${JSON.stringify(Array.from(bytes))})],${JSON.stringify(name)}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));})()`);
+   await evalJS(`(()=>{window.__orbiviaDraw=[];const file=document.querySelector('#file'),dt=new DataTransfer();dt.items.add(new File([Uint8Array.from(${JSON.stringify(Array.from(bytes))})],${JSON.stringify(name)}));file.files=dt.files;file.dispatchEvent(new Event('change',{bubbles:true}));document.querySelector('#meshcanvas').scrollIntoView({block:'center',behavior:'instant'});})()`);
    for(let i=0;i<90;i++){if(await evalJS("['ok','warning','blocked','not_executed'].includes(document.querySelector('#geometry-check')?.dataset.status)"))break;await delay(100);}
    await delay(120);
    return await evalJS(`({label:document.querySelector('#headline').textContent,status:document.querySelector('#geometry-check').dataset.status,hidden:document.querySelector('#geometry-check').hidden,summary:document.querySelector('#send-summary').value,issues:document.querySelector('#geometry-issues').textContent,draw:window.__orbiviaDraw||[]})`);
@@ -112,18 +112,28 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   const encoder=new TextEncoder();
   const colorAt=(hex)=>hex.match(/../g).map(v=>{const x=parseInt(v,16)/255;return x<=.04045?x/12.92:((x+.055)/1.055)**2.4});
   const isTint=(draw,hex)=>draw?.tint?.every((x,i)=>Math.abs(x-colorAt(hex)[i])<.001);
+  // Diagnostic async updates the DOM before the next animation frame. Wait for
+  // the actual WebGL draw, rather than a fixed sleep (asserts remain exact).
+  async function waitDraw(predicate){
+   let draw=[];
+   for(let i=0;i<60;i++){draw=await evalJS("window.__orbiviaDraw||[]");if(predicate(draw))return draw;await delay(60);}
+   return draw;
+  }
   let print=await importFixture('cube.stl',encoder.encode(stlText(false,false)));
   assert.equal(print.status,'ok');assert.equal(print.hidden,true);assert.match(print.label,/^12\s€ HT$/);assert.match(print.summary,/Fichier : cube\.stl/);
+  print.draw=await waitDraw(draw=>draw.some(d=>d.count===36&&isTint(d,'000000')));
   assert.ok(print.draw.some(d=>d.count===36&&isTint(d,'000000')),'cube noir '+JSON.stringify(print.draw));
   print=await importFixture('cube-oblique.stl',encoder.encode(stlText(true,false)));
   assert.equal(print.status,'warning');assert.match(print.label,/^12\s€ HT$/);assert.match(print.issues,/Appui à vérifier|Supports possibles selon orientation/);
+  print.draw=await waitDraw(draw=>draw.some(d=>d.count===36&&isTint(d,'F5A524')));
   assert.ok(print.draw.some(d=>d.count===36&&isTint(d,'F5A524')),'orange '+JSON.stringify(print.draw));
   await evalJS("document.querySelector('#geometry-highlight').click()");await delay(100);
-  assert.ok((await evalJS("window.__orbiviaDraw||[]")).some(d=>isTint(d,'000000')),'filament restauré');
+  assert.ok((await waitDraw(draw=>draw.some(d=>isTint(d,'000000')))).some(d=>isTint(d,'000000')),'filament restauré');
   await evalJS("document.querySelector('#palette input[value=blanc]').click()");await delay(100);
-  assert.ok((await evalJS("window.__orbiviaDraw||[]")).some(d=>isTint(d,'FFFFFF')),'filament blanc restauré');
+  assert.ok((await waitDraw(draw=>draw.some(d=>isTint(d,'FFFFFF')))).some(d=>isTint(d,'FFFFFF')),'filament blanc restauré');
   print=await importFixture('cube-ouvert.stl',encoder.encode(stlText(false,true)));
   assert.equal(print.status,'blocked');assert.equal(print.label,'Sur devis');assert.match(print.issues,/Maillage ouvert/);
+  print.draw=await waitDraw(draw=>draw.some(d=>d.count===30&&isTint(d,'E34D48')));
   assert.ok(print.draw.some(d=>d.count===30&&isTint(d,'E34D48')),'rouge '+JSON.stringify(print.draw));
   // 3MF multi-parts stocké, 3 objets distincts ; offsets = 36, 36, 30 sommets.
   function modelObject(id,rot,open){
@@ -142,11 +152,12 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   }
   print=await importFixture('lot-mixte.3mf',zipStored('3D/3dmodel.model',model));
   assert.equal(print.status,'blocked');assert.equal(print.label,'Sur devis');assert.match(print.issues,/Pièce 3 : Maillage ouvert/);assert.match(print.issues,/Pièce 2 : Appui à vérifier|Pièce 2 : Supports possibles selon orientation/);
+  print.draw=await waitDraw(draw=>draw.some(d=>d.start===0&&d.count===36&&isTint(d,'FFFFFF'))&&draw.some(d=>d.start===36&&d.count===36&&isTint(d,'F5A524'))&&draw.some(d=>d.start===72&&d.count===30&&isTint(d,'E34D48')));
   assert.ok(print.draw.some(d=>d.start===0&&d.count===36&&isTint(d,'FFFFFF')),'pièce saine blanche '+JSON.stringify(print.draw));
   assert.ok(print.draw.some(d=>d.start===36&&d.count===36&&isTint(d,'F5A524')),'pièce 2 orange '+JSON.stringify(print.draw));
   assert.ok(print.draw.some(d=>d.start===72&&d.count===30&&isTint(d,'E34D48')),'pièce 3 rouge '+JSON.stringify(print.draw));
   await evalJS("document.querySelector('#geometry-highlight').click()");await delay(100);
-  assert.ok((await evalJS("window.__orbiviaDraw||[]")).some(d=>d.count===102&&isTint(d,'FFFFFF')),'lot rendu filament');
+  assert.ok((await waitDraw(draw=>draw.some(d=>d.count===102&&isTint(d,'FFFFFF')))).some(d=>d.count===102&&isTint(d,'FFFFFF')),'lot rendu filament');
   await evalJS("location.hash='#dimensions'");
   for(let i=0;i<30;i++){if(await evalJS("document.querySelector('#geometry-check')?.hidden"))break;await delay(100);}
   assert.equal(await evalJS("document.querySelector('#geometry-check').hidden"),true);
@@ -157,3 +168,6 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});
  }
 });
+
+// Recette retour paiement dans le même processus : éviter les pilotes Chrome concurrents.
+await import('../scripts/review-payment-return-browser.mjs');
