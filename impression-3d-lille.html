@@ -1413,12 +1413,12 @@ async function parseFile(){
  }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier volumineux : estimation manuelle.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
+el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
 const geometryDetail=el('geometry-detail');
 el('geometry-open').addEventListener('click',()=>{if(!geometryDetail.open)geometryDetail.showModal();});
 el('geometry-close').addEventListener('click',()=>geometryDetail.close());
 geometryDetail.addEventListener('click',e=>{if(e.target===geometryDetail)geometryDetail.close();});
 geometryDetail.addEventListener('close',()=>{if(!el('geometry-check').hidden)el('geometry-open').focus();});
-el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
 function handleMode(){
  const next=mode();
  if(next===selectedMode)return false;
