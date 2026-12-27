@@ -271,6 +271,27 @@ footer.site-footer a:hover{text-decoration:underline}
 #form #material-tds-row{margin-top:11px;font-size:13px}
 #form #material{margin-top:10px}
 @media(max-width:355px){#form .tints #palette{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+#form .dragging .upload-control{outline:2px solid #d38c00;background:#fff2c9}
+#drop-error,#size-warning{color:#8e3800;font-size:13px;font-weight:600;margin:6px 0}
+#size-warning{order:-2}
+#drop-error:empty,#size-warning:empty{display:none}
+#form .materials legend{display:flex;align-items:center;gap:6px}
+#mat-info{display:inline-grid;place-items:center;min-width:32px;height:32px;background:transparent;border:0;padding:0;cursor:pointer}
+#mat-info span{font:bold 14px Georgia,serif;color:#26323d;border:1px solid #bd810e;background:#ffefc4;border-radius:50%;width:19px;height:19px;line-height:17px}
+#mat-help{font-size:13px;line-height:1.55;border:1px solid #ebd5a5;border-radius:10px;padding:12px;background:#fffaee;margin:0 0 12px}
+#tierRows tr{cursor:pointer}
+#tierRows tr:has([aria-pressed=true]){background:#fff1cf}
+#tierRows tr:hover{background:#fff7e7}
+#tierRows td{height:44px}
+#view-toggle{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;color:white;background:#18232c66;border:1px solid #ffffff60;cursor:pointer;padding:0}
+.stagehead #viewcolor{margin-left:auto;max-width:48%}
+.stagehead{gap:9px}
+#big-view{padding:0;border:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#23313d}
+#big-view .stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:100%;height:100%;min-height:0;border:0;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#big-view #view-toggle svg,html:has(#big-view[open]){overflow:hidden}
+#big-view #view-toggle svg{display:none}
+#big-view #view-toggle:after{content:'×';font-size:26px;line-height:1}
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
@@ -288,7 +309,7 @@ footer.site-footer a:hover{text-decoration:underline}
 <a href="/outils/">Outils</a>
 <a href="/contact.html" class="nav-cta">Demander un devis <span aria-hidden="true">→</span></a>
 </nav></header>
-<main id="contenu" class="wrap"><div class="intro" id="titre"><h1>Orbivia Print</h1><p class="print-subtitle">Impression 3D à Wattignies, près de Lille</p></div>
+<dialog id="big-view" aria-label="Aperçu 3D plein écran"></dialog><main id="contenu" class="wrap"><div class="intro" id="titre"><h1>Orbivia Print</h1><p class="print-subtitle">Impression 3D à Wattignies, près de Lille</p></div>
 <section id="receipt" tabindex="-1" aria-labelledby="done-title" hidden>
 <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#e1f4e9"/><path d="m13 24 7 7 15-15" fill="none" stroke="#14633f" stroke-width="3"/></svg>
 <h2 id="done-title">Demande envoyée</h2><p>Nous vous transmettrons votre devis sous 24 h.</p>
@@ -296,12 +317,13 @@ footer.site-footer a:hover{text-decoration:underline}
 </section>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
-<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help" hidden></p><div class="file-meta"><p id="fileinfo" class="status" role="status"></p><a id="step-licence" class="hint" href="/js/vendor/occt-0.0.23/notice.html" aria-label="Licence du convertisseur STEP" hidden>Licence</a></div></div>
+<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Ou déposez-le ici</span></label><p id="drop-error" role="alert"></p><p class="hint" id="file-help" hidden></p><div class="file-meta"><p id="fileinfo" class="status" role="status"></p><a id="step-licence" class="hint" href="/js/vendor/occt-0.0.23/notice.html" aria-label="Licence du convertisseur STEP" hidden>Licence</a></div></div>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div hidden id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
-<div class="mobile-estimate"><div><span>Votre estimation</span><strong id="mobile-price">Prix indicatifs</strong></div><a href="#panel">Détail ↓</a></div>
-<fieldset class="materials"><legend>Matière</legend>
+<p id="size-warning" role="status"></p><div class="mobile-estimate"><div><span>Votre estimation</span><strong id="mobile-price">Prix indicatifs</strong></div><a href="#panel">Détail ↓</a></div>
+<fieldset class="materials"><legend>Matière <button type="button" id="mat-info" aria-expanded="false" aria-controls="mat-help" aria-label="Comparer le PLA et le PETG"><span aria-hidden="true">i</span></button></legend>
+<div id="mat-help" hidden><b>PLA</b> · Maquettes et prototypes d’intérieur. Bon rendu des détails.<br><b>PETG</b> · Pièces fonctionnelles. Plus résistant aux chocs et à la chaleur que le PLA.<br><b>Autre matière</b> · Décrivez votre usage pour un devis adapté.</div>
 <div class="family-choice" role="group" aria-label="Famille de filament">
 <label><input type="radio" name="family" value="pla" checked><span>PLA</span></label>
 <label><input type="radio" name="family" value="petg"><span>PETG</span></label>
@@ -352,7 +374,7 @@ footer.site-footer a:hover{text-decoration:underline}
 </form>
 <p id="send-status" role="alert" tabindex="-1"></p>
 <a id="mailFallback" class="risk" hidden>Contacter Orbivia par e-mail</a></aside><section class="stage" aria-label="Visualisation 3D">
-<div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span></div>
+<div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span><button type="button" id="view-toggle" aria-label="Agrandir l’aperçu 3D" title="Plein écran"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/></svg></button></div>
 <canvas id="meshcanvas" tabindex="0" role="img"></canvas>
 <div class="stagefoot"><span id="viewinfo"></span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
 <div id="geometry-live" class="sr" role="status"></div><section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
@@ -483,6 +505,7 @@ function sections(mesh){
 
 const round=(v)=>Math.round(v*10)/10;
 const fmt=(v)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);
+function fitsVolume([x,y,z]){return z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));}
 function compute(s){
  const m=mats[s.material];
  if(!m) return {kind:'contact',reason:'Filament à confirmer.'};
@@ -496,7 +519,7 @@ function compute(s){
  if(s.mesh?.manualReason)return {kind:'contact',reason:s.mesh.manualReason};
  if(!Number.isInteger(s.qty)||s.qty<1||!s.dims?.every(x=>Number.isFinite(x)&&x>=1&&x<=2000)) return {kind:'pending',reason:'Indiquez les trois dimensions ou choisissez un fichier, ainsi qu’une quantité entière.'};
  const [x,y,z]=s.dims;
- const fit=z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
+ const fit=fitsVolume(s.dims);
  if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume d’impression (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
  const outer=x*y*z;
  let plastic;
@@ -547,7 +570,7 @@ function stl(buf){
 const core3mf='http://schemas.microsoft.com/3dmanufacturing/core/2015/02',production3mf='http://schemas.microsoft.com/3dmanufacturing/production/2015/06';
 const units3mf={micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000};
 const identity3mf=[1,0,0,0,1,0,0,0,1,0,0,0];
-const fit3mf=([x,y,z])=>z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
+const fit3mf=fitsVolume;
 function path3mf(raw){
  if(typeof raw!=='string'||!raw||/[\\:\x00-\x1f\x7f]/.test(raw)||/%(?:2e|2f|5c|00)/i.test(raw)||raw.startsWith('//'))throw Error('chemin 3MF non sûr');
  const path=raw.replace(/^\//,'').replace(/\/$/,'');
@@ -1088,13 +1111,62 @@ function createViewer(){
 }
 
 let viewer;try{viewer=createViewer();}catch(e){el("viewinfo").textContent="La vue 3D est indisponible sur ce navigateur.";viewer={update(){}};}
+const infoButton=el('mat-info');
+function showHelp(open){
+ el('mat-help').hidden=!open;
+ infoButton.setAttribute('aria-expanded',String(open));
+}
+infoButton.onclick=()=>showHelp(el('mat-help').hidden);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!el('mat-help').hidden){showHelp(false);if(!el('big-view').open)infoButton.focus();}
+});
+document.addEventListener('click',e=>{
+ if(!infoButton.contains(e.target)&&!el('mat-help').contains(e.target))showHelp(false);
+});
+const stage=el('meshcanvas').closest('.stage'), dialog=el('big-view'), toggle=el('view-toggle');
+const marker=document.createComment('Emplacement aperçu');
+stage.before(marker);
+function viewLabel(open){
+ toggle.title=open?'Fermer':'Plein écran';
+ toggle.setAttribute('aria-label',open?'Fermer l’aperçu plein écran':'Agrandir l’aperçu 3D');
+}
+toggle.onclick=()=>{
+ if(dialog.open){dialog.close();return;}
+ dialog.append(stage);viewLabel(true);dialog.showModal();toggle.focus();
+};
+dialog.addEventListener('close',()=>{
+ marker.after(stage);viewLabel(false);toggle.focus({preventScroll:true});
+});
+const dropBox=el('filebox');
+const fileDrag=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+for(const type of ['dragover','drop'])window.addEventListener(type,e=>{
+ if(fileDrag(e))e.preventDefault();
+});
+dropBox.addEventListener('dragover',e=>{
+ if(!fileDrag(e)||state!=='editing')return;
+ e.preventDefault();e.dataTransfer.dropEffect='copy';dropBox.classList.add('dragging');
+});
+dropBox.addEventListener('dragleave',e=>{
+ if(!dropBox.contains(e.relatedTarget))dropBox.classList.remove('dragging');
+});
+dropBox.addEventListener('drop',e=>{
+ e.preventDefault();dropBox.classList.remove('dragging');
+ if(state!=='editing'||mode()!=='file'||!fileDrag(e))return;
+ const files=e.dataTransfer.files;
+ if(files.length!==1||!files[0].size||!/[.](stl|step|stp|3mf)$/i.test(files[0].name)){
+  el('drop-error').textContent='Dépôt refusé. Déposez un seul fichier STL, STEP ou 3MF non vide. La sélection reste inchangée.';
+  return;
+ }
+ el('file').files=files;
+ el('file').dispatchEvent(new Event('change',{bubbles:true}));
+});
 const tiers=[1,5,10,20,30];
 const eachFmt=(v)=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
 
 for(const qty of tiers){
  const tr=document.createElement('tr'), cell=document.createElement('td'), button=document.createElement('button');
  button.type='button';button.textContent=String(qty);button.setAttribute('aria-label',qty+' '+(qty===1?'pièce':'pièces'));
- button.addEventListener('click',()=>{el('qty').value=qty;render();});cell.append(button);tr.append(cell);
+ tr.addEventListener('click',()=>{if(state!=='editing')return;el('qty').value=qty;render();});cell.append(button);tr.append(cell);
  for(let i=0;i<2;i++)tr.append(document.createElement('td'));
  el('tierRows').append(tr);
 }
@@ -1121,6 +1193,8 @@ function render(){
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  renderDiagnostic(file);
  const r=compute(s), has=r.kind==='price';
+ const outside=liveDims?.every(v=>Number.isFinite(v)&&v>0)&&!fitsVolume(liveDims);
+ el('size-warning').textContent=outside?'Hors volume dans cette orientation (340 × 320 × 340 mm). Autre orientation ou découpe à étudier sur devis.':'';
  const partCount=file?(mesh?.partCount??1):1, multi=partCount>1, instanceLabel=mesh?.assemblyUncertain?'instances':'pièces';
  el('qty-label').textContent=multi?'Quantité de lots du fichier':'Quantité';
  el('tier-quantity').textContent=multi?'Lots':'Quantité';
@@ -1234,7 +1308,8 @@ el('fdm-send').addEventListener('submit',async e=>{
 });
 async function parseFile(){
  cancelAnalysis();const my=epoch,fl=el('file').files[0];loading=!!fl;fileError=false;
- el('file-name').textContent=fl?.name||'Aucun fichier sélectionné';
+ el('drop-error').textContent='';
+ el('file-name').textContent=fl?.name||'Ou déposez-le ici';
  el('file-name').title=fl?.name||'';
  el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
  if(!fl)return;
