@@ -10,7 +10,8 @@ const root=resolve(new URL('..',import.meta.url).pathname);
 const browser=process.env.CHROME_BIN||['/usr/bin/google-chrome','/usr/bin/chromium','/opt/google/chrome/chrome'].find(p=>spawnSync(p,['--version'],{stdio:'ignore'}).status===0);
 const pages=['/paiement-retour.html','/paiement-annule.html','/paiement-test-retour.html','/paiement-test-annule.html'];
 const mime={'.html':'text/html;charset=utf-8','.css':'text/css;charset=utf-8','.webp':'image/webp'};
-test('Retours Stripe : navigateur 320/390/1280, clair/sombre et paramètres non réfléchis',{skip:!browser,timeout:60000},async()=>{
+test('Retours Stripe : navigateur 320/390/1280, clair/sombre et paramètres non réfléchis',{timeout:60000},async()=>{
+ assert.ok(browser,'Chrome requis pour la recette');
  const requests=[];
  const server=createServer(async(req,res)=>{
   try{
@@ -47,7 +48,7 @@ test('Retours Stripe : navigateur 320/390/1280, clair/sombre et paramètres non 
     assert.equal(data.href,'mailto:print@orbivia.fr');assert.equal(data.cookies,'');assert.equal(data.local,0);assert.equal(data.session,0);
     assert.doesNotMatch(data.body+' '+data.html,/cs_test_SYNTHETIC|fixture@example\.invalid|payment_status|session_id|<x>/);
     assert.doesNotMatch(data.body,/paiement (?:réussi|accepté|confirmé)|commande confirmée/i);
-    assert.equal(data.body.includes('Recette TEST · Aucun débit réel'),p.includes('-test-'));
+    assert.equal(/recette test · aucun débit réel/i.test(data.body),p.includes('-test-'));
    }
   }
   assert.ok(network.every(u=>u.startsWith(origin+'/')||u==='about:blank'),JSON.stringify(network.filter(u=>!u.startsWith(origin+'/'))));

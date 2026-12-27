@@ -157,3 +157,6 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   await rm(profile,{recursive:true,force:true,maxRetries:3,retryDelay:100});
  }
 });
+
+// Recette retour paiement dans le même processus : éviter les pilotes Chrome concurrents.
+await import('../scripts/review-payment-return-browser.mjs');
