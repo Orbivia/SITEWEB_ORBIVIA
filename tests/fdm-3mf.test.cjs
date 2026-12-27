@@ -143,14 +143,14 @@ test('3MF lot : rendu réel des quantités, prix unitaire par lot et récapitula
  const program=`
  const els=new Proxy({}, {get(o,k){return o[k]??=({value:'',hidden:false,focus(){},scrollIntoView(){},reportValidity(){return true},addEventListener(){}})}});
  const el=k=>els[k];
- el('fdm-send').hidden=true;el('risk').checked=false;el('shape').value='simple';el('qty').valueAsNumber=3;
+ el('fdm-send').hidden=true;el('shape').value='simple';el('qty').valueAsNumber=3;
  el('file').files=[{name:'fixture.3mf',size:2000}];
  const tiers=[1,5,10,20,30];el('tierRows').rows=tiers.map(()=>({cells:[{firstChild:{setAttribute(){}}},{},{}]}));
  let state='editing',directReady=false,directDeliveryEnabled=true,mesh=fixtureMesh,loading=false,fileError=false;
  const root={querySelector(){return {value:'noir'}}};
  let diagnostic=null; const renderDiagnostic=()=>{};
  const mode=()=> 'file',selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
- const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6;
+ const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6,STEP_DIRECT_ENABLED=false;
  `;
  const fixture=vm.runInNewContext(
  source.slice(source.indexOf('const colors='),source.indexOf('const limitBytes='))+
@@ -179,7 +179,7 @@ test('3MF lot : rendu réel des quantités, prix unitaire par lot et récapitula
 
 test('Pré-analyse : annuler une lecture obsolète, masquer le diagnostic en mode dimensions et recalculer au retour',async()=>{
  const code=source.slice(source.indexOf('function cancelAnalysis()'),source.indexOf('const mode=()=>root.querySelector'))+
- source.slice(source.indexOf('async function parseFile()'),source.indexOf("el('risk').addEventListener('change',render);"))+
+ source.slice(source.indexOf('async function parseFile()'),source.indexOf("el('geometry-highlight').addEventListener('change'"))+
  source.slice(source.indexOf('function handleMode()'),source.indexOf("root.addEventListener('input',e=>{if(e.target.name==='mode')"));
  const fixture=vm.runInNewContext(`
  let epoch=0,mesh=null,loading=false,fileError=false,diagnostic=null,diagnosticController=null,selectedMode='file',showDiagnosticTint=true;

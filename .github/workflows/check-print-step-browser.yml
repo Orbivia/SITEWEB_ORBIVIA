@@ -31,4 +31,13 @@ jobs:
         with:
           node-version: '22'
       - name: Tester la page réelle et mesurer l’analyse STEP
+        env:
+          ORBIVIA_PREVIEW_DIR: artifacts/print-review
         run: node scripts/review-step-browser.mjs
+      - name: Archiver les écrans de recette
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: print-responsive-review
+          path: artifacts/print-review/*.png
+          if-no-files-found: warn

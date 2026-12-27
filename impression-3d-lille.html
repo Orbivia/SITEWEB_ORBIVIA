@@ -127,10 +127,8 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 .intro .print-subtitle{font-size:clamp(14px,1.8vw,16px);font-weight:550;color:var(--muted)}
 #palette .color-option{position:relative;min-height:80px;padding-top:20px}
 #palette .color-option>.color-discount{position:absolute;z-index:1;right:3px;top:3px;white-space:nowrap;font-size:10px;font-weight:800;line-height:1.15;padding:2px 4px;border-radius:999px;color:#422d00;background:#f4b51c;border:1px solid #b57a00;width:auto;height:auto;box-shadow:none}
-.palette-note{display:flex;flex-wrap:wrap;gap:4px 12px;color:var(--muted);font-size:12px;line-height:1.3;margin:7px 0 0}
-.palette-note p{font-size:inherit;margin:0!important}
-.risk-check{display:flex;gap:8px;align-items:center;margin:10px 0;min-height:44px;font-size:12px;font-weight:500;cursor:pointer;color:#4b5056}
-.risk-check input[type=checkbox]{flex:0 0 auto;width:18px;height:18px;margin:0;padding:0;accent-color:var(--accentText)}
+.file-meta{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 6px}
+.file-meta #step-licence{font-size:11px;text-decoration:underline;text-underline-offset:2px;color:var(--muted)}
 #quoteHelp:empty{display:none}
 .stagefoot{justify-content:space-between}
 .stagefoot .orbit{margin-left:auto}
@@ -139,7 +137,6 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 #geometry-check{order:-1;border:1px solid var(--line);border-left:3px solid #aeb8bf;padding:12px 14px;background:#fff;font-size:13px;color:var(--ink);min-width:0;overflow-wrap:anywhere}
 #geometry-check[data-status=blocked]{border-left-color:#b84338}
 #geometry-check[data-status=warning],#geometry-check[data-status=not_executed]{border-left-color:var(--amber)}
-#geometry-check[data-status=ok]{border-left-color:#3b8560}
 #geometry-title{font-size:14px;font-weight:650;margin:0}
 #geometry-note{color:var(--muted);font-size:12px;margin:6px 0 0}
 #geometry-issues{margin:8px 0 0;padding-left:19px}
@@ -174,11 +171,17 @@ footer.site-footer a:hover{text-decoration:underline}
 .print-service-info p{color:var(--muted);font-size:14px;margin:6px 0 10px}
 .print-service-info details{margin:14px 0;font-size:13px;color:var(--muted)}
 .print-service-info summary{cursor:pointer;font-weight:600;min-height:28px}
-.print-service-info .machines{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-.print-service-info .machines article{padding:9px;border:1px solid var(--line);background:var(--soft)}
-.print-service-info .machines img{width:100%;height:auto;max-height:110px;object-fit:contain}
-.print-service-info .machines h3{margin:4px 0;font-size:14px}
-.print-service-info .machines p{font-size:12px;margin:0}
+.print-service-info .machines{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:14px 2px;background:#f7f7f7;border-radius:12px;container-type:inline-size}
+.print-service-info .machines article{text-align:center;min-width:0;line-height:1.35;color:var(--ink)}
+/* Cadrages des visuels carrés. Garder les machines entières, sans cartouches commerciaux. */
+.print-service-info .machine{position:relative;overflow:hidden;width:90%;max-width:118px;aspect-ratio:7/9;margin:0 auto 8px}
+.print-service-info .machines img{position:absolute;width:171.43%;max-width:none;height:auto;left:50%;transform:translateX(-50%);top:-16%}
+.print-service-info .h2s-plus img{top:-19%;left:47%}
+.print-service-info .p1s-plus img{top:-19%}
+.print-service-info .ele img{width:123%;top:2%;mix-blend-mode:multiply;clip-path:inset(0 20%)}
+.print-service-info .machines h3{margin:3px 0 0;font-size:clamp(11px,3cqw,14px);letter-spacing:-.03em}
+.print-service-info .machines small,.print-service-info .machines p{font-size:clamp(10px,2.4cqw,12px);margin:0;color:var(--muted)}
+@container (max-width:500px){.machines h3 span{display:block}.print-service-info .machines p{display:none}}
 .print-service-info .service-case{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-content:start;gap:12px;text-decoration:none;color:var(--ink)}
 .print-service-info .service-case img{width:100%;height:auto;max-height:180px;object-fit:contain}
 .print-service-info .service-case div{display:flex;flex-direction:column;justify-content:center;gap:4px;font-size:13px}
@@ -217,6 +220,104 @@ footer.site-footer a:hover{text-decoration:underline}
  .stage .stagehead,.stage .stagefoot{padding:9px 12px}
  .wrap .intro{padding-block:14px}
 }
+
+/* Pièce au premier plan : ajustement réel de la caméra, familles et types. */
+.wrap .layout{grid-template-columns:minmax(0,.82fr) minmax(0,1.18fr)}
+.layout .right .stage{grid-template-rows:auto clamp(350px,38vw,520px) auto}
+.stage .stagehead,.stage .stagefoot{padding:10px 15px}
+.stage:after{opacity:.42}
+.family-choice{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px;margin-bottom:8px}
+.family-choice label,.material-types label{position:relative;min-width:0;margin:0;cursor:pointer}
+.family-choice input,.material-types input{position:absolute;inset:0;opacity:0;width:100%;height:100%;margin:0;cursor:pointer}
+.family-choice span,.material-types span{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid #c8cfd4;border-radius:8px;text-align:center;padding:8px 4px;background:white;color:#24303b;font-weight:650;font-size:14px}
+.family-choice span{font-size:16px;min-height:47px}
+.family-choice input:checked+span{background:#26323d;border-color:#26323d;color:white}
+.material-types input:checked+span{background:#fff3d4;border-color:#bf8500;color:#6b4900;box-shadow:inset 0 0 0 1px #bf8500}
+.family-choice input:focus-visible+span,.material-types input:focus-visible+span{outline:3px solid #165db4;outline-offset:3px}
+#form .material-types{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#form #types-petg{grid-template-columns:repeat(2,minmax(0,1fr))}
+#form #material{margin-top:9px}
+.stage .orbit button{width:44px;height:44px;min-width:44px;min-height:44px;font-size:18px}
+@media(max-width:850px){
+ main.wrap{padding-inline:16px}
+ .wrap .layout{grid-template-columns:minmax(0,1fr);grid-auto-flow:row;gap:12px}
+ .layout #form>fieldset:first-child{grid-row:1;grid-column:1;order:-4;margin-bottom:0}
+ .layout .right .stage{grid-row:2;grid-column:1;order:-3;grid-template-rows:auto clamp(280px,80vw,430px) auto}
+ .layout .right #panel{grid-area:auto;order:4}
+ .layout #form .materials{order:1}
+ .layout #form .tints{order:2}
+ .layout #form .qty-line{order:3}
+ .layout #form .choice{gap:4px 12px}
+ .layout #form .choice label{font-size:13px;line-height:1.35}
+ .wrap .intro{padding-block:10px}
+ .stage .stagehead{font-size:10px}
+ .stage .stagehead,.stage .stagefoot{padding:7px 10px}
+ .stagefoot #viewinfo{font-size:12px}
+ .stagefoot .orbit{gap:4px}
+}
+
+ 
+#form .family-choice{grid-template-columns:1fr 1fr 1.28fr;margin:0}
+#form .family-choice span{height:52px;flex-direction:column;line-height:1.25;font-size:clamp(12px,3.5vw,15px)}
+#form .family-choice small{font-size:11px;font-weight:500}
+#form .family-choice input:checked+span{background:#ffbb26;color:#18212b;border-color:#e7a116}
+#form .tints #palette{grid-template-columns:repeat(5,minmax(0,1fr));gap:5px}
+#form #palette .color-option{grid-template-rows:29px 16px 14px;padding:17px 1px 5px;min-height:84px;gap:1px}
+#form #palette .color-option:has(input[value="perso"]){grid-column:span 2}
+@media(max-width:355px){
+ #form #palette .color-option:has(input[value="perso"][data-material="pla"]){grid-column:span 3}
+ #form #palette:has(input[data-material="petg"]){grid-template-columns:repeat(5,minmax(0,1fr))}
+}
+#form #palette .color-chip{width:26px;height:26px}
+#form #palette .color-caption{font-size:11px;font-weight:600;line-height:1.1}
+#form #palette .finish{display:block;width:100%;height:auto;box-shadow:none;background:none;border-radius:0;text-align:center;font-size:10px;color:#505d69;line-height:1}
+#form #palette .color-option:has(input:checked){outline:1px solid #ca8700}
+#panel #contact.cta{width:100%;justify-content:center;text-align:center}
+#form #material-tds-row{margin-top:11px;font-size:13px}
+#form #material{margin-top:10px}
+@media(max-width:355px){#form .tints #palette{grid-template-columns:repeat(4,minmax(0,1fr))}}
+
+#form .dragging .upload-control{outline:2px solid #d38c00;background:#fff2c9}
+#drop-error,#size-warning{color:#8e3800;font-size:13px;font-weight:600;margin:6px 0}
+#size-warning{order:-2}
+#drop-error:empty,#size-warning:empty{display:none}
+#form .materials legend{display:flex;align-items:center;gap:6px}
+#mat-info{display:inline-grid;place-items:center;min-width:32px;height:32px;background:transparent;border:0;padding:0;cursor:pointer}
+#mat-info span{font:bold 14px Georgia,serif;color:#26323d;border:1px solid #bd810e;background:#ffefc4;border-radius:50%;width:19px;height:19px;line-height:17px}
+#mat-help{font-size:13px;line-height:1.55;border:1px solid #ebd5a5;border-radius:10px;padding:12px;background:#fffaee;margin:0 0 12px}
+#tierRows tr{cursor:pointer}
+#tierRows tr:has([aria-pressed=true]){background:#fff1cf}
+#tierRows tr:hover{background:#fff7e7}
+#tierRows td{height:44px}
+#view-toggle{display:grid;place-items:center;flex:none;width:36px;height:36px;border-radius:50%;color:white;background:#18232c66;border:1px solid #ffffff60;cursor:pointer;padding:0}
+.stagehead #viewcolor{margin-left:auto;max-width:48%}
+.stagehead{gap:9px}
+#big-view{padding:0;border:0;max-width:none;max-height:none;width:100vw;height:100dvh;background:#23313d}
+#big-view .stage{display:grid;grid-template-rows:auto minmax(0,1fr) auto;width:100%;height:100%;min-height:0;border:0;border-radius:0;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#big-view #view-toggle svg,html:has(#big-view[open]){overflow:hidden}
+#big-view #view-toggle svg{display:none}
+#big-view #view-toggle:after{content:'×';font-size:26px;line-height:1}
+
+/* La zone d’import compacte laisse place au visualiseur après sélection. */
+.layout .right .stage:has(#import-zone:not([hidden])){display:block;min-height:0;height:168px;background:#fafbfc;border:1px solid #d5dce2;border-radius:13px}
+.stage:has(#import-zone:not([hidden])) :is(.stagehead,.stagefoot,#meshcanvas),
+.stage:has(#import-zone:not([hidden]))::after,.stage:has(#import-zone:not([hidden]))::before{display:none}
+#import-zone:not([hidden]){position:absolute;inset:0;display:grid;grid-template-columns:auto auto;place-content:center;align-items:center;gap:4px 18px;cursor:pointer;z-index:3;color:#18212b;transition:background .15s}
+#import-zone svg{grid-row:1/4;width:56px;height:56px;padding:13px;background:#fff0c8;color:#8a5700;border-radius:50%}
+#import-zone strong{font-size:20px;letter-spacing:-.03em;line-height:1.25}
+#import-zone span{color:#4d5862;font-size:14px;font-weight:400}
+#import-zone small{font-size:11px;font-weight:600;letter-spacing:.07em;color:#586572}
+.stage.dragging,#import-zone:hover,.layout:has(#file:focus-visible) #import-zone{outline:2px solid #e7a116;outline-offset:-2px;border-radius:inherit}
+.stage.dragging #import-zone,#import-zone:hover{background:#fffaed}
+#filebox:not(:has(#replace-file:not([hidden]))) .file-meta{display:none}
+#replace-file[hidden]{display:none}
+@media(max-width:850px){.layout .right .stage:has(#import-zone:not([hidden])){height:108px}
+ #import-zone:not([hidden]){gap:3px 14px}
+ #import-zone svg{width:44px;height:44px;padding:10px}
+ #import-zone strong{font-size:17px}
+ #import-zone span{font-size:13px}
+ #import-zone small{font-size:10px}
+}
 </style><script defer src="/js/site.js?v=20261221-nav"></script><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
@@ -234,30 +335,39 @@ footer.site-footer a:hover{text-decoration:underline}
 <a href="/outils/">Outils</a>
 <a href="/contact.html" class="nav-cta">Demander un devis <span aria-hidden="true">→</span></a>
 </nav></header>
-<main id="contenu" class="wrap"><div class="intro" id="titre"><h1>Orbivia Print</h1><p class="print-subtitle">Impression 3D à Wattignies, près de Lille</p></div>
+<dialog id="big-view" aria-label="Aperçu 3D plein écran"></dialog><main id="contenu" class="wrap"><div class="intro" id="titre"><h1>Orbivia Print</h1><p class="print-subtitle">Impression 3D à Wattignies, près de Lille</p></div>
 <section id="receipt" tabindex="-1" aria-labelledby="done-title" hidden>
 <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#e1f4e9"/><path d="m13 24 7 7 15-15" fill="none" stroke="#14633f" stroke-width="3"/></svg>
-<h2 id="done-title">Demande envoyée</h2><p>Votre demande de devis a été transmise à Orbivia.</p>
+<h2 id="done-title">Demande envoyée</h2><p>Nous vous transmettrons votre devis sous 24 h.</p>
 <p id="reference"></p><a class="cta" href="impression-3d-lille.html">Nouvelle demande</a>
 </section>
 <div class="layout"><form id="form" autocomplete="off">
-<fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Importer un STL, STEP ou 3MF</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
-<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control"><span class="upload-action">Choisir un fichier 3D</span><span id="file-name" class="upload-filename">Aucun fichier sélectionné</span></label><p class="hint" id="file-help" hidden></p><p id="fileinfo" class="status" role="status"></p><a id="step-licence" class="hint" href="/js/vendor/occt-0.0.23/notice.html" hidden>Licences STEP</a></div>
+<fieldset><legend>Votre pièce</legend><div class="choice"><label id="fichier"><input name="mode" type="radio" value="file" checked> Fichier 3D</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
+<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control" id="replace-file" hidden><span class="upload-action">Changer de fichier</span><span id="file-name" class="upload-filename"></span></label><p id="drop-error" role="alert"></p><p class="hint" id="file-help" hidden></p><div class="file-meta"><p id="fileinfo" class="status" role="status"></p><a id="step-licence" class="hint" href="/js/vendor/occt-0.0.23/notice.html" aria-label="Licence du convertisseur STEP" hidden>Licence</a></div></div>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
 <div hidden id="dims" class="grid" style="margin-top:12px"><label>Longueur (mm)<input id="x" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Largeur (mm)<input id="y" type="number" step="any" min="1" max="2000" inputmode="decimal"></label><label>Hauteur (mm)<input id="z" type="number" step="any" min="1" max="2000" inputmode="decimal"></label></div>
 </fieldset>
-<div class="mobile-estimate"><div><span>Votre estimation</span><strong id="mobile-price">Prix indicatifs</strong></div><a href="#panel">Détail ↓</a></div>
-<fieldset class="materials"><legend>Matière</legend>
-<div class="resins">
-<label><input type="radio" name="stock" value="pla" checked><span><b>PLA Basic</b>Maquettes et prototypes</span></label>
-<label><input type="radio" name="stock" value="petg"><span><b>PETG Basic</b>Pièces fonctionnelles</span></label>
+<p id="size-warning" role="status"></p><div class="mobile-estimate"><div><span>Votre estimation</span><strong id="mobile-price">Prix indicatifs</strong></div><a href="#panel">Détail ↓</a></div>
+<fieldset class="materials"><legend>Matière <button type="button" id="mat-info" aria-expanded="false" aria-controls="mat-help" aria-label="Comparer le PLA et le PETG"><span aria-hidden="true">i</span></button></legend>
+<div id="mat-help" hidden><b>PLA</b> · Maquettes et prototypes d’intérieur. Bon rendu des détails.<br><b>PETG</b> · Pièces fonctionnelles. Plus résistant aux chocs et à la chaleur que le PLA.<br><b>Autre matière</b> · Décrivez votre usage pour un devis adapté.</div>
+<div class="family-choice" role="group" aria-label="Famille de filament">
+<label><input type="radio" name="family" value="pla" checked><span>PLA</span></label>
+<label><input type="radio" name="family" value="petg"><span>PETG</span></label>
+<label><input type="radio" name="family" value="other"><span>Autre matière<small>Sur devis →</small></span></label>
 </div>
-<select id="material" aria-label="Autres filaments sur devis">
-<option value="">Autres filaments · sur devis</option>
-<optgroup label="Finitions au catalogue · sur devis">
-<option value="plaPure">PLA Pure</option>
-<option value="petgMatte">PETG Matte</option>
-<option value="plaSilk">PLA Silk+</option></optgroup>
+<div hidden>
+<div class="resins material-types" id="types-pla" role="group" aria-label="Type de PLA">
+<label><input type="radio" name="stock" value="pla" checked aria-label="PLA Basic"><span>Basic</span></label>
+<label><input type="radio" name="stock" value="plaPure" aria-label="PLA Pure"><span>Pure</span></label>
+<label><input type="radio" name="stock" value="plaSilk" aria-label="PLA Silk+"><span>Silk+</span></label>
+</div>
+<div class="resins material-types" id="types-petg" role="group" aria-label="Type de PETG" hidden>
+<label><input type="radio" name="stock" value="petg" aria-label="PETG Basic"><span>Basic</span></label>
+<label><input type="radio" name="stock" value="petgMatte" aria-label="PETG Matte"><span>Matte</span></label>
+</div>
+</div>
+<select hidden id="material" aria-label="Autres filaments sur devis">
+<option selected disabled value="">Autres filaments · sur devis</option>
 <optgroup label="Autres filaments · sur devis et disponibilité à confirmer">
 <option value="abs">ABS · pièces résistantes aux chocs</option>
 <option value="asa">ASA · extérieur et UV</option>
@@ -266,49 +376,51 @@ footer.site-footer a:hover{text-decoration:underline}
 <option value="pc">PC · résistance thermique</option>
 <option value="cf">Filament chargé · carbone ou verre</option>
 <option value="other">Autre ou à déterminer</option></optgroup></select>
-<p class="hint" id="material-tds-row" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique PLA Basic · PDF ↗</a></p>
+<p class="hint" id="other-help" hidden>Importez une pièce ou saisissez ses dimensions pour demander un devis. <a href="/contact.html?projet=Impression%203D#contact-form">Demande sans dimensions</a></p>
 </fieldset>
-<fieldset class="tints"><legend>Couleur <span id="tintName"></span></legend>
-<div id="palette" role="group" aria-label="Teintes du filament"></div><div class="palette-note"><p id="color-availability">Disponibilité au devis.</p><p id="stock-offer">Remises cumulables.</p></div>
+<fieldset class="tints"><legend>Couleur et finition <span id="tintName"></span></legend>
+<div id="palette" role="group" aria-label="Teintes du filament"></div>
+<p class="hint" id="material-tds-row" aria-live="polite" hidden><a id="material-tds" target="_blank" rel="noopener noreferrer">Fiche technique PLA Basic · PDF ↗</a></p>
 <label id="customBox" hidden>Teinte souhaitée ou référence (facultatif)<input id="custom" maxlength="60" placeholder="Ex. RAL 5015"></label>
 </fieldset>
 <div class="qty-line"><label for="qty" id="qty-label">Quantité</label><div class="stepper"><button type="button" id="less" aria-label="Retirer une pièce">−</button><input id="qty" type="number" inputmode="numeric" min="1" max="9999" step="1" value="1"><button type="button" id="more" aria-label="Ajouter une pièce">+</button></div></div>
-<!-- Le contrôle de l'usage critique est placé près de la demande, dans le panneau devis. -->
 
 </form>
 <div class="right"><aside id="panel"><div class="eyebrow">Estimation du lot · Hors livraison</div><h2 id="headline" aria-live="polite">Prix indicatifs</h2><p id="message"></p>
 <div id="tierBox"><table class="tiers"><caption class="sr">Comparer les prix en fonction de la quantité</caption><thead><tr><th scope="col" id="tier-quantity">Quantité</th><th scope="col">Total HT</th><th scope="col" id="tier-unit">Par pièce HT</th></tr></thead><tbody id="tierRows"></tbody></table></div>
-<label id="risk-choice" class="risk-check" hidden><input type="checkbox" id="risk"> Pièce à usage réglementé ou critique</label>
 <a id="contact" class="cta" href="/contact.html#contact-form">Demander un devis ›</a>
 <p id="quoteHelp" class="caveat" role="status"></p><form id="fdm-send" class="send-form" enctype="multipart/form-data" hidden>
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
-<input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><input type="hidden" name="risk" id="send-risk">
+<input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><!-- v2 : 0 = aucune déclaration volontaire ; jamais une attestation d’absence de risque. --><input type="hidden" name="risk" id="send-risk" value="0">
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
-<label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600"></textarea>
+<label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600" placeholder="Usage ou contraintes particulières"></textarea>
 <p id="send-file" class="hint"></p>
 <p class="hint">Fichier et demande transmis uniquement à l’envoi. Pas de document confidentiel. <a href="https://orbivia.fr/confidentialite.html">Confidentialité</a></p>
 <button type="submit" class="cta" id="send-go">Envoyer ma demande ›</button>
 </form>
 <p id="send-status" role="alert" tabindex="-1"></p>
 <a id="mailFallback" class="risk" hidden>Contacter Orbivia par e-mail</a></aside><section class="stage" aria-label="Visualisation 3D">
-<div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span></div>
+<label for="file" id="import-zone">
+<svg aria-hidden="true" width="46" height="46" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M24 30V6m-9 9 9-9 9 9M7 29v8q0 4 4 4h26q4 0 4-4v-8"/></svg>
+<strong>Ajouter un fichier 3D</strong><span>ou glissez-le ici</span><small>STL · STEP · 3MF</small></label>
+<div class="stagehead"><span id="viewlabel">APERÇU 3D</span><span id="viewcolor">Couleur</span><button type="button" id="view-toggle" aria-label="Agrandir l’aperçu 3D" title="Plein écran"><svg width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 8V2h6m4 0h6v6m0 4v6h-6m-4 0H2v-6"/></svg></button></div>
 <canvas id="meshcanvas" tabindex="0" role="img"></canvas>
 <div class="stagefoot"><span id="viewinfo"></span><div class="orbit"><button type="button" aria-label="Dézoomer" data-orbit="out">−</button><button type="button" aria-label="Zoomer" data-orbit="in">+</button><button type="button" aria-label="Réinitialiser la vue" data-orbit="reset" title="Réinitialiser la vue">↺</button></div></div></section>
-<section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
+<div id="geometry-live" class="sr" role="status"></div><section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
 <h2 id="geometry-title">Pré-analyse géométrique</h2>
 <ul id="geometry-issues"></ul>
 <div id="geometry-controls" hidden><label><input id="geometry-highlight" type="checkbox" checked> Afficher les alertes sur le modèle</label><span id="geometry-red" hidden><i class="geometry-swatch error"></i> Défaut du maillage</span><span id="geometry-orange" hidden><i class="geometry-swatch warning"></i> Point à vérifier</span></div>
-<p id="geometry-note">Contrôle indicatif dans l’orientation du fichier. Validation dans Bambu Studio avant devis.</p>
+<p id="geometry-note">Contrôle indicatif. Validation technique avant devis.</p>
 </section>
 </div></div>
 <p class="note">Minimum 12 € HT · Remise série jusqu’à 20 %. Hors supports, modélisation et livraison. Prix confirmé au devis.</p><div class="print-service-info" id="print-service-info">
 <section id="cas"><h2>L’atelier</h2><p>Impression filament et résine, de la pièce unique à la petite série.</p>
 <a class="text-link" href="contact.html?projet=Impression%203D#contact-form">Résine ou conception sur mesure →</a>
 <details><summary>Voir les imprimantes</summary><div class="machines">
-  <article><div class="machine h2c"><img width="600" height="600" loading="lazy" src="img/atelier/h2c.webp" alt=""></div><small>Bambu Lab</small><h3>H2C + AMS</h3><p>Multi-matériaux</p></article>
-  <article><div class="machine h2s-plus"><img width="600" height="600" loading="lazy" src="img/atelier/h2s-plus.webp" alt=""></div><small>Bambu Lab</small><h3>H2S + AMS</h3><p>Grand format</p></article>
-  <article><div class="machine p1s-plus"><img width="600" height="600" loading="lazy" src="img/atelier/p1s-plus.webp" alt=""></div><small>Bambu Lab</small><h3>P1S + AMS</h3><p>Petites séries</p></article>
-  <article><div class="machine ele"><img width="600" height="600" loading="lazy" src="img/atelier/ele.webp" alt=""></div><small>Elegoo</small><h3>Saturn 4 Ultra</h3><p>Résine · détails fins</p></article>
+  <article><div class="machine h2c"><img width="600" height="600" loading="lazy" src="img/atelier/h2c.webp" alt=""></div><small>Bambu Lab</small><h3>H2C <span>+ AMS</span></h3><p>Multi-matériaux</p></article>
+  <article><div class="machine h2s-plus"><img width="600" height="600" loading="lazy" src="img/atelier/h2s-plus.webp" alt=""></div><small>Bambu Lab</small><h3>H2S <span>+ AMS</span></h3><p>Grand format</p></article>
+  <article><div class="machine p1s-plus"><img width="600" height="600" loading="lazy" src="img/atelier/p1s-plus.webp" alt=""></div><small>Bambu Lab</small><h3>P1S <span>+ AMS</span></h3><p>Petites séries</p></article>
+  <article><div class="machine ele"><img width="600" height="600" loading="lazy" src="img/atelier/ele.webp" alt=""></div><small>Elegoo</small><h3>Saturn 4 <span>Ultra</span></h3><p>Résine · détails fins</p></article>
  </div>
  <small>Visuels des imprimantes Bambu Lab et Elegoo</small></details>
 </section>
@@ -319,7 +431,7 @@ footer.site-footer a:hover{text-decoration:underline}
 </main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-prestations.html">Conditions générales</a><a href="/confidentialite.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a></nav></footer>
 <script type="module">
 'use strict';
-import {analyzePrintabilityAsync} from './js/printability.mjs';
+import {analyzePrintabilityAsync} from './js/printability.mjs?v=20261226-neutral';
 // Teintes des références physiquement recensées. Codes/couleurs : catalogue officiel Bambu Lab.
 // Le volume en stock et la disponibilité ne sont pas estimés à partir de cette palette.
 const colors={
@@ -373,14 +485,15 @@ function displayColorRef(material,color){
 const mats={
  pla:{label:'PLA Basic',gram:0.06,density:1.24,flow:9,tds:'https://store.bblcdn.eu/s8/default/073e722a4aa44f7cbfdc419d597475cc/Bambu_PLA_Basic_Technical_Data_Sheet.pdf'},
  petg:{label:'PETG Basic',gram:0.08,density:1.27,flow:7,tds:'https://store.bblcdn.com/s7/default/696ec1d873084d049c735f3defc4610c/Bambu_PETG_Basic_Technical_Data_Sheet.pdf'},
- plaPure:{label:'PLA Pure',tds:'https://store.bblcdn.com/s7/default/27097dd1552447c9819dd18da9489cc3/PLA_PURE_TDS_26-11-4.pdf'},
+ plaPure:{label:'PLA Pure',gram:0.06,density:1.24,flow:4.3,tds:'https://store.bblcdn.com/s7/default/27097dd1552447c9819dd18da9489cc3/PLA_PURE_TDS_26-11-4.pdf'},
  petgMatte:{label:'PETG Matte',tds:'https://store.bblcdn.com/s7/default/cce5108890a648e8ba6674747cb00086/PETG_Matte.pdf'},
- plaSilk:{label:'PLA Silk+',tds:'https://store.bblcdn.com/s7/default/3d4344cb7ecc4daf98a0d53c2fdb39b4/Bambu_PLA_Silk__Technical_Data_Sheet.pdf'},
+ plaSilk:{label:'PLA Silk+',gram:0.06,density:1.27,flow:4.3,tds:'https://store.bblcdn.com/s7/default/3d4344cb7ecc4daf98a0d53c2fdb39b4/Bambu_PLA_Silk__Technical_Data_Sheet.pdf'},
  abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}
 };
 const limitBytes=20*1024*1024;
 const directLimit=5000000;
 import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261226b';
+import { STEP_DIRECT_ENABLED } from './js/delivery-config.mjs?v=20261226-step2';
 const directDeliveryEnabled=deliveryEnabled();
 const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
 const estimates=new WeakMap();
@@ -421,10 +534,11 @@ function sections(mesh){
 
 const round=(v)=>Math.round(v*10)/10;
 const fmt=(v)=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR',maximumFractionDigits:0}).format(v);
+function fitsVolume([x,y,z]){return z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));}
 function compute(s){
  const m=mats[s.material];
  if(!m) return {kind:'contact',reason:'Filament à confirmer.'};
- if(!m.gram) return {kind:'contact',reason:'Ce filament est traité sur devis. Nous vérifions le matériau et les conditions d’impression selon votre pièce.'};
+ if(!m.gram) return {kind:'contact',reason:'Prix confirmé au devis.'};
  if(s.risk) return {kind:'contact',reason:'Cet usage demande une étude préalable. Décrivez les contraintes : aucun prix automatique ne serait fiable ici.'};
  if(!Object.hasOwn(colors[s.material]??{},s.color)) return {kind:'contact',reason:'La teinte exacte et sa disponibilité sont à confirmer sur devis.'};
  if(s.qty>30||(s.mesh?.partCount??1)*s.qty>30) return {kind:'contact',reason:'Pour plus de 30 pièces au total, nous chiffrons la série sur devis.'};
@@ -434,7 +548,7 @@ function compute(s){
  if(s.mesh?.manualReason)return {kind:'contact',reason:s.mesh.manualReason};
  if(!Number.isInteger(s.qty)||s.qty<1||!s.dims?.every(x=>Number.isFinite(x)&&x>=1&&x<=2000)) return {kind:'pending',reason:'Indiquez les trois dimensions ou choisissez un fichier, ainsi qu’une quantité entière.'};
  const [x,y,z]=s.dims;
- const fit=z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
+ const fit=fitsVolume(s.dims);
  if(!fit) return {kind:'contact',reason:'La pièce dépasse le volume d’impression (340 × 320 × 340 mm) dans cette orientation. Demandez un devis pour vérifier si une autre orientation ou une découpe est possible.'};
  const outer=x*y*z;
  let plastic;
@@ -450,7 +564,7 @@ function compute(s){
  const grams=plastic*m.density/1000;
  const hours=(plastic/m.flow*1.15+Math.ceil(z/layer)*1.5+300)/3600;
  const discount=Math.min(20,s.qty-1);
- const stockDiscount=['noir','blanc'].includes(s.color)?10:0;
+ const stockDiscount=hasStockBadge(s.material,s.color)?10:0;
  const gross=s.qty*(hours*machineRate+grams*m.gram);
  // Les deux remises sont successives, puis arrondi à l'euro supérieur et minimum de commande.
  const total=Math.max(minimum,Math.ceil(gross*(100-discount)*(100-stockDiscount)/10000));
@@ -470,6 +584,11 @@ function bounds(){
  function finish(scale=1,allowFlat=false){const dims=mx.map((n,i)=>(n-mn[i])*scale);if(!count||!dims.every(x=>Number.isFinite(x)&&(allowFlat?x>=0:x>0))||!dims.some(x=>x>0))throw Error('volume absent');return {dims,volume:Math.abs(vs)/6*scale**3,preview:Float32Array.from(preview,x=>x*scale),center:mx.map((v,i)=>(v+mn[i])*scale/2)};}
  return {add,finish};
 }
+function eligibleStepTransport(mesh,diagnostic,fileError){
+ if(fileError||!mesh||!diagnostic||diagnostic.blocking||!['ok','warning'].includes(diagnostic.status)||!['','assembly'].includes(mesh.stepReview))return false;
+ const d=mesh.dims;if(!Array.isArray(d)||d.length!==3||!d.every(v=>Number.isFinite(v)&&v>=1))return false;
+ const [x,y,z]=d;return z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
+}
 function stl(buf){
  const array=new DataView(buf), out=bounds(), n=buf.byteLength>=84?array.getUint32(80,true):0;
  if(n>0&&84+50*n===buf.byteLength){for(let i=0;i<n;i++){const p=96+50*i;const v=[];for(let j=0;j<3;j++)v.push([0,1,2].map(k=>array.getFloat32(p+j*12+k*4,true)));out.add(...v);}return out.finish();}
@@ -480,7 +599,7 @@ function stl(buf){
 const core3mf='http://schemas.microsoft.com/3dmanufacturing/core/2015/02',production3mf='http://schemas.microsoft.com/3dmanufacturing/production/2015/06';
 const units3mf={micron:.001,millimeter:1,centimeter:10,inch:25.4,foot:304.8,meter:1000};
 const identity3mf=[1,0,0,0,1,0,0,0,1,0,0,0];
-const fit3mf=([x,y,z])=>z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
+const fit3mf=fitsVolume;
 function path3mf(raw){
  if(typeof raw!=='string'||!raw||/[\\:\x00-\x1f\x7f]/.test(raw)||/%(?:2e|2f|5c|00)/i.test(raw)||raw.startsWith('//'))throw Error('chemin 3MF non sûr');
  const path=raw.replace(/^\//,'').replace(/\/$/,'');
@@ -703,14 +822,14 @@ async function model3mf(buf){
   const plateNodes=all('plate');if(plateNodes.length)plates=Math.max(plates,plateNodes.length);
   const instanceCount=all('model_instance').length;
   if(instanceCount&&instanceCount!==items.length&&instanceCount!==parts.length)manual.add('Implantation du plateau à vérifier.');
-  if(all('part').some(p=>p.hasAttribute('subtype')&&p.getAttribute('subtype')!=='normal_part'))manual.add('Modificateurs ou volumes auxiliaires Bambu : sur devis.');
+  if(all('part').some(p=>p.hasAttribute('subtype')&&p.getAttribute('subtype')!=='normal_part'))manual.add('Modificateurs ou volumes auxiliaires : sur devis.');
   const extruders=new Set(all('metadata').filter(e=>e.getAttribute('key')==='extruder').map(e=>e.getAttribute('value')).filter(v=>Number(v)>0));
   if(extruders.size>1)manual.add('Projet multimatériau : sur devis.');
   }catch{manual.add('Métadonnées du projet illisibles : sur devis.');}
  }
  if(plates>1)manual.add('Projet multi-plateaux : chiffrage après analyse.');
- if(parts.some(p=>!fit3mf(p.dims)))manual.add('Une pièce dépasse le volume imprimable de la H2S.');
- if(plates===1&&!fit3mf(result.dims))manual.add('L’implantation du lot dépasse le volume de la H2S.');
+ if(parts.some(p=>!fit3mf(p.dims)))manual.add('Une pièce dépasse le volume d’impression.');
+ if(plates===1&&!fit3mf(result.dims))manual.add('Le lot dépasse le volume d’impression.');
  if(parts.length>1){
   const floor=Math.min(...parts.map(p=>p.center[2]-p.dims[2]/2));
   if(parts.some(p=>p.center[2]-p.dims[2]/2-floor>.3))manual.add('Pièces à hauteurs différentes : supports et implantation à vérifier.');
@@ -779,13 +898,16 @@ function previewRanges(mesh){
 }
 function renderDiagnostic(file){
  const panel=el('geometry-check');
- panel.hidden=!file||!mesh;
- if(panel.hidden){panel.dataset.status='idle';return;}
+ if(!file||!mesh){panel.hidden=true;panel.dataset.status='idle';el('geometry-live').textContent='';return;}
  const title=el('geometry-title'), list=el('geometry-issues');
  list.replaceChildren();
  const status=diagnostic?.status||'pending';
  panel.dataset.status=status;
- title.textContent=({pending:'Pré-analyse en cours…',blocked:'Maillage à vérifier · Sur devis',warning:'Points à vérifier',not_executed:'Pré-analyse limitée',ok:'Aucun défaut détecté lors du contrôle'})[status]||'Pré-analyse géométrique';
+ panel.hidden=status==='ok'||status==='pending';
+ // Keep actual analysis state and screen-reader status independent of visual warnings.
+ const spoken=status==='ok'?'Contrôle indicatif terminé.':status==='pending'?'Pré-analyse en cours.':'';
+ if(el('geometry-live').textContent!==spoken)el('geometry-live').textContent=spoken;
+ title.textContent=({blocked:'Maillage à vérifier · Sur devis',warning:'Points à vérifier',not_executed:'Pré-analyse limitée'})[status]||'Pré-analyse géométrique';
  const {rows,levels}=diagnosticView(mesh,diagnostic);
  for(const row of rows.slice(0,6)){
   const li=document.createElement('li');li.textContent=row.text;li.dataset.severity=row.severity;list.append(li);
@@ -800,31 +922,47 @@ const mode=()=>root.querySelector('input[name=mode]:checked').value;
 const choose=(id)=>el(id).selectedOptions[0].textContent;
 let paletteMaterial='';
 function selectMaterial(){return el('material').value||root.elements.stock.value||'pla';}
-function populatePalette(material){
- if(paletteMaterial===material)return;
- paletteMaterial=material;
- const palette=paletteFor(material), first=defaultColor(material), container=el('palette');
- container.replaceChildren();
- el('custom').value='';
- for(const [key,choice] of Object.entries(palette)){
+const familyOf={pla:'pla',plaPure:'pla',plaSilk:'pla',petg:'petg',petgMatte:'petg'};
+const lastType={pla:'pla',petg:'petg'},lastColor={};
+function populatePalette(selected){
+ const family=familyOf[selected]||'other';
+ el('material').hidden=family!=='other';
+ el('palette').hidden=family==='other';
+ if(paletteMaterial!==family){
+  paletteMaterial=family;
+  const container=el('palette'),first=lastColor[family]||defaultColor(selected);
+  container.replaceChildren();
+  el('custom').value='';
+  const entries=[];
+  for(const material of Object.keys(familyOf).filter(k=>familyOf[k]===family)){
+   for(const [key,choice] of Object.entries(colors[material]))entries.push([material,key,choice]);
+  }
+  entries.push([family,'perso',paletteFor(family).perso]);
+  for(const [material,key,choice] of entries){
   const label=document.createElement('label'),radio=document.createElement('input'),chip=document.createElement('span'),caption=document.createElement('span');
   const privileged=hasStockBadge(material,key);
-  label.title=displayColorRef(material,key);label.className='color-option';
-  radio.type='radio';radio.name='color';radio.value=key;radio.checked=key===first;
-  radio.setAttribute('aria-label',displayColorRef(material,key)+(privileged?' · Tarif privilégié : −10 %':''));
+  label.title=displayColorRef(material,key)+' · '+mats[material].label;label.className='color-option';
+  radio.type='radio';radio.name='color';radio.value=key;radio.dataset.material=material;radio.checked=material===selected&&key===first;
+  radio.setAttribute('aria-label',label.title+(privileged?' · Tarif privilégié : −10 %':''));
   chip.className='color-chip';
   chip.style.setProperty('--paint',key==='perso'?'conic-gradient(#e56857,#f2c442,#4caa76,#3d80c6,#9755be,#e56857)':choice.hex);
   if(['blanc','jaune','abricot','or','perso'].includes(key))chip.style.setProperty('--tick','#121a20');
   caption.className='color-caption';
   caption.textContent=displayColorName(material,key);
-  label.append(radio,chip,caption);
+  const finish=document.createElement('span');
+  finish.className='finish';
+  finish.textContent=key==='perso'?'Sur devis':mats[material].label.split(' ').pop();
+  if(key==='perso')caption.textContent='Autre couleur';
+  label.append(radio,chip,caption,finish);
   if(privileged){
    const badge=document.createElement('span');badge.className='color-discount';badge.textContent='−10 %';badge.setAttribute('aria-hidden','true');label.append(badge);
   }
   container.append(label);
  }
- el('stock-offer').hidden=!mats[material]?.gram;
- el('color-availability').hidden=!Object.hasOwn(colors,material);
+ }
+ updateSheet(selected);
+}
+function updateSheet(material){
  const tds=mats[material]?.tds, link=el('material-tds');
  el('material-tds-row').hidden=!tds;
  if(tds){
@@ -833,11 +971,30 @@ function populatePalette(material){
  }
  else {link.removeAttribute('href');link.removeAttribute('aria-label');link.textContent='';}
 }
-function pickMaterial(event){
- if(event.target.id==='material'){
-  for(const item of root.elements.stock)item.checked=!el('material').value && item.value==='pla';
- }else if(event.target.name==='stock')el('material').value='';
+function pickMaterial({target}){
+ if(target.name==='color'){
+  const material=target.dataset.material;
+  const family=familyOf[material];
+  if(!family)return;
+  lastType[family]=material;
+  lastColor[family]=target.value;
+  root.elements.stock.value=material;
+ }else if(target.name==='family'){
+  const family=target.value;
+  el('material').value=family==='other'?'other':'';
+  if(family!=='other')root.elements.stock.value=lastType[family];
+ }
 }
+
+const otherChoice=root.querySelector('input[name=family][value=other]');
+otherChoice.addEventListener('click',()=>{
+ requestAnimationFrame(()=>{
+  if(!otherChoice.checked)return;
+  if(directReady)el('contact').click();
+  else if(!el('contact').hidden)el('contact').focus();
+  else el('material').focus();
+ });
+});
 root.addEventListener('input',pickMaterial);
 root.addEventListener('change',pickMaterial);
 for(const [id,direction] of [['less',-1],['more',1]]){
@@ -850,6 +1007,18 @@ function colorToLinear(hex){
  if(/^[0-9a-f]{3}$/i.test(value))value=value.replace(/./g,c=>c+c);
  if(!/^[0-9a-f]{6}$/i.test(value))value='282828';
  return [0,2,4].map(i=>{const c=parseInt(value.slice(i,i+2),16)/255;return c<=.04045?c/12.92:Math.pow((c+.055)/1.055,2.4);});
+}
+// Ajustement orthographique uniforme, à partir de la boîte 3D projetée.
+ // Le repère et les dimensions physiques ne sont jamais modifiés.
+function fitViewer(dims,yaw,pitch,w,h,zoom=1){
+ const radius=Math.hypot(...dims)/2||1;
+ const [x,y,z]=dims.map(v=>v/(2*radius));
+ const c=Math.cos(yaw),s=Math.sin(yaw),d=Math.cos(pitch),t=Math.sin(pitch);
+ const halfWidth=Math.abs(c)*x+Math.abs(s)*y;
+ const halfHeight=Math.abs(t*s)*x+Math.abs(t*c)*y+Math.abs(d)*z;
+ const sx=.88/Math.max(halfWidth,1e-9)*w/h,sy=.88/Math.max(halfHeight,1e-9);
+ const q=zoom*Math.min(sx,sy);
+ return [q*h/w,q];
 }
 function createViewer(){
  const canvas=el('meshcanvas'), labels=el('viewlabel'), info=el('viewinfo'), colorLabel=el('viewcolor');
@@ -885,15 +1054,15 @@ function createViewer(){
  const u=Object.fromEntries(['orbit','scale','tint'].map(k=>[k,gl.getUniformLocation(program,k)]));
  const buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
  for(const [key,offset] of [['pos',0],['normal',12]]){let a=gl.getAttribLocation(program,key);gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,3,gl.FLOAT,false,24,offset);}
- let yaw=-.65,pitch=.59,zoom=1,frames=0,count=0,paintColor='#000000',key='',drag=null,ranges=[],levels=[],highlight=false;
+ let yaw=-.65,pitch=.59,zoom=1,frames=0,count=0,paintColor='#000000',key='',drag=null,ranges=[],levels=[],highlight=false,fitDims=[80,48,40];
  function paint(){
   frames=0;let w=canvas.clientWidth,h=canvas.clientHeight;if(!w||!h||gl.isContextLost())return;
   const ratio=Math.min(window.devicePixelRatio||1,2),W=Math.round(w*ratio),H=Math.round(h*ratio);
   if(canvas.width!==W||canvas.height!==H){canvas.width=W;canvas.height=H;}
   gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   const c=colorToLinear(paintColor);
-  const q=.98*zoom*Math.min(1,w/h);
-  gl.uniform2f(u.orbit,yaw,pitch);gl.uniform2f(u.scale,q*h/w,q);
+  const scale=fitViewer(fitDims,yaw,pitch,w,h,zoom);
+  gl.uniform2f(u.orbit,yaw,pitch);gl.uniform2f(u.scale,...scale);
   if(highlight&&ranges.some(r=>r.index!==null&&levels[r.index])){
    for(const r of ranges){const shade=r.index!==null?alertPalette[levels[r.index]]:null;gl.uniform3f(u.tint,...(shade?colorToLinear(shade):c));gl.drawArrays(gl.TRIANGLES,r.start,r.count);}
   }else{gl.uniform3f(u.tint,...c);gl.drawArrays(gl.TRIANGLES,0,count);}
@@ -902,6 +1071,7 @@ function createViewer(){
  const reset=()=>{yaw=-.65;pitch=.59;zoom=1;queue();};
  const zoomBy=(factor)=>{zoom=Math.min(3,Math.max(.55,zoom*factor));queue();};
  function shape(packed,dims,center){
+  fitDims=dims.slice();
   const n=packed.length/3, data=new Float32Array(n*6),m=Math.hypot(...dims)/2||1;
   for(let i=0;i<packed.length;i+=9){
    const ax=packed[i],ay=packed[i+1],az=packed[i+2];
@@ -917,28 +1087,6 @@ function createViewer(){
   const [a,b,c,d,e,f,g,h]=[[x0,y0,z0],[x1,y0,z0],[x1,y1,z0],[x0,y1,z0],[x0,y0,z1],[x1,y0,z1],[x1,y1,z1],[x0,y1,z1]];
   for(const face of [[d,c,b,a],[e,f,g,h],[a,b,f,e],[b,c,g,f],[c,d,h,g],[d,a,e,h]])quad(...face,tri);
  }
- function plate(w,l,t,r,fn,tri){
-  const R=a=>Math.min(w/2/Math.max(.0000001,Math.abs(Math.cos(a))),l/2/Math.max(.0000001,Math.abs(Math.sin(a))));
-  const A=[...Array.from({length:48},(_,i)=>i*Math.PI/24),Math.atan2(l,w),Math.PI-Math.atan2(l,w),Math.PI+Math.atan2(l,w),2*Math.PI-Math.atan2(l,w)].sort((a,b)=>a-b);
-  const p=(a,r,z)=>fn([Math.cos(a)*r,Math.sin(a)*r,z]);
-  for(let i=0;i<A.length;i++){let a=A[i],b=A[(i+1)%A.length],o=R(a),q=R(b);
-   quad(p(a,r,t),p(a,o,t),p(b,q,t),p(b,r,t),tri);
-   quad(p(b,r,0),p(b,q,0),p(a,o,0),p(a,r,0),tri);
-   quad(p(a,o,0),p(b,q,0),p(b,q,t),p(a,o,t),tri);
-   quad(p(b,r,0),p(a,r,0),p(a,r,t),p(b,r,t),tri);
-  }
- }
- function example(){
-  const q=[];plate(80,48,5,8,([x,y,z])=>[x,y,z],q);
-  plate(80,35,5,7,([x,y,z])=>[x,-24+z,22.5-y],q);
-  for(const side of [-1,1]){
-   const y=-18,z=5, x=side*33;
-   const a=[x-2,y,z],b=[x+2,y,z],c=[x+2,10,z],d=[x-2,10,z],e=[x-2,y,27],f=[x+2,y,27];
-   quad(a,d,c,b,q);quad(a,b,f,e,q);quad(d,e,f,c,q);q.push(...a,...e,...d,...b,...c,...f);
-  }
-  return q;
- }
-
  function update(state){
   const {mesh,dims,mode,color}=state;
   const valid=mode==='dims'&&dims?.every(v=>Number.isFinite(v)&&v>0&&v<=2000);
@@ -950,14 +1098,14 @@ function createViewer(){
   canvas.closest('.stage').classList.toggle('dark-filament',paintColor.toLowerCase()==='#000000');
   colorLabel.textContent=displayColorName(state.material,color);
   colorLabel.style.setProperty('--selected',paintColor);
-  const demo=mode==='file'&&!el('file').files.length&&!actual;
-  const next=actual?mesh:valid?dims.join(','):demo?'demo':'empty';
-  labels.textContent=actual?(mesh.partCount>1?'LOT 3D':'MODÈLE 3D'):valid?'GABARIT INDICATIF':demo?'EXEMPLE · ÉQUERRE':'APERÇU 3D';
+
+  const next=actual?mesh:valid?dims.join(','):'empty';
+  labels.textContent=actual?(mesh.partCount>1?'LOT 3D':'MODÈLE 3D'):valid?'GABARIT INDICATIF':'APERÇU 3D';
   const dim=actual?mesh.dims:dims;
   info.textContent=actual||valid?dim.map(round).join(' × ')+' mm'+(actual&&mesh.partCount>1?' · '+mesh.partCount+(mesh.assemblyUncertain?' instances':' pièces'):''):'';
   info.hidden=!(actual||valid);
-  canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Gabarit des dimensions, pas la forme réelle':demo?'Équerre de démonstration':'Aperçu 3D sans fichier')+'. Flèches pour tourner, plus et moins pour zoomer.');
-  if(next!==key){key=next;if(actual){ranges=previewRanges(mesh);shape(mesh.preview,mesh.dims,mesh.center);}else if(valid){ranges=[];const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else if(demo){ranges=[];shape(example(),[80,48,40],[0,0,20]);}else {ranges=[];count=0;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.STATIC_DRAW);}}
+  canvas.setAttribute('aria-label',(actual?'Aperçu de la pièce importée':valid?'Gabarit des dimensions, pas la forme réelle':'Aperçu 3D sans fichier')+'. Flèches pour tourner, plus et moins pour zoomer.');
+  if(next!==key){key=next;reset();if(actual){ranges=previewRanges(mesh);shape(mesh.preview,mesh.dims,mesh.center);}else if(valid){ranges=[];const q=[];box(0,0,0,...dims,q);shape(q,dims,dims.map(x=>x/2));}else {ranges=[];count=0;gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(0),gl.STATIC_DRAW);}}
   queue();
  }
  canvas.addEventListener('pointerdown',e=>{drag={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);});
@@ -971,13 +1119,64 @@ function createViewer(){
 }
 
 let viewer;try{viewer=createViewer();}catch(e){el("viewinfo").textContent="La vue 3D est indisponible sur ce navigateur.";viewer={update(){}};}
+const infoButton=el('mat-info');
+function showHelp(open){
+ el('mat-help').hidden=!open;
+ infoButton.setAttribute('aria-expanded',String(open));
+}
+infoButton.onclick=()=>showHelp(el('mat-help').hidden);
+document.addEventListener('keydown',e=>{
+ if(e.key==='Escape'&&!el('mat-help').hidden){showHelp(false);if(!el('big-view').open)infoButton.focus();}
+});
+document.addEventListener('click',e=>{
+ if(!infoButton.contains(e.target)&&!el('mat-help').contains(e.target))showHelp(false);
+});
+const stage=el('meshcanvas').closest('.stage'), dialog=el('big-view'), toggle=el('view-toggle');
+const marker=document.createComment('Emplacement aperçu');
+stage.before(marker);
+function viewLabel(open){
+ toggle.title=open?'Fermer':'Plein écran';
+ toggle.setAttribute('aria-label',open?'Fermer l’aperçu plein écran':'Agrandir l’aperçu 3D');
+}
+toggle.onclick=()=>{
+ if(dialog.open){dialog.close();return;}
+ dialog.append(stage);viewLabel(true);dialog.showModal();toggle.focus();
+};
+dialog.addEventListener('close',()=>{
+ marker.after(stage);viewLabel(false);toggle.focus({preventScroll:true});
+});
+const fileBox=el('filebox');
+const fileDrag=e=>Array.from(e.dataTransfer?.types||[]).includes('Files');
+for(const type of ['dragover','drop'])window.addEventListener(type,e=>{
+ if(fileDrag(e))e.preventDefault();
+});
+for(const dropBox of [fileBox,stage]){
+dropBox.addEventListener('dragover',e=>{
+ if(!fileDrag(e)||state!=='editing'||mode()!=='file')return;
+ e.preventDefault();e.dataTransfer.dropEffect='copy';dropBox.classList.add('dragging');
+});
+dropBox.addEventListener('dragleave',e=>{
+ if(!dropBox.contains(e.relatedTarget))dropBox.classList.remove('dragging');
+});
+dropBox.addEventListener('drop',e=>{
+ e.preventDefault();dropBox.classList.remove('dragging');
+ if(state!=='editing'||mode()!=='file'||!fileDrag(e))return;
+ const files=e.dataTransfer.files;
+ if(files.length!==1||!files[0].size||!/[.](stl|step|stp|3mf)$/i.test(files[0].name)){
+  el('drop-error').textContent='Dépôt refusé. Déposez un seul fichier STL, STEP ou 3MF non vide. La sélection reste inchangée.';
+  return;
+ }
+ el('file').files=files;
+ el('file').dispatchEvent(new Event('change',{bubbles:true}));
+});
+}
 const tiers=[1,5,10,20,30];
 const eachFmt=(v)=>new Intl.NumberFormat('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2}).format(v);
 
 for(const qty of tiers){
  const tr=document.createElement('tr'), cell=document.createElement('td'), button=document.createElement('button');
  button.type='button';button.textContent=String(qty);button.setAttribute('aria-label',qty+' '+(qty===1?'pièce':'pièces'));
- button.addEventListener('click',()=>{el('qty').value=qty;render();});cell.append(button);tr.append(cell);
+ tr.addEventListener('click',()=>{if(state!=='editing')return;el('qty').value=qty;render();});cell.append(button);tr.append(cell);
  for(let i=0;i<2;i++)tr.append(document.createElement('td'));
  el('tierRows').append(tr);
 }
@@ -985,10 +1184,11 @@ function lotPrice(r){return fmt(r.total);}
 let state='editing', directReady=false;
 function render(){
  if(state!=='editing')return;
- const special=el('risk').checked;
  el('send-status').textContent='';
  el('mailFallback').hidden=true;
  const file=mode()==='file', inputs=['x','y','z'].map(x=>el(x));
+ el('import-zone').hidden=!file||Boolean(el('file').files.length);
+ el('replace-file').hidden=!file||!el('file').files.length;
  el('filebox').hidden=!file;el('dims').hidden=file;el('shapeBox').hidden=file;
  const material=selectMaterial();
  populatePalette(material);
@@ -1001,10 +1201,12 @@ function render(){
  const fileForQuote=file?el('file').files[0]:null;
  const liveDims=file?mesh?.dims:inputs.map(x=>x.valueAsNumber);
  const dims=liveDims;
- const s={material,color,risk:special,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,diagnostic:file?diagnostic:null,geo:el('shape').value,loading:file&&loading,fileError:file&&(fileError||Boolean(fileForQuote&&fileForQuote.size>limitBytes))};
+ const s={material,color,risk:false,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,diagnostic:file?diagnostic:null,geo:el('shape').value,loading:file&&loading,fileError:file&&(fileError||Boolean(fileForQuote&&fileForQuote.size>limitBytes))};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  renderDiagnostic(file);
  const r=compute(s), has=r.kind==='price';
+ const outside=liveDims?.every(v=>Number.isFinite(v)&&v>0)&&!fitsVolume(liveDims);
+ el('size-warning').textContent=outside?'Hors volume dans cette orientation (340 × 320 × 340 mm). Autre orientation ou découpe à étudier sur devis.':'';
  const partCount=file?(mesh?.partCount??1):1, multi=partCount>1, instanceLabel=mesh?.assemblyUncertain?'instances':'pièces';
  el('qty-label').textContent=multi?'Quantité de lots du fichier':'Quantité';
  el('tier-quantity').textContent=multi?'Lots':'Quantité';
@@ -1023,42 +1225,42 @@ function render(){
   row.cells[1].textContent=q.kind==='price'?lotPrice(q):'Sur devis';
   row.cells[2].textContent=q.kind==='price'?eachFmt(q.total/n)+' €':'—';
  }
- const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+choice.label+(choice.code?' · Réf. Bambu '+choice.code:'')+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
+ const lines=['Bonjour,','Je souhaite un devis pour une impression 3D FDM.','', 'Filament : '+mats[s.material].label,'Couleur : '+displayColorName(material,color)+(choice.code?' · Réf. '+choice.code:'')+(color==='perso'&&el('custom').value.trim()?' · '+el('custom').value.trim():''),'Quantité : '+(Number.isFinite(s.qty)?s.qty:'à préciser')];
  if(!file)lines.push('Forme : '+choose('shape'));
  if(multi)lines.push('Unité de quantité : lot du fichier ('+partCount+' '+instanceLabel+' par lot).',(mesh?.assemblyUncertain?'Instances au total : ':'Pièces au total : ')+(Number.isInteger(s.qty)&&s.qty>0?partCount*s.qty:'à préciser'));
  if(file&&mesh?.plates>1)lines.push('Nombre de plateaux détectés : '+mesh.plates);
  if(file&&mesh?.skipped)lines.push('Instances non imprimables ignorées : '+mesh.skipped);
  if(file&&mesh?.manualReason)lines.push('Chiffrage manuel : '+mesh.manualReason);
- else if(file&&diagnostic?.blocking)lines.push('Chiffrage manuel : défaut géométrique détecté, contrôle dans Bambu Studio nécessaire.');
+ else if(file&&diagnostic?.blocking)lines.push('Chiffrage manuel : défaut géométrique détecté, à vérifier.');
  if(has){
   lines.push('Estimation affichée : '+lotPrice(r)+' HT pour le lot.');
   if(r.stockDiscount)lines.push('Tarif noir/blanc : −'+r.stockDiscount+' % sur la fabrication.');
   if(r.discount)lines.push('Remise série : −'+r.discount+' %.');
   if(r.minimumApplied)lines.push('Minimum de commande de 12 € HT appliqué.');
  }
- if(special)lines.push('La pièce présente des contraintes de sécurité ou un usage réglementé.');
  if(liveDims?.every(x=>Number.isFinite(x)&&x>0))lines.push('Dimensions : '+liveDims.map(round).join(' × ')+' mm');
  const name=fileForQuote?.name.replace(/[\r\n]/g,' ')||'';
  const validFile=fileForQuote && fileForQuote.size>0 && /\.(stl|step|stp|3mf)$/i.test(name);
  const oversizedFile=Boolean(validFile&&fileForQuote.size>limitBytes);
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
   (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
- directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&!/\.st(?:e)?p$/i.test(name)));
- el('step-licence').hidden=!(fileForQuote&&/\.st(?:e)?p$/i.test(name));
+ const stepFile=Boolean(fileForQuote&&/\.st(?:e)?p$/i.test(name));
+ directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&(!stepFile||STEP_DIRECT_ENABLED&&eligibleStepTransport(mesh,diagnostic,fileError))));
+ el('step-licence').hidden=!stepFile;
  const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
  el('file-help').hidden=!sizeHint;
  el('file-help').textContent=oversizedFile?'Fichier volumineux : devis par e-mail.':sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
- el('risk-choice').hidden=!ready;
  el('file').disabled=!file;
  el('send-material').value=material;
  el('send-color').value=color;
  el('send-quantity').value=String(s.qty);
- el('send-risk').value=special?'1':'0';
+ el('send-risk').value='0';
  el('send-summary').value=[...lines,...(name?['Fichier : '+name]:[])].join('\n');
  el('send-file').hidden=!name;
  el('send-file').textContent=name?'Pièce jointe · '+name:'';
  if(!directReady)el('fdm-send').hidden=true;
  el('contact').hidden=!ready||!el('fdm-send').hidden;
+ el('other-help').hidden=Boolean(mats[material].tds)||ready;
  el('contact').href=directReady?'#fdm-send':mailLink();
  el('contact').textContent=directReady?'Demander un devis →':'Demander par e-mail →';
  el('quoteHelp').textContent=!ready||directReady?'':
@@ -1068,7 +1270,7 @@ function render(){
 }
 function mailLink(){
  const selected=mode()==='file'?el('file').files[0]:null;
- const body=[el('send-summary').value,el('send-message').value,selected?(selected.size>limitBytes?'Ajouter un lien de téléchargement du fichier.':'Joindre le fichier ou ajouter un lien de téléchargement.'):''].join('\n');
+ const body=[el('send-summary').value,el('send-message').value,'Précisez l’usage ou les contraintes particulières si nécessaire.',selected?(selected.size>limitBytes?'Ajouter un lien de téléchargement du fichier.':'Joindre le fichier ou ajouter un lien de téléchargement.'):''].join('\n');
  return 'mailto:print@orbivia.fr?subject=Devis%20impression%203D&body='+encodeURIComponent(body);
 }
 el('contact').addEventListener('click',e=>{
@@ -1084,7 +1286,6 @@ el('fdm-send').addEventListener('submit',async e=>{
  if(state!=='editing'||form.hidden||!directReady||!form.reportValidity())return;
  state='sending';
  root.inert=el('tierBox').inert=true;
- el('risk').disabled=true;
  el('send-email').readOnly=el('send-message').readOnly=true;
  btn.disabled=true;
  btn.textContent='Envoi en cours…';
@@ -1097,7 +1298,6 @@ el('fdm-send').addEventListener('submit',async e=>{
   const uncertain=error.message==='incertain';
   state=uncertain?'uncertain':'editing';
   root.inert=el('tierBox').inert=uncertain;
-  el('risk').disabled=uncertain;
   el('send-email').readOnly=el('send-message').readOnly=uncertain;
   btn.disabled=btn.hidden=uncertain;
   btn.textContent='Réessayer';
@@ -1120,7 +1320,8 @@ el('fdm-send').addEventListener('submit',async e=>{
 });
 async function parseFile(){
  cancelAnalysis();const my=epoch,fl=el('file').files[0];loading=!!fl;fileError=false;
- el('file-name').textContent=fl?.name||'Aucun fichier sélectionné';
+ el('drop-error').textContent='';
+ el('file-name').textContent=fl?.name||'';
  el('file-name').title=fl?.name||'';
  el('fileinfo').textContent=fl?'Lecture du fichier…':'';render();
  if(!fl)return;
@@ -1133,7 +1334,7 @@ async function parseFile(){
   el('fileinfo').textContent='Conversion STEP locale…';
   const controller=new AbortController();diagnosticController=controller;
   try{
-   const {stepPreview}=await import('./js/step-preview.mjs?v=20261226-step1');
+   const {stepPreview}=await import('./js/step-preview.mjs?v=20261226-step2');
    if(my!==epoch)return;
    const result=await stepPreview(data,controller.signal);
    if(my!==epoch)return;
@@ -1141,12 +1342,13 @@ async function parseFile(){
    for(let i=0;i<a.length;i+=9)out.add([a[i],a[i+1],a[i+2]],[a[i+3],a[i+4],a[i+5]],[a[i+6],a[i+7],a[i+8]]);
    found=out.finish(1,true);
    if(result.manualReason)found.manualReason=result.manualReason;
+   found.stepReview=result.manualReasonCode;
   }catch{throw Error('step-on-quote');}
  }else found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;
  if(!found)throw Error('type');if(my!==epoch)return;
  mesh=found;
  const multi=found.partCount>1, details=multi?found.partCount+(found.assemblyUncertain?' instances':' pièces')+' · encombrement global du lot : ':'Dimensions détectées : ';
- el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':isStep?' · aperçu STEP indicatif.':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
+ el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':isStep?'':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
  render();
  const controller=new AbortController();diagnosticController=controller;
  try{
@@ -1158,7 +1360,6 @@ async function parseFile(){
  }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier volumineux : estimation manuelle.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
-el('risk').addEventListener('change',render);
 el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
 function handleMode(){
  const next=mode();
