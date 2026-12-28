@@ -3,10 +3,11 @@ import {validatedFdm,signedIntake} from './intake.mjs';
 export const MAX_FILE=5_000_000;
 const LIMIT=MAX_FILE+60_000;
 const allowed=new Set(['https://orbivia.fr','https://www.orbivia.fr']);
-const subjects={contact:'Orbivia | Nouveau contact',projet:'Orbivia | Demande de projet',fdm:'Orbivia | Demande de devis impression 3D'};
+const subjects={contact:'Orbivia | Nouveau contact',projet:'Orbivia | Demande de projet',fdm:'Orbivia | Demande de devis impression 3D',retractation:'Orbivia | Rétractation à traiter'};
 const text=(d,k,n)=>typeof d.get(k)==='string'?d.get(k).trim().slice(0,n):'';
 export function createHandler({send,verify}) {
   return async (r,env) => {
+    const receivedAt=new Date().toISOString();
     const origin=r.headers.get('origin')??'';
     const headers={'Cache-Control':'no-store','Content-Type':'application/json; charset=utf-8','Vary':'Origin'};
     if(allowed.has(origin))headers['Access-Control-Allow-Origin']=origin;
@@ -41,7 +42,18 @@ export function createHandler({send,verify}) {
     if(file&&file.name&&!file.size)return out(400,{ok:false,error:'format'});
     if(text(d,'_honey',200))return out(400,{ok:false});
     const kind=text(d,'kind',12),reply=text(d,'email',255),message=text(d,'message',4000),summary=text(d,'recapitulatif',16000);
-    if(!Object.hasOwn(subjects,kind)||!validEmail(reply)||(!message&&!summary))return out(400,{ok:false});
+    const withdrawal=kind==='retractation';
+    const name=typeof d.get('name')==='string'?d.get('name').trim():'';
+    const contract=typeof d.get('commande')==='string'?d.get('commande').trim():'';
+    if(withdrawal){
+      if(env.ORBIVIA_WITHDRAWAL_ENABLED!=='true')return out(503,{ok:false,error:'relais'});
+      const keys=new Set(['kind','name','commande','email','confirmation','_honey','cf-turnstile-response']);
+      if([...d.keys()].some(k=>!keys.has(k))||bytes>20000||d.get('kind')!=='retractation'||
+         !name||name.length>100||!contract||contract.length>150||/[\x00-\x1f\x7f]/.test(name+contract)||
+         typeof d.get('email')!=='string'||d.get('email').trim().length>254||
+         d.get('confirmation')!=='oui')return out(400,{ok:false});
+    }
+    if(!Object.hasOwn(subjects,kind)||!validEmail(reply)||(!withdrawal&&!message&&!summary))return out(400,{ok:false});
     const tel=text(d,'telephone',40),call=text(d,'retour',12)==='rappel';
     if(call&&!tel)return out(400,{ok:false});
     const files=d.getAll('attachment').filter(f=>typeof f!=='string'&&f.size>0);
@@ -58,6 +70,17 @@ export function createHandler({send,verify}) {
       if(!await verify(env,token,hostname))return out(403,{ok:false,error:'verification'});
     }catch{return out(503,{ok:false,error:'verification'});}
     const ref=crypto.randomUUID();
+    if(withdrawal){
+      const submittedAt=receivedAt;
+      const declaration='Je vous notifie par la présente ma rétractation du contrat indiqué ci-dessous.';
+      const receipt={ref,submittedAt,name,contract,email:reply,declaration};
+      const statement=[declaration,'Nom : '+name,'Contrat : '+contract,'E-mail : '+reply].join('\r\n');
+      const acknowledgement=['Objet : Accusé de réception de votre déclaration de rétractation','', 'Bonjour,','Nous accusons réception de votre déclaration de rétractation ci-dessous.','Référence : '+ref,'Date et heure de soumission (UTC, horodatage serveur) : '+submittedAt,'',statement,'','Cet accusé confirme la réception de votre déclaration, sans préjuger de ses suites.','Orbivia'].join('\r\n');
+      const body=['DEMANDE DE RÉTRACTATION — ACCUSÉ À ADRESSER SANS RETARD','Vérifier la référence et l’adresse indiquée. Répondre manuellement ; aucune annulation ni aucun remboursement automatique.','',acknowledgement].join('\r\n');
+      try{await send(env,{kind,reply,subject:subjects[kind],body,ref});}
+      catch(e){return out(502,{ok:false,error:e?.message==='incertain'?'incertain':'relais'});}
+      return out(200,{ok:true,ref,receipt});
+    }
     let intake;
     if(fdm){
       try{intake=await signedIntake(env.ORBIVIA_INTAKE_ED25519_PKCS8,env.ORBIVIA_INTAKE_ED25519_PUBLIC,{ref,ts:Math.floor(Date.now()/1000),email:reply,fdm,attachment});}

@@ -1,0 +1,31 @@
+name: Rétractation — recette navigateur hors réseau
+on:
+  pull_request:
+    paths:
+      - retractation.html
+      - js/retractation.mjs
+      - js/delivery*.mjs
+      - scripts/review-withdrawal-browser.mjs
+      - .github/workflows/check-withdrawal-browser.yml
+  push:
+    branches: [main]
+    paths:
+      - retractation.html
+      - js/retractation.mjs
+      - js/delivery*.mjs
+      - scripts/review-withdrawal-browser.mjs
+      - .github/workflows/check-withdrawal-browser.yml
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '22'
+      - run: node scripts/review-withdrawal-browser.mjs
