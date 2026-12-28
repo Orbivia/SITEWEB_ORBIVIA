@@ -5,5 +5,5 @@ export const STEP_DIRECT_ENABLED=true;
 export const PRIVATE_INTAKE_ENABLED=true;
 export const PRINT_CONFIRM_PROD_ENABLED=true;
 export const WITHDRAWAL_ENABLED=true;
-export const RELAY_ENABLED=false;
+export const RELAY_ENABLED=true;
 export const HOME_ENABLED=false;
