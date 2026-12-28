@@ -448,7 +448,7 @@ html:has(#mat-help[open]){overflow:hidden}
 </div></dialog>
 </section>
 </div></div>
-<p class="note">Minimum 12 € · TVA non applicable, art. 293 B du CGI. Estimation indicative, prix exact confirmé au devis.</p><div id="print-service-info" hidden></div></main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-prestations.html">Conditions générales</a><a href="/confidentialite-print.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a></nav></footer>
+<p class="note">Minimum 12 € · TVA non applicable, art. 293 B du CGI. Estimation indicative, prix exact confirmé au devis.</p><div id="print-service-info" hidden></div></main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-print.html">Conditions générales</a><a href="/confidentialite-print.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a></nav></footer>
 <script type="module">
 'use strict';
 import {analyzePrintabilityAsync} from './js/printability.mjs?v=20261226-neutral';
@@ -517,7 +517,7 @@ import { STEP_DIRECT_ENABLED, PRIVATE_INTAKE_ENABLED } from './js/print-private-
 let invitation=location.hash.match(/^#invite=([A-Za-z0-9_-]{43})$/)?.[1]||null;
 history.replaceState(null,'',location.pathname);
 const INTAKE_V3_PICKUP_ENABLED=PRIVATE_INTAKE_ENABLED&&!!invitation;
-document.getElementById('invite-status').textContent=INTAKE_V3_PICKUP_ENABLED?'Invitation privée : une seule demande autorisée.':'Invitation momentanément indisponible ou lien incorrect. Contactez Orbivia.';
+document.getElementById('invite-status').textContent=INTAKE_V3_PICKUP_ENABLED?'Invitation privée : une seule demande autorisée.':'Invitation nécessaire. Contactez Orbivia.';
 
 for(const id of ['pickup-method','pickup-postcode'])document.getElementById(id).disabled=!INTAKE_V3_PICKUP_ENABLED;
 for(const id of ['pickup-only-notice','print-cgv-notice'])document.getElementById(id).hidden=!INTAKE_V3_PICKUP_ENABLED;
