@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://orbivia-print-portal.pierre-charlier-b33.workers.dev; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"><title>Destination de livraison | Orbivia Print</title><link rel="stylesheet" href="/css/print-confirm.css"><link rel="stylesheet" href="/css/print-delivery.css"></head>
+<body><main><a href="https://orbivia.fr/" class="brand"><img src="/img/logo.webp" alt="Orbivia" width="130"><span>PRINT</span></a><h1>Votre livraison</h1><p id="state" role="status" aria-live="polite">Vérification du lien…</p>
+<form id="delivery-form" hidden>
+<section class="card" id="relay-card" hidden><h2>Choisissez votre point relais</h2><p class="muted">Les points disponibles sont vérifiés par Orbivia.</p><fieldset id="relay-options"></fieldset></section>
+<section class="card"><h2>Coordonnées du destinataire</h2><p id="recipient-info" class="muted">Informations nécessaires à la livraison, pas de paiement à cette étape.</p>
+<label for="recipient">Nom complet</label><input id="recipient" autocomplete="name" maxlength="100" required>
+<label for="phone">Téléphone (France)</label><input id="phone" type="tel" autocomplete="tel" maxlength="22" required>
+<div class="address-grid"><div><label for="house">N°</label><input id="house" maxlength="20" required></div><div><label for="street">Rue</label><input id="street" autocomplete="address-line1" maxlength="130" required></div></div>
+<label for="complement">Complément (facultatif)</label><input id="complement" autocomplete="address-line2" maxlength="100">
+<div class="address-grid"><div><label for="postcode">Code postal</label><input id="postcode" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="(?:0[1-9]|[1-8][0-9]|9[0-5])[0-9]{3}" required></div><div><label for="city">Ville</label><input id="city" autocomplete="address-level2" maxlength="100" required></div></div>
+<p class="muted">Vous recevrez le devis avec le prix total, livraison et emballage inclus, avant toute commande. Ce prix de livraison sera fixe après acceptation du devis.</p>
+</section>
+<button id="go" type="submit" class="primary">Enregistrer la destination</button>
+</form>
+<p class="muted"><a href="/confidentialite-print.html">Confidentialité</a> · Besoin d’aide ? <a href="mailto:contact@orbivia.fr">contact@orbivia.fr</a></p>
+</main><script type="module" src="/js/print-delivery.mjs?v=20261228-shipping"></script></body></html>

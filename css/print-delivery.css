@@ -1,0 +1,10 @@
+#delivery-form .card{padding:18px;margin-block:12px}
+#delivery-form h2{margin:0 0 6px;font-size:1.15rem}
+#delivery-form label{display:block;font-weight:600;margin:12px 0 4px}
+#delivery-form input:not([type=radio]){width:100%;min-width:0;padding:10px;border:1px solid #aeb8bf;border-radius:6px;min-height:44px;font:inherit;box-sizing:border-box}
+#delivery-form fieldset{border:0;margin:0;padding:0;min-width:0}
+#relay-options label{display:flex;align-items:flex-start;gap:12px;padding:12px;border:1px solid #dce0e3;border-radius:8px;cursor:pointer}
+#relay-options label:has(input:checked){border-color:#aa7811;background:#fff8e6}
+#relay-options label small{display:block;color:#58606a;font-weight:400;overflow-wrap:anywhere}
+.address-grid{display:grid;grid-template-columns:minmax(0, .45fr) minmax(0,1.55fr);gap:10px}
+#delivery-form :focus-visible{outline:2px solid #165db4;outline-offset:2px}

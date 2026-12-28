@@ -1,4 +1,4 @@
-import {DELIVERY} from './print-private-config.mjs?v=20261228-invite';
+import {DELIVERY} from './print-private-config.mjs?v=20261228-shipping';
 let loading;
 const url='https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
 export function deliveryEnabled(){

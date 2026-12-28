@@ -1,4 +1,4 @@
-import {PORTAL_ENDPOINT,PRINT_CONFIRM_PROD_ENABLED,WITHDRAWAL_ENABLED} from './print-private-config.mjs?v=20261228-invite';
+import {PORTAL_ENDPOINT,PRINT_CONFIRM_PROD_ENABLED,WITHDRAWAL_ENABLED,RELAY_ENABLED,HOME_ENABLED} from './print-private-config.mjs?v=20261228-shipping';
 const $=id=>document.getElementById(id),show=t=>$('state').textContent=t;
 const money=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(c/100);
 const match=location.hash.match(/^#([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/([A-Za-z0-9_-]{43})$/);
@@ -24,15 +24,23 @@ function update(){
 }
 function setMode(mode){$('acceptance').hidden=mode!=='review';$('primary').hidden=mode!=='review';$('refuse').hidden=mode!=='review';$('pay').hidden=mode!=='pay';closed=mode!=='review';update()}
 function verify(q){
- if(!q||q.test!==false||q.uuid!==match[1]||!Number.isSafeInteger(q.amount_cents)||q.amount_cents<=0||q.terms_sha256!==termsHash||q.delivery_mode!=='pickup'||q.destination?.city!=='Wattignies'||!dateFr(q.expiry)||!dateFr(q.lead_time))throw Error('response');
+ if(!q||q.test!==false||q.uuid!==match[1]||!Number.isSafeInteger(q.amount_cents)||q.amount_cents<=0||q.terms_sha256!==termsHash||!['pickup',...(RELAY_ENABLED?['relay']:[]),...(HOME_ENABLED?['home']:[])].includes(q.delivery_mode)||!q.destination||q.destination.country!=='FR'||(q.delivery_mode==='pickup'&&q.destination.city!=='Wattignies')||!dateFr(q.expiry)||!dateFr(q.lead_time))throw Error('response');
+ if(q.delivery_mode!=='pickup'&&(!['manufacturing_cents','transport_cents','packaging_cents','shipping_cents'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)||q.manufacturing_cents<1||q.transport_cents<1||q.shipping_cents!==q.transport_cents+q.packaging_cents||q.amount_cents!==q.manufacturing_cents+q.shipping_cents))throw Error('response');
  if(quote&&(q.quote_fingerprint!==quote.quote_fingerprint||q.quote_sha256!==quote.quote_sha256||q.terms_sha256!==quote.terms_sha256||q.destination_sha256!==quote.destination_sha256||q.amount_cents!==quote.amount_cents))throw Error('new quote');
  return q
 }
 function render(q){
  quote=verify(q);const ref=typeof q.reference==='string'?q.reference.replace(/^PRINT-/,'').slice(0,8):'';
  $('reference').textContent='Devis '+ref+' · v'+q.version;$('price').textContent=money(q.amount_cents);
- $('delivery').textContent=q.destination.address+' · '+q.destination.postcode+' '+q.destination.city+' · Sur rendez-vous';
- $('deadline').textContent='Disponible au plus tard le '+dateFr(q.lead_time);$('expiry').textContent='Devis valable jusqu’au '+dateFr(q.expiry);$('notice').textContent=q.notice;$('review').hidden=false;
+ const d=q.destination,mode=q.delivery_mode;
+ $('shipping-included').hidden=$('shipping-breakdown').hidden=mode==='pickup';
+ if(mode!=='pickup'){
+  $('shipping-included').textContent='Livraison et emballage inclus (prix fixe) : '+money(q.shipping_cents);
+  $('shipping-breakdown').textContent='Fabrication '+money(q.manufacturing_cents)+' · Frais de transport '+money(q.transport_cents)+' · Emballage '+money(q.packaging_cents)+' · Aucun supplément de transport après acceptation du devis.';
+ }
+ $('delivery-title').textContent=mode==='pickup'?'Retrait gratuit à Wattignies':mode==='relay'?'Point relais':'Livraison à domicile';
+ $('delivery').textContent=[mode==='relay'?d.relay_name:mode==='home'?d.recipient:'',d.address,mode==='home'?d.complement:'',d.postcode+' '+d.city,mode==='pickup'?'Sur rendez-vous':''].filter(Boolean).join(' · ');
+ $('deadline').textContent=(mode==='pickup'?'Disponible au plus tard le ':'Livraison prévue au plus tard le ')+dateFr(q.lead_time);$('expiry').textContent='Devis valable jusqu’au '+dateFr(q.expiry);$('notice').textContent=q.notice;$('review').hidden=false;
  $('primary').textContent='Commander avec obligation de paiement · '+money(q.amount_cents);$('withdrawal').hidden=!WITHDRAWAL_ENABLED;
  if(q.stage==='CLIENT_REVIEW'){setMode('review');show('Vérifiez votre devis et confirmez votre commande.');return}
  if(q.stage==='CONSENT_RECORDED'){pending=true;setMode('pending');show('Devis accepté. Préparation du paiement en cours…');return}
@@ -41,7 +49,7 @@ function render(q){
   const u=new URL(q.checkout_url);if(u.protocol!=='https:'||u.hostname!=='checkout.stripe.com'||!/^\/[cg]\/pay\/cs_live_[A-Za-z0-9_]+$/.test(u.pathname)||u.username||u.password||u.port||u.search||q.checkout_expires<=Date.now()/1000)throw Error('checkout');
   $('pay').href=u.href;$('pay').textContent='Payer '+money(q.amount_cents)+' en toute sécurité';setMode('pay');show('Devis accepté. Le paiement peut être effectué.');return
  }
- setMode('closed');show(q.stage==='REFUSED'?'Devis refusé. Aucun paiement.':q.stage==='EXPIRED'?'Ce devis a expiré. Contactez Orbivia.':q.stage==='PAYMENT_REVIEW'?'Paiement en cours de vérification. Ne payez pas une seconde fois.':'Commande enregistrée. Consultez votre messagerie pour la suite.');
+ setMode('closed');show(q.stage==='REFUSED'?'Devis refusé. Aucun paiement.':q.stage==='EXPIRED'?'Ce devis a expiré. Contactez Orbivia.':q.stage==='PAYMENT_REVIEW'?'Paiement en cours de vérification. Ne payez pas une seconde fois.':q.stage==='DELIVERED'?'Livraison confirmée par le transporteur.':q.stage==='SHIPPED'?'Commande remise au transporteur. Consultez votre messagerie pour le suivi.':['PACKING_REVIEW','LABEL_READY','LABEL_PENDING_REVIEW'].includes(q.stage)?'Commande en préparation pour l’expédition.':'Commande enregistrée. Consultez votre messagerie pour la suite.');
 }
 const common=()=>({quote_fingerprint:quote.quote_fingerprint,terms_sha256:quote.terms_sha256,destination_sha256:quote.destination_sha256});
 async function asset(kind){

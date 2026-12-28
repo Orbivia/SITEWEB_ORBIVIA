@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-2jeVYekoO/mDZYHPnFkRgcBx47BgIekAmYxJEIKCvL4=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://orbivia-formulaires.pierre-charlier-b33.workers.dev https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbivia Print · Invitation privée</title><link rel="icon" href="img/logo.webp">
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-u3UbkUvIAUyufitgk7Vy0KiLReEJDOB8hPaUKwSD6aE=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://orbivia-formulaires.pierre-charlier-b33.workers.dev https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbivia Print · Invitation privée</title><link rel="icon" href="img/logo.webp">
 
 
 <style>
@@ -351,7 +351,7 @@ html:has(#mat-help[open]){overflow:hidden}
 </style><link rel="stylesheet" href="/css/navigation.css">
 </head>
 <body><a class="skip" href="#contenu">Aller au contenu</a><header class="header"><a class="brand" href="index.html" aria-label="Orbivia — Accueil">Orbivia</a>
-<p class="muted">Invitation privée · retrait Wattignies</p></header>
+<p class="muted">Invitation privée</p></header>
 <dialog id="mat-help" aria-labelledby="help-title"><div class="help-content">
 <button type="button" aria-label="Fermer" id="help-close" autofocus>×</button>
 <h2 id="help-title">Quelle matière choisir ?</h2>
@@ -359,7 +359,7 @@ html:has(#mat-help[open]){overflow:hidden}
 <h3>PETG</h3><p>Pour les boîtiers et les supports fonctionnels. Il résiste généralement mieux aux chocs et à la chaleur que le PLA.</p>
 <h3>Autre matière</h3><p>Besoin d’une pièce souple ou adaptée à l’extérieur ? Décrivez son usage dans votre demande de devis.</p>
 </div></dialog>
-<dialog id="big-view" aria-label="Aperçu 3D plein écran"></dialog><main id="contenu" class="wrap"><div class="intro" id="titre"><h1>Votre demande d’impression 3D</h1><p class="print-subtitle">Sur invitation privée · retrait gratuit à Wattignies</p><p id="invite-status" role="status">Vérification de l’invitation…</p></div>
+<dialog id="big-view" aria-label="Aperçu 3D plein écran"></dialog><main id="contenu" class="wrap"><div class="intro" id="titre"><h1>Votre demande d’impression 3D</h1><p class="print-subtitle">Sur invitation privée</p><p id="invite-status" role="status">Vérification de l’invitation…</p></div>
 <section id="receipt" tabindex="-1" aria-labelledby="done-title" hidden>
 <svg width="48" height="48" viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="24" fill="#e1f4e9"/><path d="m13 24 7 7 15-15" fill="none" stroke="#14633f" stroke-width="3"/></svg>
 <h2 id="done-title">Demande envoyée</h2><p>Nous vous transmettrons votre devis sous 24 h.</p>
@@ -419,8 +419,10 @@ html:has(#mat-help[open]){overflow:hidden}
 <input type="hidden" name="page_origine" value="estimateur-impression-3d">
 <input type="hidden" name="recapitulatif" id="send-summary"><input type="hidden" name="material" id="send-material"><input type="hidden" name="color" id="send-color"><input type="hidden" name="quantity" id="send-quantity"><!-- v2 : 0 = aucune déclaration volontaire ; jamais une attestation d’absence de risque. --><input type="hidden" name="risk" id="send-risk" value="0">
 <label for="send-email">Votre e-mail <span aria-hidden="true">*</span></label><input id="send-email" name="email" type="email" autocomplete="email" required maxlength="254">
-<p id="pickup-only-notice" hidden>Retrait gratuit à Wattignies, sur rendez-vous. Livraison temporairement indisponible.</p>
-<input type="hidden" name="shipping_method" value="pickup" id="pickup-method" disabled><input type="hidden" name="shipping_postcode" value="" id="pickup-postcode" disabled>
+<div id="remise" hidden><label for="pickup-method">Remise de votre commande</label>
+<select id="pickup-method" name="shipping_method" required disabled><option value="pickup">Retrait gratuit à Wattignies</option></select>
+<div id="destination-postcode" hidden><label for="pickup-postcode">Code postal de destination</label><input id="pickup-postcode" name="shipping_postcode" inputmode="numeric" autocomplete="postal-code" maxlength="5" pattern="(?:0[1-9]|[1-8][0-9]|9[0-5])[0-9]{3}" disabled><p class="hint">Le choix exact et le tarif de livraison vous seront proposés avant tout engagement.</p></div>
+<input type="hidden" id="pickup-null" name="shipping_postcode" value="" disabled></div>
 <p id="print-cgv-notice" hidden><a href="/conditions-print.html">Conditions générales de vente</a> · <a href="/retractation.html">Renoncer au contrat ici</a></p>
 <label for="send-message">Précisions (facultatif)</label><textarea id="send-message" name="message" rows="2" maxlength="1600" placeholder="Usage ou contraintes particulières"></textarea>
 <p id="send-file" class="hint"></p>
@@ -512,15 +514,19 @@ const mats={
 };
 const limitBytes=20*1024*1024;
 const directLimit=5000000;
-import { deliveryEnabled, sendRequest, failure } from './js/private-intake.mjs?v=20261228-invite';
-import { STEP_DIRECT_ENABLED, PRIVATE_INTAKE_ENABLED } from './js/print-private-config.mjs?v=20261228-invite';
+import { deliveryEnabled, sendRequest, failure } from './js/private-intake.mjs?v=20261228-shipping';
+import { STEP_DIRECT_ENABLED, PRIVATE_INTAKE_ENABLED, RELAY_ENABLED, HOME_ENABLED } from './js/print-private-config.mjs?v=20261228-shipping';
 let invitation=location.hash.match(/^#invite=([A-Za-z0-9_-]{43})$/)?.[1]||null;
 history.replaceState(null,'',location.pathname);
 const INTAKE_V3_PICKUP_ENABLED=PRIVATE_INTAKE_ENABLED&&!!invitation;
 document.getElementById('invite-status').textContent=INTAKE_V3_PICKUP_ENABLED?'Invitation privée : une seule demande autorisée.':'Invitation nécessaire. Contactez Orbivia.';
 
-for(const id of ['pickup-method','pickup-postcode'])document.getElementById(id).disabled=!INTAKE_V3_PICKUP_ENABLED;
-for(const id of ['pickup-only-notice','print-cgv-notice'])document.getElementById(id).hidden=!INTAKE_V3_PICKUP_ENABLED;
+const deliveryMethod=document.getElementById('pickup-method'),postal=document.getElementById('pickup-postcode'),postalNull=document.getElementById('pickup-null');
+for(const [enabled,value,label] of [[RELAY_ENABLED,'relay','Point relais'],[HOME_ENABLED,'home','Livraison à domicile']])if(enabled)deliveryMethod.add(new Option(label,value));
+deliveryMethod.disabled=!INTAKE_V3_PICKUP_ENABLED;
+for(const id of ['remise','print-cgv-notice'])document.getElementById(id).hidden=!INTAKE_V3_PICKUP_ENABLED;
+function updateDelivery(){const shipping=INTAKE_V3_PICKUP_ENABLED&&deliveryMethod.value!=='pickup';document.getElementById('destination-postcode').hidden=!shipping;postal.disabled=!shipping;postal.required=shipping;postalNull.disabled=!INTAKE_V3_PICKUP_ENABLED||shipping;if(!shipping)postal.value='';}
+deliveryMethod.addEventListener('change',updateDelivery);updateDelivery();
 const directDeliveryEnabled=INTAKE_V3_PICKUP_ENABLED&&deliveryEnabled();
 const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
 const estimates=new WeakMap();
