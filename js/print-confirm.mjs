@@ -24,6 +24,12 @@ function update(){
 }
 function setMode(mode){$('acceptance').hidden=mode!=='review';$('primary').hidden=mode!=='review';$('refuse').hidden=mode!=='review';$('pay').hidden=mode!=='pay';closed=mode!=='review';update()}
 function verify(q){
+ if(q?.test===true){
+  if(q.uuid!==match[1]||q.amount_cents!==0||q.delivery_mode!=='pickup'||q.destination?.country!=='FR'||q.destination.city!=='Wattignies'||!dateFr(q.expiry)||!dateFr(q.lead_time)||!['TEST_CLIENT_REVIEW','TEST_ZERO_ACCEPTED','TEST_REFUSED','TEST_EXPIRED','TEST_PERSONAL_READY'].includes(q.stage)||!['quote_fingerprint','quote_sha256','terms_sha256','destination_sha256'].every(k=>/^[a-f0-9]{64}$/.test(q[k]??'')))throw Error('test response');
+  if(quote&&(quote.test!==true||['quote_fingerprint','quote_sha256','terms_sha256','destination_sha256','amount_cents'].some(k=>q[k]!==quote[k])))throw Error('new quote');
+  return q;
+ }
+ if(quote?.test===true)throw Error('mode changed');
  if(!q||q.test!==false||q.uuid!==match[1]||!Number.isSafeInteger(q.amount_cents)||q.amount_cents<=0||q.terms_sha256!==termsHash||!['pickup',...(RELAY_ENABLED?['relay']:[]),...(HOME_ENABLED?['home']:[])].includes(q.delivery_mode)||!q.destination||q.destination.country!=='FR'||(q.delivery_mode==='pickup'&&q.destination.city!=='Wattignies')||!dateFr(q.expiry)||!dateFr(q.lead_time))throw Error('response');
  if(q.delivery_mode!=='pickup'&&(!['manufacturing_cents','transport_cents','packaging_cents','shipping_cents'].every(k=>Number.isSafeInteger(q[k])&&q[k]>=0)||q.manufacturing_cents<1||q.transport_cents<1||q.shipping_cents!==q.transport_cents+q.packaging_cents||q.amount_cents!==q.manufacturing_cents+q.shipping_cents))throw Error('response');
  if(quote&&(q.quote_fingerprint!==quote.quote_fingerprint||q.quote_sha256!==quote.quote_sha256||q.terms_sha256!==quote.terms_sha256||q.destination_sha256!==quote.destination_sha256||q.amount_cents!==quote.amount_cents))throw Error('new quote');
@@ -41,6 +47,16 @@ function render(q){
  $('delivery-title').textContent=mode==='pickup'?'Retrait gratuit à Wattignies':mode==='relay'?'Point relais':'Livraison à domicile';
  $('delivery').textContent=[mode==='relay'?d.relay_name:mode==='home'?d.recipient:'',d.address,mode==='home'?d.complement:'',d.postcode+' '+d.city,mode==='pickup'?'Sur rendez-vous':''].filter(Boolean).join(' · ');
  $('deadline').textContent=(mode==='pickup'?'Disponible au plus tard le ':'Livraison prévue au plus tard le ')+dateFr(q.lead_time);$('expiry').textContent='Devis valable jusqu’au '+dateFr(q.expiry);$('notice').textContent=q.notice;$('review').hidden=false;
+ if(q.test===true){
+  $('reference').textContent='TEST · '+ref+' · v'+q.version;
+  $('primary').textContent='Accepter le devis TEST · '+money(0);
+  $('withdrawal').hidden=true;
+  $('terms').textContent='Télécharger les conditions TEST';
+  $('accept').parentElement.lastChild.textContent=' J’accepte ce devis et les conditions de recette TEST.';
+  $('notice').textContent='Recette gratuite non contractuelle. Aucun paiement, facture ou lancement automatique. '+q.notice;
+  if(q.stage==='TEST_CLIENT_REVIEW'){setMode('review');show('Vérifiez votre devis de recette à 0 €.');return}
+  setMode('closed');show(q.stage==='TEST_ZERO_ACCEPTED'||q.stage==='TEST_PERSONAL_READY'?'Devis TEST accepté. Aucun paiement effectué.':q.stage==='TEST_REFUSED'?'Devis TEST refusé.':'Devis TEST expiré.');return;
+ }
  $('primary').textContent='Commander avec obligation de paiement · '+money(q.amount_cents);$('withdrawal').hidden=!WITHDRAWAL_ENABLED;
  if(q.stage==='CLIENT_REVIEW'){setMode('review');show('Vérifiez votre devis et confirmez votre commande.');return}
  if(q.stage==='CONSENT_RECORDED'){pending=true;setMode('pending');show('Devis accepté. Préparation du paiement en cours…');return}
@@ -54,7 +70,7 @@ function render(q){
 const common=()=>({quote_fingerprint:quote.quote_fingerprint,terms_sha256:quote.terms_sha256,destination_sha256:quote.destination_sha256});
 async function asset(kind){
  if(!quote||busy)return;busy=true;update();
- try{const blob=await request('asset',{kind});if(blob.type!=='application/pdf')throw Error('asset');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==(kind==='quote'?quote.quote_sha256:quote.terms_sha256))throw Error('asset');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=kind==='quote'?'Devis-Orbivia.pdf':'CGV-Orbivia-V02.pdf';a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);seen.add(kind);show('Document disponible.')}
+ try{const blob=await request('asset',{kind});if(blob.type!=='application/pdf')throw Error('asset');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==(kind==='quote'?quote.quote_sha256:quote.terms_sha256))throw Error('asset');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=quote.test===true?(kind==='quote'?'TEST-Devis-Orbivia.pdf':'TEST-Conditions-Orbivia.pdf'):(kind==='quote'?'Devis-Orbivia.pdf':'CGV-Orbivia-V02.pdf');a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);seen.add(kind);show('Document disponible.')}
  catch{show('Document indisponible. Contactez Orbivia si nécessaire.')}finally{busy=false;update()}
 }
 async function waitCheckout(){for(let i=0;i<12;i++){await sleep(5000);const q=verify(await request('review'));render(q);if(q.stage!=='CONSENT_RECORDED'&&q.payment_pending_reconciliation!==true)return}show('Devis accepté. Le lien de paiement n’est pas encore disponible. Rouvrez ce lien depuis votre e-mail un peu plus tard.')}
@@ -62,12 +78,13 @@ for(const k of ['quote','terms'])$(k).addEventListener('click',()=>asset(k));
 for(const k of ['destination','accept'])$(k).addEventListener('change',update);
 $('primary').addEventListener('click',async()=>{
  if(!quote||$('primary').disabled)return;busy=true;pending=true;setMode('pending');show('Enregistrement de votre accord…');
- try{const r=await request('confirm',{...common(),confirm_destination:true,accept_terms:true,confirm_amount_cents:quote.amount_cents});if(r.test!==false||r.state!=='CONSENT_RECORDED'||r.checkout_pending!==true||r.amount_cents!==quote.amount_cents)throw Error('response');show('Devis accepté. Préparation du paiement…');await waitCheckout()}
+ try{const r=await request('confirm',{...common(),confirm_destination:true,accept_terms:true,confirm_amount_cents:quote.amount_cents});if(quote.test===true){if(r.test!==true||r.state!=='TEST_ZERO_ACCEPTED'||r.amount_cents!==0||r.recorded!==true||r.no_charge!==true)throw Error('response');pending=false;render(await request('review'));return}
+ if(r.test!==false||r.state!=='CONSENT_RECORDED'||r.checkout_pending!==true||r.amount_cents!==quote.amount_cents)throw Error('response');show('Devis accepté. Préparation du paiement…');await waitCheckout()}
  catch{setMode('closed');show('Résultat incertain. Ne confirmez pas de nouveau ; rouvrez le lien depuis votre e-mail ou contactez Orbivia.')}finally{busy=false;update()}
 });
 $('refuse').addEventListener('click',async()=>{
  if(!quote||busy||closed||!confirm('Refuser cette version du devis ?'))return;busy=true;setMode('closed');
- try{const r=await request('refuse',{...common(),confirm_refusal:true});if(r.test!==false||r.state!=='REFUSED'||r.recorded!==true)throw Error('response');show('Devis refusé. Aucun paiement.')}
+ try{const r=await request('refuse',{...common(),confirm_refusal:true});if(quote.test===true){if(r.test!==true||r.state!=='TEST_REFUSED'||r.recorded!==true)throw Error('response');show('Devis TEST refusé. Aucun paiement.');return}if(r.test!==false||r.state!=='REFUSED'||r.recorded!==true)throw Error('response');show('Devis refusé. Aucun paiement.')}
  catch{show('Résultat incertain. Contactez Orbivia.')}finally{busy=false;update()}
 });
 if(PRINT_CONFIRM_PROD_ENABLED&&match){try{const q=verify(await request('review'));render(q);if(q.stage==='CONSENT_RECORDED'||q.payment_pending_reconciliation===true)await waitCheckout()}catch{setMode('closed');show('Devis indisponible, expiré ou lien incorrect. Contactez Orbivia.')}}else show('Lien de devis indisponible.');
