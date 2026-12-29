@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-u3UbkUvIAUyufitgk7Vy0KiLReEJDOB8hPaUKwSD6aE=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://orbivia-formulaires.pierre-charlier-b33.workers.dev https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbivia Print · Invitation privée</title><link rel="icon" href="img/logo.webp">
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-eOXZfeb+AObwCCMTrkKzXfJkHFoC2TEV0UN2OyC+TyY=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://orbivia-formulaires.pierre-charlier-b33.workers.dev https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbivia Print · Invitation privée</title><link rel="icon" href="img/logo.webp">
 
 
 <style>
@@ -517,9 +517,9 @@ const directLimit=5000000;
 import { deliveryEnabled, sendRequest, failure } from './js/private-intake.mjs?v=20261228-shipping';
 import { STEP_DIRECT_ENABLED, PRIVATE_INTAKE_ENABLED, RELAY_ENABLED, HOME_ENABLED } from './js/print-private-config.mjs?v=20261228-shipping';
 let invitation=location.hash.match(/^#invite=([A-Za-z0-9_-]{43})$/)?.[1]||null;
-history.replaceState(null,'',location.pathname);
+// Keep the private fragment until submission completes. Fragments are not sent in HTTP requests.
 const INTAKE_V3_PICKUP_ENABLED=PRIVATE_INTAKE_ENABLED&&!!invitation;
-document.getElementById('invite-status').textContent=INTAKE_V3_PICKUP_ENABLED?'Invitation privée : une seule demande autorisée.':'Invitation nécessaire. Contactez Orbivia.';
+document.getElementById('invite-status').textContent=INTAKE_V3_PICKUP_ENABLED?'Invitation privée : une seule demande autorisée.':'Invitation nécessaire. Rouvrez le lien privé original complet.';
 
 const deliveryMethod=document.getElementById('pickup-method'),postal=document.getElementById('pickup-postcode'),postalNull=document.getElementById('pickup-null');
 for(const [enabled,value,label] of [[RELAY_ENABLED,'relay','Point relais'],[HOME_ENABLED,'home','Livraison à domicile']])if(enabled)deliveryMethod.add(new Option(label,value));
@@ -1302,9 +1302,10 @@ function render(){
  if(!directReady)el('fdm-send').hidden=true;
  el('contact').hidden=!ready||!el('fdm-send').hidden;
  el('other-help').hidden=Boolean(mats[material].tds)||ready;
- el('contact').href=directReady?'#fdm-send':'mailto:contact@orbivia.fr';
- el('contact').textContent=directReady?'Demander un devis →':'Contacter Orbivia →';
- el('quoteHelp').textContent=!ready||directReady?'':
+ el('contact').href=directReady?'#fdm-send':!INTAKE_V3_PICKUP_ENABLED?'#invite-status':'mailto:contact@orbivia.fr';
+ el('contact').textContent=directReady?'Demander un devis →':!INTAKE_V3_PICKUP_ENABLED?'Lien privé requis':'Contacter Orbivia →';
+ if(!INTAKE_V3_PICKUP_ENABLED)el('contact').hidden=true;
+ el('quoteHelp').textContent=!INTAKE_V3_PICKUP_ENABLED?'Rouvrez le lien privé original complet. Aucun envoi de demande par e-mail.':!ready||directReady?'':
    oversizedFile?'Ajoutez un lien de téléchargement au message pour print@orbivia.fr.':file?'Ajoutez le fichier ou son lien de téléchargement au message pour print@orbivia.fr.':'Votre messagerie va s’ouvrir.';
  if(fileForQuote&&!validFile)el('message').textContent='Choisissez un STL, STEP ou 3MF non vide.';
  if(oversizedFile&&!loading)el('message').textContent='Fichier supérieur à 20 Mo : estimation sur devis.';
@@ -1315,6 +1316,7 @@ function mailLink(){
  return 'mailto:contact@orbivia.fr';
 }
 el('contact').addEventListener('click',e=>{
+ if(!INTAKE_V3_PICKUP_ENABLED){e.preventDefault();return;}
  if(!directReady)return;
  e.preventDefault();
  el('fdm-send').hidden=false;
@@ -1335,9 +1337,11 @@ el('fdm-send').addEventListener('submit',async e=>{
  let ref;
  try{
   ref=await sendRequest(form,'fdm',{capability:invitation});invitation=null;
+  history.replaceState(null,'',location.pathname+location.search);
  }catch(error){
   const uncertain=error.message==='incertain'||error.message==='invitation';
   state=uncertain?'uncertain':'editing';
+  if(uncertain){invitation=null;history.replaceState(null,'',location.pathname+location.search);}
   root.inert=el('tierBox').inert=uncertain;
   el('send-email').readOnly=el('send-message').readOnly=uncertain;
   btn.disabled=btn.hidden=uncertain;
@@ -1419,6 +1423,8 @@ root.addEventListener('input',e=>{if(e.target.name==='mode'){handleMode();return
 root.addEventListener('change',e=>{if(e.target.id==='file')parseFile();else if(e.target.name==='mode'){if(!handleMode())render();}else render();});
 root.addEventListener('submit',e=>e.preventDefault());
 function applyModeAnchor(){
+ const incoming=location.hash.match(/^#invite=([A-Za-z0-9_-]{43})$/)?.[1]||null;
+ if(incoming){if(state==='editing'&&incoming!==invitation)location.reload();return;}
  const value=location.hash==='#dimensions'?'dims':location.hash==='#fichier'?'file':null;
  if(value){root.querySelector('[name="mode"][value="'+value+'"]').checked=true;handleMode();}
 }
