@@ -28,7 +28,7 @@ function update(){
 function setMode(mode){$('acceptance').hidden=mode!=='review';$('primary').hidden=mode!=='review';$('refuse').hidden=mode!=='review';$('pay').hidden=mode!=='pay';closed=mode!=='review';update()}
 function verify(q){
  if(q?.test===true){
-  if(q.uuid!==match[1]||q.amount_cents!==0||q.delivery_mode!=='pickup'||q.destination?.country!=='FR'||q.destination.city!=='Wattignies'||!dateFr(q.expiry)||!dateFr(q.lead_time)||!['TEST_CLIENT_REVIEW','TEST_ZERO_ACCEPTED','TEST_REFUSED','TEST_EXPIRED','TEST_PERSONAL_READY'].includes(q.stage)||!['quote_fingerprint','quote_sha256','terms_sha256','destination_sha256'].every(k=>/^[a-f0-9]{64}$/.test(q[k]??'')))throw Error('test response');
+  if(q.uuid!==match[1]||q.amount_cents!==0||q.delivery_mode!=='pickup'||q.destination?.country!=='FR'||q.destination.city!=='Wattignies'||!dateFr(q.expiry)||(!dateFr(q.lead_time)&&q.lead_time!=='Recette sans engagement')||!['TEST_CLIENT_REVIEW','TEST_ZERO_ACCEPTED','TEST_REFUSED','TEST_EXPIRED','TEST_PERSONAL_READY'].includes(q.stage)||!['quote_fingerprint','quote_sha256','terms_sha256','destination_sha256'].every(k=>/^[a-f0-9]{64}$/.test(q[k]??'')))throw Error('test response');
   if(quote&&(quote.test!==true||['quote_fingerprint','quote_sha256','terms_sha256','destination_sha256','amount_cents'].some(k=>q[k]!==quote[k])))throw Error('new quote');
   return q;
  }
@@ -50,7 +50,7 @@ function render(q){
  }
  $('delivery-title').textContent=mode==='pickup'?'Retrait gratuit à Wattignies':mode==='relay'?'Point relais':'Livraison à domicile';
  $('delivery').textContent=[mode==='relay'?d.relay_name:mode==='home'?d.recipient:'',d.address,mode==='home'?d.complement:'',d.postcode+' '+d.city,mode==='pickup'?'Sur rendez-vous':''].filter(Boolean).join(' · ');
- $('deadline').textContent=(mode==='pickup'?'Disponible au plus tard le ':'Livraison prévue au plus tard le ')+dateFr(q.lead_time);$('expiry').textContent='Devis valable jusqu’au '+dateFr(q.expiry);$('notice').textContent=q.notice;$('review').hidden=false;
+ $('deadline').textContent=q.test===true&&q.lead_time==='Recette sans engagement'?q.lead_time:(mode==='pickup'?'Disponible au plus tard le ':'Livraison prévue au plus tard le ')+dateFr(q.lead_time);$('expiry').textContent='Devis valable jusqu’au '+dateFr(q.expiry);$('notice').textContent=q.notice;$('review').hidden=false;
  if(q.test===true){
   $('reference').textContent='TEST · '+ref+' · v'+q.version;
   $('primary').textContent='Accepter le devis TEST · '+money(0);
