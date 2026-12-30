@@ -28,10 +28,16 @@ def check(write=False):
                 block = blocks[0]
                 if name == group[0]:
                     template = block[0]
-                elif block[0].splitlines() != template.splitlines():
-                    if not write:
-                        raise ValueError(f'{name} — vérifier {tag} avec {group[0]} ou lancer python scripts/layout.py --write')
-                    path.write_bytes((html[:block.start()] + template + html[block.end():]).encode())
+                else:
+                    expected = template
+                    # Le convertisseur STEP utilisé uniquement sur Print conserve son avis
+                    # de licence dans le pied de page, sans ajouter un bloc au formulaire.
+                    if tag == 'footer' and name == 'impression-3d-lille':
+                        expected = template.replace('</nav>', '<a href="/js/vendor/occt-0.0.23/notice.html">Licences logicielles</a></nav>')
+                    if block[0].splitlines() != expected.splitlines():
+                        if not write:
+                            raise ValueError(f'{name} — vérifier {tag} avec {group[0]} ou lancer python scripts/layout.py --write')
+                        path.write_bytes((html[:block.start()] + expected + html[block.end():]).encode())
 
 if __name__ == '__main__':
     check(sys.argv[1:] == ['--write'])
