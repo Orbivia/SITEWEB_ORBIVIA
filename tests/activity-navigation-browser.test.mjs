@@ -120,11 +120,11 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
    return draw;
   }
   let print=await importFixture('cube.stl',encoder.encode(stlText(false,false)));
-  assert.equal(print.status,'ok');assert.equal(print.hidden,true);assert.match(print.label,/^12\s€ HT$/);assert.match(print.summary,/Fichier : cube\.stl/);
+  assert.equal(print.status,'ok');assert.equal(print.hidden,true);assert.match(print.label,/^12\s€$/);assert.match(print.summary,/Fichier : cube\.stl/);
   print.draw=await waitDraw(draw=>draw.some(d=>d.count===36&&isTint(d,'000000')));
   assert.ok(print.draw.some(d=>d.count===36&&isTint(d,'000000')),'cube noir '+JSON.stringify(print.draw));
   print=await importFixture('cube-oblique.stl',encoder.encode(stlText(true,false)));
-  assert.equal(print.status,'warning');assert.match(print.label,/^12\s€ HT$/);assert.match(print.issues,/Appui à vérifier|Supports possibles selon orientation/);
+  assert.equal(print.status,'warning');assert.match(print.label,/^12\s€$/);assert.match(print.issues,/Appui à vérifier|Supports possibles selon orientation/);
   assert.equal(await evalJS("document.querySelector('#geometry-detail').open"),false,'détails fermés par défaut');
   assert.match(await evalJS("document.querySelector('#geometry-title').textContent"),/vérifier|supports/i);
   assert.equal(await evalJS("document.querySelector('#geometry-blocking').hidden"),true);
@@ -140,7 +140,7 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   assert.ok((await waitDraw(draw=>draw.some(d=>isTint(d,'FFFFFF')))).some(d=>isTint(d,'FFFFFF')),'filament blanc restauré');
   print=await importFixture('cube-ouvert.stl',encoder.encode(stlText(false,true)));
   assert.equal(print.status,'blocked');assert.equal(print.label,'Sur devis');assert.match(print.issues,/Maillage ouvert/);
-  assert.equal(await evalJS("document.querySelector('#geometry-blocking').hidden"),false,'défaut bloquant visible sans pop-up');
+  assert.equal(await evalJS("document.querySelector('#file-error-dialog').open"),true,'défaut bloquant signalé en popup');assert.equal(await evalJS("document.querySelector('#geometry-check').hidden"),true,'pas de doublon inline');await evalJS("document.querySelector('#file-error-close').click()");
   assert.match(await evalJS("document.querySelector('#geometry-blocking').textContent"),/Maillage/);
   print.draw=await waitDraw(draw=>draw.some(d=>d.count===30&&isTint(d,'E34D48')));
   assert.ok(print.draw.some(d=>d.count===30&&isTint(d,'E34D48')),'rouge '+JSON.stringify(print.draw));
@@ -165,8 +165,7 @@ test('navigation Project / Lab / Print: contrôles en navigateur des largeurs 14
   assert.ok(print.draw.some(d=>d.start===0&&d.count===36&&isTint(d,'FFFFFF')),'pièce saine blanche '+JSON.stringify(print.draw));
   assert.ok(print.draw.some(d=>d.start===36&&d.count===36&&isTint(d,'F5A524')),'pièce 2 orange '+JSON.stringify(print.draw));
   assert.ok(print.draw.some(d=>d.start===72&&d.count===30&&isTint(d,'E34D48')),'pièce 3 rouge '+JSON.stringify(print.draw));
-  await evalJS("document.querySelector('#geometry-highlight').click()");await delay(100);
-  assert.ok((await waitDraw(draw=>draw.some(d=>d.count===102&&isTint(d,'FFFFFF')))).some(d=>d.count===102&&isTint(d,'FFFFFF')),'lot rendu filament');
+  assert.equal(await evalJS("document.querySelector('#file-error-dialog').open"),true,'lot défectueux signalé en popup');await evalJS("document.querySelector('#file-error-close').click()");
   await evalJS("location.hash='#dimensions'");
   for(let i=0;i<30;i++){if(await evalJS("document.querySelector('#geometry-check')?.hidden"))break;await delay(100);}
   assert.equal(await evalJS("document.querySelector('#geometry-check').hidden"),true);

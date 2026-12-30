@@ -144,17 +144,17 @@ test('Usage non déclaré : récapitulatif neutre, repli manuel et envoi simulé
  const stateProgram=`
  const handlers={};let released;const sent=[];
  const elements=new Proxy({}, {get(o,k){return o[k]??=({value:'',hidden:false,focus(){},scrollIntoView(){},reportValidity(){return true},addEventListener(type,fn){handlers[k+':'+type]=fn;}})}});
- const el=k=>elements[k];
+ const el=k=>k==='print-service-info'?null:elements[k];
  el('fdm-send').hidden=true;el('shape').value='simple';
  for(const [k,v] of [['x',100],['y',60],['z',30],['qty',5]])el(k).valueAsNumber=v;
  const tiers=[1,5,10,20,30];el('tierRows').rows=tiers.map(()=>({cells:[{firstChild:{setAttribute(){}}},{},{}]}));
- let state='editing',directReady=false,directDeliveryEnabled=true,mesh=null,loading=false,fileError=false;
+ let state='editing',directReady=false,directDeliveryEnabled=true,mesh=null,loading=false,fileError=false,invalidStructure=false,serverOnly=false;
  const root={querySelector(){return {value:'noir'}}};
  let diagnostic=null; const renderDiagnostic=()=>{};
  let selectedMode='dims';el('file').files=[];
  const mode=()=> selectedMode,selectMaterial=()=> 'pla',populatePalette=()=>{},viewer={update(){}};
- const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=2e7,directLimit=5e6,STEP_DIRECT_ENABLED=false;
- const document={querySelector:k=>el(k)};
+ const choose=()=> 'Standard',lotPrice=r=>fmt(r.total),eachFmt=v=>String(v),limitBytes=20*1024*1024,wireLimit=5000000,directLimit=limitBytes,STEP_DIRECT_ENABLED=false;
+ const document={querySelector:k=>['.layout','.intro'].includes(k)?el(k):null};
  const sendRequest=(_,kind)=>{sent.push({kind,summary:el('send-summary').value,risk:el('send-risk').value,locked:root.inert&&el('send-message').readOnly});return new Promise(resolve=>released=resolve);};
  const failure=()=> 'Échec';
  `;
@@ -162,9 +162,9 @@ test('Usage non déclaré : récapitulatif neutre, repli manuel et envoi simulé
  src.slice(src.indexOf('const colors='),src.indexOf('const limitBytes='))+
  src.slice(src.indexOf('const machineRate='),src.indexOf('function stl('))+stateProgram+
  src.slice(src.indexOf('function render()'),src.indexOf('async function parseFile()'))+
- '({el,render,handlers,sent,setDirect:v=>directDeliveryEnabled=v,setMode:v=>selectedMode=v,release:v=>released(v),state:()=>state})');
+ '({el,render,handlers,sent,setDirect:v=>directDeliveryEnabled=v,setMode:v=>selectedMode=v,setServerOnly:v=>serverOnly=v,release:v=>released(v),state:()=>state})',{CompressionStream});
  const {el,render,handlers,sent}=fixture;
- render();assert.match(el('headline').textContent,/ HT$/);assert.match(el('send-summary').value,/Estimation affichée/);assert.equal(el('send-risk').value,'0');assert.doesNotMatch(el('send-summary').value,/usage réglementé|non critique|criticité : non/i);assert.match(el('send-summary').value,/Couleur : Noir · Réf\. 10101/);assert.doesNotMatch(el('send-summary').value,/Bambu|H2S|P1S|H2C/);
+ render();assert.match(el('headline').textContent,/\s€$/);assert.match(el('send-summary').value,/Estimation affichée/);assert.equal(el('send-risk').value,'0');assert.doesNotMatch(el('send-summary').value,/usage réglementé|non critique|criticité : non/i);assert.match(el('send-summary').value,/Couleur : Noir · Réf\. 10101/);assert.doesNotMatch(el('send-summary').value,/Bambu|H2S|P1S|H2C/);
  handlers['contact:click']({preventDefault(){}});assert.equal(el('fdm-send').hidden,false);
  fixture.setDirect(false);render();assert.match(decodeURIComponent(el('contact').href),/Précisez l’usage ou les contraintes particulières/);assert.doesNotMatch(decodeURIComponent(el('contact').href),/usage réglementé|non critique|criticité : non/i);assert.match(decodeURIComponent(el('contact').href),/Estimation affichée/);
  // L'aide de taille reste invisible par défaut et ne remplace pas les protections.
@@ -172,8 +172,8 @@ test('Usage non déclaré : récapitulatif neutre, repli manuel et envoi simulé
  assert.doesNotMatch(src,/5 Mo en direct · 20 Mo en local/);
  fixture.setMode('file');el('file').files=[];render();assert.equal(el('file-help').hidden,true);
  el('file').files=[{name:'pièce.STEP',size:5e6}];render();assert.equal(el('file-help').hidden,true);assert.match(el('contact').href,/^mailto:print@orbivia\.fr/);
- el('file').files=[{name:'pièce.stl',size:5e6+1}];render();assert.equal(el('file-help').hidden,false);assert.match(el('file-help').textContent,/5 Mo/);assert.match(el('contact').href,/^mailto:/);
- el('file').files=[{name:'pièce.3mf',size:2e7+1}];fixture.setDirect(true);render();assert.equal(el('file-help').hidden,false);assert.equal(el('contact').hidden,false);assert.equal(el('fdm-send').hidden,true);assert.equal(el('headline').textContent,'Sur devis');assert.match(el('message').textContent,/20 Mo/);assert.match(el('quoteHelp').textContent,/lien de téléchargement/);assert.match(decodeURIComponent(el('contact').href),/Ajouter un lien de téléchargement du fichier/);
+ el('file').files=[{name:'pièce.stl',size:5e6+1}];render();assert.equal(el('file-help').hidden,true);assert.equal(el('contact').hidden,true);fixture.setServerOnly(true);fixture.setDirect(true);render();assert.equal(el('contact').hidden,false);assert.equal(el('contact').href,'#fdm-send');fixture.setServerOnly(false);
+ el('file').files=[{name:'pièce.3mf',size:20*1024*1024+1}];fixture.setDirect(true);render();assert.equal(el('file-help').hidden,true);assert.equal(el('contact').hidden,true);assert.equal(el('fdm-send').hidden,true);assert.equal(el('message').textContent,'');assert.equal(el('quoteHelp').textContent,'');
  el('file').files=[{name:'invalide.exe',size:2e7+1}];render();assert.equal(el('contact').hidden,true);
  el('file').files=[{name:'vide.stl',size:0}];render();assert.equal(el('contact').hidden,true);
  el('file').files=[];render();assert.equal(el('file-help').hidden,true);assert.equal(el('file-help').textContent,'');
@@ -214,7 +214,7 @@ test('Print unifiée : page canonique, ancien lien sans second formulaire, query
  assert.match(src,/<link rel="canonical" href="https:\/\/orbivia\.fr\/impression-3d-lille\.html">/);
  assert.match(src,/<meta property="og:url" content="https:\/\/orbivia\.fr\/impression-3d-lille\.html">/);
  assert.equal((src.match(/id="fdm-send"/g)||[]).length,1);
- assert.match(src,/id="geometry-check"/);assert.match(src,/id="cas"/);
+ assert.match(src,/id="geometry-check"/);assert.doesNotMatch(src,/id="print-service-info"|id="cas"/);
  assert.match(legacy,/<meta name="robots" content="noindex,follow">/);
  assert.match(legacy,/<link rel="canonical" href="https:\/\/orbivia\.fr\/impression-3d-lille\.html">/);
  assert.doesNotMatch(legacy,/<form\b/);
@@ -246,14 +246,14 @@ test('PLA stock spécialités : même prix matière, débit effectif conservateu
  assert.doesNotMatch(src,/Disponibilité au devis\.|Remises cumulables\.|aperçu STEP indicatif/);
  for(const material of ['pla','petg','plaPure','petgMatte','plaSilk']) assert.match(src,new RegExp('name="stock" value="'+material+'"'));
  assert.ok(src.indexOf('id="material-tds-row"')>src.indexOf('id="palette"'));
- assert.match(src,/id="step-licence"[^>]+>Licence<\/a>/);
+ assert.match(src,/href="\/js\/vendor\/occt-0\.0\.23\/notice\.html">Licences logicielles<\/a>/);
 });
 
 
-test('Cadrage 3D automatique : échelle isotrope, boîte projetée dans 88% écran et plein cadre',()=>{
+test('Cadrage 3D stable : échelle isotrope et limites de projection, sans zoom automatique',()=>{
  const {fitViewer}=require('node:vm').runInNewContext(src.slice(src.indexOf('function fitViewer('),src.indexOf('function createViewer('))+'({fitViewer})');
  for(const dims of [[36,22,6],[1,2000,1],[300,300,300],[20,0,10],[100,50,50]]) for(const [w,h] of [[640,500],[350,310],[500,850]]) for(const [yaw,pitch] of [[-.65,.59],[0,0],[1.3,1.4],[2.5,-1.2]]){
-  const [sx,sy]=fitViewer(dims,yaw,pitch,w,h),r=Math.hypot(...dims)/2;
+  const [sx,sy]=fitViewer(w,h),r=Math.hypot(...dims)/2;
   assert.ok(Math.abs(sx*w-sy*h)<1e-8,'aucun étirement des axes');
   let dx=0,dy=0;
   for(const a of [-1,1])for(const b of [-1,1])for(const c of [-1,1]){
@@ -262,9 +262,45 @@ test('Cadrage 3D automatique : échelle isotrope, boîte projetée dans 88% écr
    dx=Math.max(dx,Math.abs(xx*sx));dy=Math.max(dy,Math.abs((Math.cos(pitch)*z-Math.sin(pitch)*yy)*sy));
   }
   assert.ok(dx<=.88000001&&dy<=.88000001,'aucun rognage automatique');
-  if(dx||dy)assert.ok(Math.abs(Math.max(dx,dy)-.88)<1e-7,'pièce cadrée sur axe limitant');
-  const z=fitViewer(dims,yaw,pitch,w,h,1.2);assert.ok(Math.abs(z[0]/sx-1.2)<1e-9);
+  assert.deepEqual(Array.from(fitViewer(w,h)),[sx,sy],'échelle constante à toute rotation');
+  const z=fitViewer(w,h,1.2);assert.ok(Math.abs(z[0]/sx-1.2)<1e-9);
  }
- assert.match(src,/fitDims=dims\.slice\(\)/);
+ assert.match(src,/const scale=fitViewer\(w,h,zoom\)/);
  assert.match(src,/if\(next!==key\)\{key=next;reset\(\)/);
+});
+
+test('Confirmation après envoi : les deux pages ouvrent le reçu sans les anciens blocs supprimés',async()=>{
+ const path=require('node:path'),vm=require('node:vm');
+ for(const name of ['impression-3d-lille.html','print-invitation.html']){
+  const page=fs.readFileSync(path.join(__dirname,'..',name),'utf8');
+  assert.doesNotMatch(page,/<p class="note">Minimum|<div id="print-service-info"/);
+  const start=page.indexOf("el('fdm-send').addEventListener('submit'");
+  const end=page.indexOf("async function parseFile()",start);
+  assert.ok(start>0&&end>start);
+  const body=page.slice(start,end);
+  for(const scenario of ['success','uncertain']){
+   const box=vm.runInNewContext(`
+     const elements=Object.fromEntries(['fdm-send','send-go','send-status','tierBox','send-email','send-message','mailFallback','reference','receipt'].map(k=>[k,{hidden:false,focus(){},scrollIntoView(){},reportValidity(){return true}}]));
+     const handlers={},alerts=[],sent=[],historyCalls=[],root={},layout={},intro={};
+     elements['fdm-send'].addEventListener=(name,fn)=>handlers[name]=fn;
+     elements.receipt.hidden=true;
+     const el=k=>elements[k]??null;
+     const document={querySelector:k=>k==='.layout'?layout:k==='.intro'?intro:null};
+     const history={replaceState:(...a)=>historyCalls.push(a)},location={pathname:'/print-invitation.html',search:''};
+     let state='editing',directReady=true,invitation='SIMULATED_CAPABILITY';
+     const sendRequest=(form,kind,options)=>{sent.push({kind,options});return scenario==='uncertain'?Promise.reject(Error('incertain')):Promise.resolve('SIM-ABC12345')};
+     const mode=()=> 'file',mailLink=()=> 'mailto:print@orbivia.fr',failure=()=> 'Erreur';
+     const showError=(message,title)=>alerts.push({message,title});
+   `+body+`({elements,handlers,alerts,sent,layout,intro,historyCalls,getState:()=>state,getInvite:()=>invitation})`,{scenario});
+   const evt={preventDefault(){},currentTarget:box.elements['fdm-send']};
+   await box.handlers.submit(evt);await box.handlers.submit(evt);
+   assert.equal(box.sent.length,1);
+   if(scenario==='success'){
+    assert.equal(box.getState(),'sent');assert.equal(box.elements.receipt.hidden,false);assert.equal(box.elements.reference.textContent,'Référence · SIM-ABC1');assert.equal(box.layout.hidden,true);assert.equal(box.intro.hidden,true);
+    if(name==='print-invitation.html'){assert.equal(box.getInvite(),null);assert.equal(box.historyCalls.length,1);}
+   }else{
+    assert.equal(box.getState(),'uncertain');assert.equal(box.elements.receipt.hidden,true);assert.equal(box.alerts.length,1);assert.match(box.alerts[0].message,/Envoi non confirmé/);
+   }
+  }
+ }
 });

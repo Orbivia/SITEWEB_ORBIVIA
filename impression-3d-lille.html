@@ -1369,9 +1369,7 @@ el('fdm-send').addEventListener('submit',async e=>{
  }
  state='sent';
  document.querySelector('.layout').hidden=true;
- document.querySelector('.note').hidden=true;
  document.querySelector('.intro').hidden=true;
- el('print-service-info').hidden=true;
  el('reference').textContent='Référence · '+ref.slice(0,8);
  el('receipt').hidden=false;
  el('receipt').focus({preventScroll:true});
