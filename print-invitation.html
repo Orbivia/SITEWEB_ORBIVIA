@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-IK93Xik870eAnxXbCklvmAfsN0ac9IOpaAbZpYetOCI=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://orbivia-formulaires.pierre-charlier-b33.workers.dev https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbivia Print · Invitation privée</title><link rel="icon" href="img/logo.webp">
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uvUWLa6D6U7/I7AFrFzSkaVQY5pPuajclpNaSAYymAs=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://orbivia-formulaires.pierre-charlier-b33.workers.dev https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbivia Print · Invitation privée</title><link rel="icon" href="img/logo.webp">
 
 
 <style>
@@ -335,7 +335,7 @@ footer.site-footer a:hover{text-decoration:underline}
 @media(max-width:850px){.layout .right .stage:has(#import-zone:not([hidden])){grid-row:auto}}
 #piece>div[hidden],#manual,.switch-mode{display:none}
 #form #piece:has(#filebox:not([hidden]) #replace-file[hidden]):has(#drop-error:empty){position:absolute;margin:0;padding:0;border:0;width:1px;height:1px;overflow:hidden}
-#piece:has(#filebox[hidden]) #to-file,#piece:has(#filebox:not([hidden]) #replace-file:not([hidden])) #to-dims{display:inline-flex;align-items:center;font-size:13px;font-weight:600;min-height:38px;background:transparent;color:var(--ink);border:0;cursor:pointer;padding:0}
+#piece:has(#filebox[hidden]) #to-file{display:inline-flex;align-items:center;font-size:13px;font-weight:600;min-height:38px;background:transparent;color:var(--ink);border:0;cursor:pointer;padding:0}
 #import-zone:not([hidden]){bottom:45px}
 #import-zone:not([hidden])+#manual{position:absolute;display:flex;align-items:center;justify-content:center;bottom:0;left:0;gap:8px;z-index:4;height:45px;width:100%;border:0;border-top:1px solid #e1e5e8;background:#fff;color:#35404a;font:600 13px Arial,sans-serif;cursor:pointer}
 #manual span{font-size:17px}
@@ -369,7 +369,7 @@ html:has(#mat-help[open]){overflow:hidden}
 </section>
 <div class="layout"><form id="form" autocomplete="off">
 <fieldset id="piece"><legend class="sr">Votre pièce</legend><div hidden><label id="fichier"><input name="mode" type="radio" value="file" checked> Fichier 3D</label><label id="dimensions"><input name="mode" type="radio" value="dims"> Saisir les dimensions</label></div>
-<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control" id="replace-file" hidden><span class="upload-action">Changer de fichier</span><span id="file-name" class="upload-filename"></span></label><p id="drop-error" role="alert"></p><p class="hint" id="file-help" hidden></p><div class="file-meta"><p id="fileinfo" class="status" role="status"></p><a id="step-licence" class="hint" href="/js/vendor/occt-0.0.23/notice.html" aria-label="Licence du convertisseur STEP" hidden>Licence</a></div></div>
+<div id="filebox"><input id="file" type="file" form="fdm-send" name="attachment" accept=".stl,.3mf,.step,.stp" aria-describedby="file-help fileinfo"><label for="file" class="upload-control" id="replace-file" hidden><span class="upload-action">Changer de fichier</span><span id="file-name" class="upload-filename"></span></label><p id="drop-error" role="alert"></p><p class="hint" id="file-help" hidden></p><div class="file-meta"><p id="fileinfo" class="status" role="status"></p></div></div>
 <button type="button" class="switch-mode" id="to-file">← Revenir au fichier 3D</button>
 <button type="button" class="switch-mode" id="to-dims">Saisir les dimensions →</button>
 <label hidden id="shapeBox" style="margin-top:12px">Forme de la pièce<select id="shape"><option value="simple">Standard · remplissage 15 %</option><option value="box">Boîtier ouvert · parois de 2 mm</option><option value="solid">Pièce pleine · remplissage 100 %</option></select></label>
@@ -453,7 +453,7 @@ html:has(#mat-help[open]){overflow:hidden}
 </div></dialog>
 </section>
 </div></div>
-<p class="note">Minimum 12 € · TVA non applicable, art. 293 B du CGI. Estimation indicative, prix exact confirmé au devis.</p><div id="print-service-info" hidden></div></main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-print.html">Conditions générales</a><a href="/confidentialite-print.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a></nav></footer>
+<p class="note">Minimum 12 € · TVA non applicable, art. 293 B du CGI. Estimation indicative, prix exact confirmé au devis.</p><div id="print-service-info" hidden></div></main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-print.html">Conditions générales</a><a href="/confidentialite-print.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a><a href="/js/vendor/occt-0.0.23/notice.html">Licences logicielles</a></nav></footer>
 <script type="module">
 'use strict';
 import {analyzePrintabilityAsync} from './js/printability.mjs?v=20261226-neutral';
@@ -1256,7 +1256,7 @@ function render(){
  renderDiagnostic(file);
  const invalidQty=!Number.isInteger(s.qty)||s.qty<1||s.qty>9999;
  const invalidManual=!file&&!liveDims.every(v=>Number.isFinite(v)&&v>=1&&v<=2000);
- const r=invalidQty?{kind:'pending',reason:'Saisissez une quantité entière strictement positive (1 à 9 999).'}:invalidManual?{kind:'pending',reason:'Saisissez trois dimensions strictement positives : de 1 à 2 000 mm chacune.'}:file&&invalidStructure?{kind:'pending',reason:'Structure du fichier invalide : vérifiez son format ou exportez-le à nouveau.'}:file&&serverOnly?{kind:'contact',reason:'Fichier sélectionné. Prévisualisation différée : le fichier sera compressé au transfert. Le prix sera établi après analyse et tranchage.'}:compute(s), has=r.kind==='price';
+ const r=invalidQty?{kind:'pending',reason:'Saisissez une quantité entière strictement positive (1 à 9 999).'}:invalidManual?{kind:'pending',reason:'Saisissez trois dimensions strictement positives : de 1 à 2 000 mm chacune.'}:file&&invalidStructure?{kind:'pending',reason:'Structure du fichier invalide : vérifiez son format ou exportez-le à nouveau.'}:file&&serverOnly?{kind:'contact',reason:'Devis sur demande.'}:compute(s), has=r.kind==='price';
  const outside=liveDims?.every(v=>Number.isFinite(v)&&v>0)&&!fitsVolume(liveDims);
  el('size-warning').textContent=outside?'Hors volume dans cette orientation (340 × 320 × 340 mm). Autre orientation ou découpe à étudier sur devis.':'';
  const partCount=file?(mesh?.partCount??1):1, multi=partCount>1, instanceLabel=mesh?.assemblyUncertain?'instances':'pièces';
@@ -1298,12 +1298,11 @@ function render(){
   (file?validFile&&!loading&&!invalidStructure:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
  const stepFile=Boolean(fileForQuote&&/\.st(?:e)?p$/i.test(name));
  const gzipEligible=Boolean(fileForQuote&&/\.(?:stl|step|stp)$/i.test(name)&&typeof CompressionStream==='function');
- const sizeAllowed=Boolean(fileForQuote&&(fileForQuote.size<=wireLimit||fileForQuote.size<=directLimit&&gzipEligible&&serverOnly));
+ const sizeAllowed=Boolean(fileForQuote&&(fileForQuote.size<=wireLimit||fileForQuote.size<=directLimit&&gzipEligible&&(serverOnly||Boolean(mesh))));
  directReady=Boolean(ready&&directDeliveryEnabled&&sizeAllowed&&(!stepFile||STEP_DIRECT_ENABLED&&(serverOnly||eligibleStepTransport(mesh,diagnostic,fileError))));
- el('step-licence').hidden=!stepFile;
  const sizeHint=Boolean(validFile&&fileForQuote.size>wireLimit);
- el('file-help').hidden=!sizeHint||oversizedFile;
- el('file-help').textContent=oversizedFile?'Fichier supérieur à 20 Mio : réduisez sa taille.':sizeHint&&!gzipEligible?'3MF : 5 Mo maximum (déjà compressé), ou navigateur incompatible avec la compression.':sizeHint?'STEP/STL jusqu’à 20 Mio : transfert compressé si inférieur à 5 Mo. L’analyse géométrique est réalisée sur notre mini-PC.':'';
+ el('file-help').hidden=true;
+ el('file-help').textContent='';
  el('file').disabled=!file;
  el('send-material').value=material;
  el('send-color').value=color;
@@ -1388,19 +1387,7 @@ async function parseFile(){
  try{if(fl.size===0)throw Error('taille');if(!/\.(stl|step|stp|3mf)$/i.test(fl.name))throw Error('type');if(fl.size>limitBytes)throw Error('large-manual');
  const name=fl.name.toLowerCase(),isStep=/\.st(?:e)?p$/i.test(name);
  if(fl.size>wireLimit&&name.endsWith('.3mf'))throw Error('3mf-large');
- // Large text sources are sent compressed for the guarded local converter: no heavyweight mobile WASM preview.
- if(fl.size>wireLimit&&(isStep||name.endsWith('.stl'))&&typeof CompressionStream==='function'){
-  const head=await fl.slice(0,512).arrayBuffer();if(my!==epoch)return;
-  const text=new TextDecoder().decode(head).trimStart();
-  if(isStep){
-   const tail=(await fl.slice(Math.max(0,fl.size-512)).text()).trimEnd();if(my!==epoch)return;
-   if(!/^ISO-10303-21\s*;/i.test(text)||!/END-ISO-10303-21\s*;$/i.test(tail))throw Error('step-invalid');
-  }else{
-   const n=head.byteLength>=84?new DataView(head).getUint32(80,true):0;
-   if(!/^solid\b/i.test(text)&&!(n>0&&84+50*n===fl.size))throw Error('stl-invalid');
-  }
-  serverOnly=true;el('fileinfo').textContent='Fichier prêt. Prévisualisation différée : analyse de la géométrie sur notre mini-PC, sans estimation automatique sur cette page.';return;
- }
+ if(fl.size>wireLimit&&typeof CompressionStream!=='function')throw Error('compression-indisponible');
  const data=await fl.arrayBuffer();if(my!==epoch)return;
  const head=new TextDecoder().decode(data.slice(0,512)).trimStart();
  if(isStep){const tail=new TextDecoder().decode(data.slice(Math.max(0,data.byteLength-512))).trimEnd();if(!/^ISO-10303-21\s*;/i.test(head)||!/END-ISO-10303-21\s*;$/i.test(tail))throw Error('step-invalid');}
@@ -1409,10 +1396,10 @@ async function parseFile(){
  let found;
  if(isStep){
   if(fl.size>directLimit)throw Error('step-large');
-  el('fileinfo').textContent='Conversion STEP locale…';
+  el('fileinfo').textContent='Chargement de l’aperçu…';
   const controller=new AbortController();diagnosticController=controller;
   try{
-   const {stepPreview}=await import('./js/step-preview.mjs?v=20261226-step2');
+   const {stepPreview}=await import('./js/step-preview.mjs?v=20261230-preview20');
    if(my!==epoch)return;
    const result=await stepPreview(data,controller.signal);
    if(my!==epoch)return;
@@ -1421,7 +1408,13 @@ async function parseFile(){
    found=out.finish(1,true);
    if(result.manualReason)found.manualReason=result.manualReason;
    found.stepReview=result.manualReasonCode;
-  }catch{throw Error('step-on-quote');}
+  }catch{
+   if(my!==epoch)return;
+   if(fl.size>wireLimit&&typeof CompressionStream==='function'){
+    serverOnly=true;el('fileinfo').textContent='Aperçu indisponible.';showError('Aperçu indisponible. Vous pouvez toutefois demander un devis.','Aperçu indisponible');return;
+   }
+   throw Error('step-on-quote');
+  }
  }else found=name.endsWith('.stl')?stl(data):name.endsWith('.3mf')?await model3mf(data):null;
  if(!found)throw Error('type');if(my!==epoch)return;
  mesh=found;
@@ -1435,7 +1428,7 @@ async function parseFile(){
  }catch{
   if(my===epoch&&!controller.signal.aborted)diagnostic={status:'not_executed',blocking:false,issues:[{severity:'warning',message:'Pré-analyse locale indisponible.'}]};
  }
- }catch(e){if(my!==epoch)return;fileError=true;invalidStructure=['step-invalid','stl-invalid','3mf-invalid'].includes(e.message);el('fileinfo').textContent=e.message==='stl-invalid'?'Structure STL invalide (en-tête ou taille binaire incohérente).':e.message==='3mf-invalid'?'Structure 3MF invalide (archive ZIP attendue).':e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier supérieur à 20 Mio : réduisez sa taille.':e.message==='3mf-large'?'3MF : 5 Mo maximum (déjà compressé).':e.message==='step-invalid'?'Fichier STEP non reconnu (en-tête ou fin manquante).':e.message==='step-large'?'Fichier STEP supérieur à 20 Mio.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';showError(el('fileinfo').textContent,e.message==='step-on-quote'?'Aperçu indisponible':'Fichier à vérifier');}
+ }catch(e){if(my!==epoch)return;fileError=true;invalidStructure=['step-invalid','stl-invalid','3mf-invalid'].includes(e.message);el('fileinfo').textContent=e.message==='stl-invalid'?'Structure STL invalide (en-tête ou taille binaire incohérente).':e.message==='3mf-invalid'?'Structure 3MF invalide (archive ZIP attendue).':e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier supérieur à 20 Mio : réduisez sa taille.':e.message==='3mf-large'?'3MF : 5 Mo maximum (déjà compressé).':e.message==='compression-indisponible'?'Ce navigateur ne permet pas l’envoi de fichiers supérieurs à 5 Mo.':e.message==='step-invalid'?'Fichier STEP non reconnu (en-tête ou fin manquante).':e.message==='step-large'?'Fichier STEP supérieur à 20 Mio.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';showError(el('fileinfo').textContent,e.message==='step-on-quote'?'Aperçu indisponible':'Fichier à vérifier');}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
