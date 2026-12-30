@@ -539,8 +539,9 @@ const mats={
  abs:{label:'ABS'},asa:{label:'ASA'},tpu:{label:'TPU'},pa:{label:'PA / Nylon'},pc:{label:'PC'},cf:{label:'Filament chargé'},other:{label:'Autre filament'}
 };
 const limitBytes=20*1024*1024;
-const directLimit=5000000;
-import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261226b';
+const wireLimit=5000000;
+const directLimit=limitBytes;
+import { deliveryEnabled, sendRequest, failure } from './js/delivery.mjs?v=20261230-gzip-popup';
 import { STEP_DIRECT_ENABLED } from './js/delivery-config.mjs?v=20261226-step2';
 const directDeliveryEnabled=deliveryEnabled();
 const machineRate=3.50, minimum=12, layer=0.2, wall=1.2, skin=0.8;
@@ -893,13 +894,13 @@ function showError(message,title='Vérifiez votre fichier'){
 }
 el('file-error-close').addEventListener('click',()=>errorDialog.close());
 errorDialog.addEventListener('click',e=>{if(e.target===errorDialog)errorDialog.close()});
-let root=el('form'),mesh=null,epoch=0,loading=false,fileError=false;
+let root=el('form'),mesh=null,epoch=0,loading=false,fileError=false,serverOnly=false,invalidStructure=false;
 let diagnostic=null, diagnosticController=null, selectedMode='file';
 let showDiagnosticTint=true;
 function cancelAnalysis(){
  ++epoch;
  diagnosticController?.abort();
- diagnosticController=null;diagnostic=null;mesh=null;loading=false;fileError=false;showDiagnosticTint=true;
+ diagnosticController=null;diagnostic=null;mesh=null;loading=false;fileError=false;serverOnly=false;invalidStructure=false;showDiagnosticTint=true;
 }
 // Présentation synthétique. Un défaut avéré est rouge ; l'orientation et l'appui
 // restent des heuristiques orange, jamais une condamnation de la pièce.
@@ -1267,14 +1268,16 @@ function render(){
  const s={material,color,risk:false,qty:el('qty').valueAsNumber,dims,mesh:file?mesh:null,diagnostic:file?diagnostic:null,geo:el('shape').value,loading:file&&loading,fileError:file&&(fileError||Boolean(fileForQuote&&fileForQuote.size>limitBytes))};
  viewer.update({...s,dims:liveDims,mode:file?'file':'dims'});
  renderDiagnostic(file);
- const r=compute(s), has=r.kind==='price';
+ const invalidQty=!Number.isInteger(s.qty)||s.qty<1||s.qty>9999;
+ const invalidManual=!file&&!liveDims.every(v=>Number.isFinite(v)&&v>=1&&v<=2000);
+ const r=invalidQty?{kind:'pending',reason:'Saisissez une quantité entière strictement positive (1 à 9 999).'}:invalidManual?{kind:'pending',reason:'Saisissez trois dimensions strictement positives : de 1 à 2 000 mm chacune.'}:file&&invalidStructure?{kind:'pending',reason:'Structure du fichier invalide : vérifiez son format ou exportez-le à nouveau.'}:file&&serverOnly?{kind:'contact',reason:'Fichier sélectionné. Prévisualisation différée : le fichier sera compressé au transfert. Le prix sera établi après analyse et tranchage.'}:compute(s), has=r.kind==='price';
  const outside=liveDims?.every(v=>Number.isFinite(v)&&v>0)&&!fitsVolume(liveDims);
  el('size-warning').textContent=outside?'Hors volume dans cette orientation (340 × 320 × 340 mm). Autre orientation ou découpe à étudier sur devis.':'';
  const partCount=file?(mesh?.partCount??1):1, multi=partCount>1, instanceLabel=mesh?.assemblyUncertain?'instances':'pièces';
  el('qty-label').textContent=multi?'Quantité de lots du fichier':'Quantité';
  el('tier-quantity').textContent=multi?'Lots':'Quantité';
- el('tier-unit').textContent=multi?'Par lot HT':'Par pièce HT';
- el('headline').textContent=has?lotPrice(r)+' HT':r.kind==='contact'?'Sur devis':'Prix indicatifs';
+ el('tier-unit').textContent=multi?'Par lot':'Par pièce';
+ el('headline').textContent=has?lotPrice(r):r.kind==='contact'?'Sur devis':'Prix indicatifs';
  el('mobile-price').textContent=el('headline').textContent;
  const benefits=[r.stockDiscount?'−'+r.stockDiscount+' % noir/blanc':'',r.discount?'−'+r.discount+' % série':''].filter(Boolean).join(' · ');
  el('message').textContent=file&&!el('file').files.length?'Sélectionnez un fichier pour commencer.':has?(multi?s.qty+' '+(s.qty===1?'lot':'lots')+' · '+partCount*s.qty+' '+instanceLabel+' au total':s.qty+' '+(s.qty===1?'pièce':'pièces'))+' · '+(r.minimumApplied?'Minimum de commande'+(benefits?' (remises limitées par le minimum)':''):benefits||'Prix estimé'):r.reason;
@@ -1306,13 +1309,15 @@ function render(){
  const validFile=fileForQuote && fileForQuote.size>0 && /\.(stl|step|stp|3mf)$/i.test(name);
  const oversizedFile=Boolean(validFile&&fileForQuote.size>limitBytes);
  const ready=Number.isInteger(s.qty)&&s.qty>0&&s.qty<=9999&&
-  (file?validFile&&!loading:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
+  (file?validFile&&!loading&&!invalidStructure:liveDims.every(x=>Number.isFinite(x)&&x>=1&&x<=2000));
  const stepFile=Boolean(fileForQuote&&/\.st(?:e)?p$/i.test(name));
- directReady=Boolean(ready&&directDeliveryEnabled&&(!file||fileForQuote.size<=directLimit&&(!stepFile||STEP_DIRECT_ENABLED&&eligibleStepTransport(mesh,diagnostic,fileError))));
+ const gzipEligible=Boolean(fileForQuote&&/\.(?:stl|step|stp)$/i.test(name)&&typeof CompressionStream==='function');
+ const sizeAllowed=Boolean(fileForQuote&&(fileForQuote.size<=wireLimit||fileForQuote.size<=directLimit&&gzipEligible&&serverOnly));
+ directReady=Boolean(ready&&directDeliveryEnabled&&(!file||sizeAllowed&&(!stepFile||STEP_DIRECT_ENABLED&&(serverOnly||eligibleStepTransport(mesh,diagnostic,fileError)))));
  el('step-licence').hidden=!stepFile;
- const sizeHint=Boolean(validFile&&fileForQuote.size>directLimit);
- el('file-help').hidden=!sizeHint;
- el('file-help').textContent=oversizedFile?'Fichier volumineux : devis par e-mail.':sizeHint?'Fichier supérieur à 5 Mo : envoi par e-mail.':'';
+ const sizeHint=Boolean(validFile&&fileForQuote.size>wireLimit);
+ el('file-help').hidden=!sizeHint||oversizedFile;
+ el('file-help').textContent=oversizedFile?'Fichier supérieur à 20 Mio : réduisez sa taille.':sizeHint&&!gzipEligible?'3MF : 5 Mo maximum (déjà compressé), ou navigateur incompatible avec la compression.':sizeHint?'STEP/STL jusqu’à 20 Mio : transfert compressé si inférieur à 5 Mo. L’analyse géométrique est réalisée sur notre mini-PC.':'';
  el('file').disabled=!file;
  el('send-material').value=material;
  el('send-color').value=color;
@@ -1322,14 +1327,14 @@ function render(){
  el('send-file').hidden=!name;
  el('send-file').textContent=name?'Pièce jointe · '+name:'';
  if(!directReady)el('fdm-send').hidden=true;
- el('contact').hidden=!ready||!el('fdm-send').hidden;
+ el('contact').hidden=!ready||!el('fdm-send').hidden||oversizedFile||invalidStructure||sizeHint&&!sizeAllowed;
  el('other-help').hidden=Boolean(mats[material].tds)||ready;
  el('contact').href=directReady?'#fdm-send':mailLink();
  el('contact').textContent=directReady?'Demander un devis →':'Demander par e-mail →';
  el('quoteHelp').textContent=!ready||directReady?'':
    oversizedFile?'Ajoutez un lien de téléchargement au message pour print@orbivia.fr.':file?'Ajoutez le fichier ou son lien de téléchargement au message pour print@orbivia.fr.':'Votre messagerie va s’ouvrir.';
  if(fileForQuote&&!validFile)el('message').textContent='Choisissez un STL, STEP ou 3MF non vide.';
- if(oversizedFile&&!loading)el('message').textContent='Fichier supérieur à 20 Mio : estimation sur devis.';
+ if(oversizedFile&&!loading){el('message').textContent='';el('quoteHelp').textContent='';}
 }
 function mailLink(){
  const selected=mode()==='file'?el('file').files[0]:null;
@@ -1367,7 +1372,7 @@ el('fdm-send').addEventListener('submit',async e=>{
   status.textContent=uncertain?'Envoi non confirmé. Contactez Orbivia avant de renouveler votre demande.':failure(error);
   el('mailFallback').href=mailLink();
   el('mailFallback').textContent=uncertain?'Vérifier auprès d’Orbivia par e-mail':mode()==='file'?'Passer par e-mail et joindre le fichier':'Passer par e-mail';
-  el('mailFallback').hidden=false;
+  el('mailFallback').hidden=String(error?.message||'').startsWith('compression-')||error?.message==='source-taille';
   showError(status.textContent,'Envoi de la demande');
   return;
  }
@@ -1382,6 +1387,8 @@ el('fdm-send').addEventListener('submit',async e=>{
  el('receipt').scrollIntoView({block:'center',behavior:'instant'});
 });
 async function parseFile(){
+ if(state!=='editing')return;
+ el('send-go').textContent='Envoyer ma demande ›';el('send-go').disabled=false;el('send-go').hidden=false;el('send-status').textContent='';el('mailFallback').hidden=true;
  cancelAnalysis();const my=epoch,fl=el('file').files[0];loading=!!fl;fileError=false;
  el('drop-error').textContent='';
  el('file-name').textContent=fl?.name||'';
@@ -1390,8 +1397,25 @@ async function parseFile(){
  if(!fl)return;
  try{if(fl.size===0)throw Error('taille');if(!/\.(stl|step|stp|3mf)$/i.test(fl.name))throw Error('type');if(fl.size>limitBytes)throw Error('large-manual');
  const name=fl.name.toLowerCase(),isStep=/\.st(?:e)?p$/i.test(name);
- if(fl.size>directLimit&&!isStep)showError('Ce fichier dépasse la limite actuelle de 5 Mo pour l’envoi direct. Utilisez un lien de téléchargement ou un fichier plus léger.','Fichier volumineux');
+ if(fl.size>wireLimit&&name.endsWith('.3mf'))throw Error('3mf-large');
+ // Large text sources are sent compressed for the guarded local converter: no heavyweight mobile WASM preview.
+ if(fl.size>wireLimit&&(isStep||name.endsWith('.stl'))&&typeof CompressionStream==='function'){
+  const head=await fl.slice(0,512).arrayBuffer();if(my!==epoch)return;
+  const text=new TextDecoder().decode(head).trimStart();
+  if(isStep){
+   const tail=(await fl.slice(Math.max(0,fl.size-512)).text()).trimEnd();if(my!==epoch)return;
+   if(!/^ISO-10303-21\s*;/i.test(text)||!/END-ISO-10303-21\s*;$/i.test(tail))throw Error('step-invalid');
+  }else{
+   const n=head.byteLength>=84?new DataView(head).getUint32(80,true):0;
+   if(!/^solid\b/i.test(text)&&!(n>0&&84+50*n===fl.size))throw Error('stl-invalid');
+  }
+  serverOnly=true;el('fileinfo').textContent='Fichier prêt. Prévisualisation différée : analyse de la géométrie sur notre mini-PC, sans estimation automatique sur cette page.';return;
+ }
  const data=await fl.arrayBuffer();if(my!==epoch)return;
+ const head=new TextDecoder().decode(data.slice(0,512)).trimStart();
+ if(isStep){const tail=new TextDecoder().decode(data.slice(Math.max(0,data.byteLength-512))).trimEnd();if(!/^ISO-10303-21\s*;/i.test(head)||!/END-ISO-10303-21\s*;$/i.test(tail))throw Error('step-invalid');}
+ else if(name.endsWith('.stl')){const n=data.byteLength>=84?new DataView(data).getUint32(80,true):0;if(!/^solid\b/i.test(head)&&!(n>0&&84+50*n===data.byteLength))throw Error('stl-invalid');}
+ else if(name.endsWith('.3mf')){const b=new Uint8Array(data,0,Math.min(4,data.byteLength));if(b.length!==4||b[0]!==80||b[1]!==75||b[2]!==3||b[3]!==4)throw Error('3mf-invalid');}
  let found;
  if(isStep){
   if(fl.size>directLimit)throw Error('step-large');
@@ -1421,7 +1445,7 @@ async function parseFile(){
  }catch{
   if(my===epoch&&!controller.signal.aborted)diagnostic={status:'not_executed',blocking:false,issues:[{severity:'warning',message:'Pré-analyse locale indisponible.'}]};
  }
- }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier volumineux : estimation manuelle.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';showError(el('fileinfo').textContent,e.message==='step-on-quote'?'Aperçu indisponible':'Fichier à vérifier');}
+ }catch(e){if(my!==epoch)return;fileError=true;invalidStructure=['step-invalid','stl-invalid','3mf-invalid'].includes(e.message);el('fileinfo').textContent=e.message==='stl-invalid'?'Structure STL invalide (en-tête ou taille binaire incohérente).':e.message==='3mf-invalid'?'Structure 3MF invalide (archive ZIP attendue).':e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier supérieur à 20 Mio : réduisez sa taille.':e.message==='3mf-large'?'3MF : 5 Mo maximum (déjà compressé).':e.message==='step-invalid'?'Fichier STEP non reconnu (en-tête ou fin manquante).':e.message==='step-large'?'Fichier STEP supérieur à 20 Mio.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';showError(el('fileinfo').textContent,e.message==='step-on-quote'?'Aperçu indisponible':'Fichier à vérifier');}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
