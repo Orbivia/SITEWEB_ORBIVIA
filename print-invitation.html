@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-uvUWLa6D6U7/I7AFrFzSkaVQY5pPuajclpNaSAYymAs=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://orbivia-formulaires.pierre-charlier-b33.workers.dev https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbivia Print · Invitation privée</title><link rel="icon" href="img/logo.webp">
+<html lang="fr"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'sha256-6dsUeCUuU/f8A0v7xDo384qTmOHJpOCrdkpTvrGWCBc=' 'wasm-unsafe-eval' https://challenges.cloudflare.com; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' https://orbivia-formulaires.pierre-charlier-b33.workers.dev https://challenges.cloudflare.com; worker-src 'self' blob:; frame-src https://challenges.cloudflare.com; base-uri 'none'; form-action 'none'; object-src 'none'"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Orbivia Print · Invitation privée</title><link rel="icon" href="img/logo.webp">
 
 
 <style>
@@ -293,7 +293,7 @@ footer.site-footer a:hover{text-decoration:underline}
 #form .dragging .upload-control{outline:2px solid #d38c00;background:#fff2c9}
 #drop-error,#size-warning{color:#8e3800;font-size:13px;font-weight:600;margin:6px 0}
 #size-warning{order:-2}
-#drop-error:empty,#size-warning:empty{display:none}
+#drop-error,#size-warning{display:none!important}
 #form .materials legend{display:flex;align-items:center;gap:6px}
 #mat-info{display:inline-grid;place-items:center;min-width:32px;height:32px;background:transparent;border:0;padding:0;cursor:pointer}
 #mat-info span{font:bold 14px Georgia,serif;color:#26323d;border:1px solid #bd810e;background:#ffefc4;border-radius:50%;width:19px;height:19px;line-height:17px}
@@ -453,7 +453,7 @@ html:has(#mat-help[open]){overflow:hidden}
 </div></dialog>
 </section>
 </div></div>
-<p class="note">Minimum 12 € · TVA non applicable, art. 293 B du CGI. Estimation indicative, prix exact confirmé au devis.</p><div id="print-service-info" hidden></div></main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-print.html">Conditions générales</a><a href="/confidentialite-print.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a><a href="/js/vendor/occt-0.0.23/notice.html">Licences logicielles</a></nav></footer>
+<div id="print-service-info" hidden></div></main><footer class="site-footer"><a href="/" class="footer-name">© ORBIVIA</a><nav aria-label="Informations légales"><a href="/mentions-legales.html">Mentions légales</a><a href="/conditions-print.html">Conditions générales</a><a href="/confidentialite-print.html">Confidentialité</a><a href="/plan-du-site.html">Plan du site</a><a href="/js/vendor/occt-0.0.23/notice.html">Licences logicielles</a></nav></footer>
 <script type="module">
 'use strict';
 import {analyzePrintabilityAsync} from './js/printability.mjs?v=20261226-neutral';
@@ -542,7 +542,7 @@ function sections(mesh){
  const n=Math.ceil(z/layer), perimeters=new Float64Array(n);
  const step=z/n;
  let projected=0,work=0;
- if(!(mesh.volume>0 && mesh.volume<=x*y*z*1.001))return null;
+ if(!(mesh.volume>0 && mesh.volume<=x*y*z*1.001)){estimates.set(mesh,null);return null;}
  function at(i,j,k,h){
   return a[i+k]+(h-a[i+2])/(a[j+2]-a[i+2])*(a[j+k]-a[i+k]);
  }
@@ -555,7 +555,7 @@ function sections(mesh){
   const first=Math.max(0,Math.ceil((a[l+2]-base)/step-.5));
   const end=Math.min(n,Math.ceil((a[u+2]-base)/step-.5));
   work+=end-first;
-  if(work>2500000)return null;
+  if(work>2500000){estimates.set(mesh,null);return null;}
   for(let j=first;j<end;j++){
    const h=base+(j+.5)*step;
    const b=h<a[m+2]?l:m,c=b===l?m:u;
@@ -563,7 +563,7 @@ function sections(mesh){
   }
  }
  const shell=perimeters.reduce((sum,v)=>sum+v,0)*step*wall+projected*skin;
- if(!Number.isFinite(shell)||shell<=0)return null;
+ if(!Number.isFinite(shell)||shell<=0){estimates.set(mesh,null);return null;}
  const result=Math.min(mesh.volume, shell*.85+mesh.volume*.15);
  estimates.set(mesh,result);
  return result;
@@ -621,8 +621,20 @@ function bounds(){
  function finish(scale=1,allowFlat=false){const dims=mx.map((n,i)=>(n-mn[i])*scale);if(!count||!dims.every(x=>Number.isFinite(x)&&(allowFlat?x>=0:x>0))||!dims.some(x=>x>0))throw Error('volume absent');return {dims,volume:Math.abs(vs)/6*scale**3,preview:Float32Array.from(preview,x=>x*scale),center:mx.map((v,i)=>(v+mn[i])*scale/2)};}
  return {add,finish};
 }
+function packedStepMesh(a){
+ if(!(a instanceof Float64Array)||!a.length||a.length%9||a.length>900000)throw Error('maillage STEP');
+ const mn=[Infinity,Infinity,Infinity],mx=[-Infinity,-Infinity,-Infinity],ox=a[0],oy=a[1],oz=a[2];
+ let vs=0;
+ for(let i=0;i<a.length;i+=9){
+  for(let k=0;k<9;k++){const v=a[i+k],axis=k%3;if(!Number.isFinite(v)||Math.abs(v)>=1e8)throw Error('coordonnées');if(v<mn[axis])mn[axis]=v;if(v>mx[axis])mx[axis]=v;}
+  const ux=a[i]-ox,uy=a[i+1]-oy,uz=a[i+2]-oz,vx=a[i+3]-ox,vy=a[i+4]-oy,vz=a[i+5]-oz,wx=a[i+6]-ox,wy=a[i+7]-oy,wz=a[i+8]-oz;
+  vs+=ux*(vy*wz-vz*wy)+uy*(vz*wx-vx*wz)+uz*(vx*wy-vy*wx);
+ }
+ const dims=mx.map((v,i)=>v-mn[i]);if(!dims.every(v=>Number.isFinite(v)&&v>=0)||!dims.some(v=>v>0))throw Error('volume absent');
+ return {dims,volume:Math.abs(vs)/6,preview:Float32Array.from(a),center:mx.map((v,i)=>(v+mn[i])/2)};
+}
 function eligibleStepTransport(mesh,diagnostic,fileError){
- if(fileError||!mesh||!diagnostic||diagnostic.blocking||!['ok','warning'].includes(diagnostic.status)||!['','assembly'].includes(mesh.stepReview))return false;
+ if(fileError||!mesh||!mesh.cadPreview||!['','assembly'].includes(mesh.stepReview))return false;
  const d=mesh.dims;if(!Array.isArray(d)||d.length!==3||!d.every(v=>Number.isFinite(v)&&v>=1))return false;
  const [x,y,z]=d;return z<=340&&((x<=340&&y<=320)||(x<=320&&y<=340));
 }
@@ -896,14 +908,14 @@ const diagnosticLabels={
  triangle_buffer_invalid:'Maillage incomplet',non_finite_coordinate:'Coordonnées invalides',zero_envelope:'Volume absent',all_degenerate:'Maillage sans surface',
  open_edges:'Maillage ouvert',non_manifold_edges:'Maillage incohérent',inconsistent_winding:'Maillage incohérent',
  zero_or_cancelled_volume:'Volume à vérifier',suspect_volume:'Volume à vérifier',inverted_shell:'Faces inversées',
- degenerate_triangles:'Triangles à vérifier',near_degenerate_triangles:'Triangles à vérifier',triangles_collapsed_by_tolerance:'Pré-analyse limitée',
+ degenerate_triangles:'Triangles à vérifier',near_degenerate_triangles:'Triangles à vérifier',triangles_collapsed_by_tolerance:'Vérification technique',
  thin_global_envelope:'Pièce fine à vérifier',limited_bed_contact:'Appui à vérifier',downward_overhangs:'Supports possibles selon orientation',
- topology_weld_uncertain:'Pré-analyse limitée',overhang_unverified:'Surplombs non vérifiés',
- preview_missing:'Pré-analyse limitée',preview_incomplete:'Pré-analyse limitée',complexity_limit:'Pré-analyse limitée',
- preview_bounds_mismatch:'Pré-analyse limitée',coordinate_precision_limited:'Pré-analyse limitée',analysis_error:'Pré-analyse limitée',
- pieces_missing:'Pré-analyse limitée',piece_limit:'Pré-analyse limitée',total_complexity_limit:'Pré-analyse limitée',
- worker_unavailable:'Pré-analyse limitée',worker_timeout:'Pré-analyse limitée',worker_invalid_result:'Pré-analyse limitée',
- worker_error:'Pré-analyse limitée',analysis_cancelled:'Pré-analyse limitée'
+ topology_weld_uncertain:'Vérification technique',overhang_unverified:'Surplombs non vérifiés',
+ preview_missing:'Vérification technique',preview_incomplete:'Vérification technique',complexity_limit:'Vérification technique',
+ preview_bounds_mismatch:'Vérification technique',coordinate_precision_limited:'Vérification technique',analysis_error:'Vérification technique',
+ pieces_missing:'Vérification technique',piece_limit:'Vérification technique',total_complexity_limit:'Vérification technique',
+ worker_unavailable:'Vérification technique',worker_timeout:'Vérification technique',worker_invalid_result:'Vérification technique',
+ worker_error:'Vérification technique',analysis_cancelled:'Vérification technique'
 };
 const localWarnCodes=new Set(['open_edges','non_manifold_edges','inconsistent_winding','zero_or_cancelled_volume','suspect_volume','inverted_shell','degenerate_triangles','near_degenerate_triangles','thin_global_envelope','limited_bed_contact','downward_overhangs','outside_h2s_current_orientation']);
 const localErrorCodes=new Set(['triangle_buffer_invalid','non_finite_coordinate','zero_envelope','all_degenerate','open_edges','non_manifold_edges','zero_or_cancelled_volume']);
@@ -918,7 +930,8 @@ function diagnosticView(mesh,result){
   const severity=result?.blocking&&issue.severity==='error'&&localErrorCodes.has(issue.code)?'error':localWarnCodes.has(issue.code)?'warning':'info';
   // Les limitations d'analyse ne teintent aucune géométrie.
   if(index!==null&&severity!=='info'&&(levels[index]!=='error'))levels[index]=severity;
-  const label=issue.code==='outside_h2s_current_orientation'?(issue.metrics?.axisPermutationMayFit?'Dimensions : autre orientation à essayer':'Dimensions hors volume dans cette orientation'):(diagnosticLabels[issue.code]||'Pré-analyse limitée');
+  if(severity==='info')continue;
+  const label=issue.code==='outside_h2s_current_orientation'?(issue.metrics?.axisPermutationMayFit?'Dimensions : autre orientation à essayer':'Dimensions hors volume dans cette orientation'):(diagnosticLabels[issue.code]||'Vérification technique');
   const prefix=parts&&count>1&&index!==null?(mesh.assemblyUncertain?'Instance ':'Pièce ')+(index+1)+' : ':'';
   const key=prefix+label;
   if(seen.has(key)){const row=seen.get(key);if(severity==='error'||row.severity==='info')row.severity=severity;continue;}
@@ -947,17 +960,18 @@ function renderDiagnostic(file){
  list.replaceChildren();
  const status=diagnostic?.status||'pending';
  panel.dataset.status=status;
- panel.hidden=status==='ok'||status==='pending';
+ panel.hidden=status==='ok'||status==='pending'||status==='not_executed'||status==='blocked';
  if(panel.hidden&&detail.open)detail.close();
  // Keep actual analysis state and screen-reader status independent of visual warnings.
  const spoken=status==='ok'?'Contrôle indicatif terminé.':status==='pending'?'Pré-analyse en cours.':'';
  if(el('geometry-live').textContent!==spoken)el('geometry-live').textContent=spoken;
  const {rows,levels}=diagnosticView(mesh,diagnostic);
+ if(!rows.length)panel.hidden=true;
  const warningCount=levels.filter(level=>level==='warning').length;
  const supportsOnly=warningCount>0&&rows.length>0&&rows.every(row=>row.text.endsWith(diagnosticLabels.downward_overhangs));
  const pieces=mesh.assemblyUncertain?'éléments':'pièces';
- const warningSummary=supportsOnly?(warningCount>1?`${warningCount} ${pieces} peuvent nécessiter des supports`:'Des supports peuvent être nécessaires'):(warningCount>1?`${warningCount} ${pieces} à vérifier`:warningCount===1?'Un point à vérifier':'Pré-analyse limitée');
- const summary=({blocked:'Maillage à vérifier · Sur devis',warning:warningSummary,not_executed:'Pré-analyse limitée'})[status]||'Pré-analyse géométrique';
+ const warningSummary=supportsOnly?(warningCount>1?`${warningCount} ${pieces} peuvent nécessiter des supports`:'Des supports peuvent être nécessaires'):(warningCount>1?`${warningCount} ${pieces} à vérifier`:warningCount===1?'Un point à vérifier':'Vérification technique');
+ const summary=({blocked:'Maillage à vérifier · Sur devis',warning:warningSummary,not_executed:'Vérification technique'})[status]||'Pré-analyse géométrique';
  if(title.textContent!==summary)title.textContent=summary;
  const blocking=el('geometry-blocking');
  blocking.hidden=status!=='blocked';
@@ -1265,8 +1279,8 @@ function render(){
  el('tier-unit').textContent=multi?'Par lot':'Par pièce';
  el('headline').textContent=has?lotPrice(r):r.kind==='contact'?'Sur devis':'Prix indicatifs';
  el('mobile-price').textContent=el('headline').textContent;
- const benefits=[r.stockDiscount?'−'+r.stockDiscount+' % noir/blanc':'',r.discount?'−'+r.discount+' % série':''].filter(Boolean).join(' · ');
- el('message').textContent=file&&!el('file').files.length?'Sélectionnez un fichier pour commencer.':has?(multi?s.qty+' '+(s.qty===1?'lot':'lots')+' · '+partCount*s.qty+' '+instanceLabel+' au total':s.qty+' '+(s.qty===1?'pièce':'pièces'))+' · '+(r.minimumApplied?'Minimum de commande'+(benefits?' (remises limitées par le minimum)':''):benefits||'Prix estimé'):r.reason;
+ el('message').textContent=file&&!el('file').files.length?'Sélectionnez un fichier pour commencer.':has?(multi?s.qty+' '+(s.qty===1?'lot':'lots')+' · '+partCount*s.qty+' '+instanceLabel+' au total':s.qty+' '+(s.qty===1?'pièce':'pièces')):r.reason;
+ if(file&&(invalidStructure||fileError&&!serverOnly)||outside||invalidQty||invalidManual&&inputs.some(x=>x.value!==''))el('message').textContent='';
  el('tierBox').hidden=!has;
  const readouts=el('tierRows').rows;
  for(const [i,n] of tiers.entries()){
@@ -1388,6 +1402,7 @@ async function parseFile(){
  const name=fl.name.toLowerCase(),isStep=/\.st(?:e)?p$/i.test(name);
  if(fl.size>wireLimit&&name.endsWith('.3mf'))throw Error('3mf-large');
  if(fl.size>wireLimit&&typeof CompressionStream!=='function')throw Error('compression-indisponible');
+ const stepModule=isStep?import('./js/step-preview.mjs?v=20261230-preview20').catch(()=>null):null;
  const data=await fl.arrayBuffer();if(my!==epoch)return;
  const head=new TextDecoder().decode(data.slice(0,512)).trimStart();
  if(isStep){const tail=new TextDecoder().decode(data.slice(Math.max(0,data.byteLength-512))).trimEnd();if(!/^ISO-10303-21\s*;/i.test(head)||!/END-ISO-10303-21\s*;$/i.test(tail))throw Error('step-invalid');}
@@ -1399,15 +1414,13 @@ async function parseFile(){
   el('fileinfo').textContent='Chargement de l’aperçu…';
   const controller=new AbortController();diagnosticController=controller;
   try{
-   const {stepPreview}=await import('./js/step-preview.mjs?v=20261230-preview20');
+   const mod=await stepModule;if(!mod)throw Error('step-on-quote');const {stepPreview}=mod;
    if(my!==epoch)return;
    const result=await stepPreview(data,controller.signal);
    if(my!==epoch)return;
-   const out=bounds(),a=result.triangles;
-   for(let i=0;i<a.length;i+=9)out.add([a[i],a[i+1],a[i+2]],[a[i+3],a[i+4],a[i+5]],[a[i+6],a[i+7],a[i+8]]);
-   found=out.finish(1,true);
+   found=packedStepMesh(result.triangles);
    if(result.manualReason)found.manualReason=result.manualReason;
-   found.stepReview=result.manualReasonCode;
+   found.stepReview=result.manualReasonCode;found.cadPreview=true;
   }catch{
    if(my!==epoch)return;
    if(fl.size>wireLimit&&typeof CompressionStream==='function'){
@@ -1420,6 +1433,7 @@ async function parseFile(){
  mesh=found;
  const multi=found.partCount>1, details=multi?found.partCount+(found.assemblyUncertain?' instances':' pièces')+' · encombrement global du lot : ':'Dimensions détectées : ';
  el('fileinfo').textContent=details+found.dims.map(round).join(' × ')+' mm'+(name.endsWith('.stl')?' · unités STL supposées en mm.':isStep?'':'.')+(found.plates>1?' '+found.plates+' plateaux détectés.':'')+(found.skipped?' '+found.skipped+' instance(s) non imprimable(s) ignorée(s).':'');
+ if(isStep){diagnostic={status:'not_executed',blocking:false,issues:[]};if(!eligibleStepTransport(found,diagnostic,false))serverOnly=true;return;}
  render();
  const controller=new AbortController();diagnosticController=controller;
  try{
@@ -1429,7 +1443,10 @@ async function parseFile(){
   if(my===epoch&&!controller.signal.aborted)diagnostic={status:'not_executed',blocking:false,issues:[{severity:'warning',message:'Pré-analyse locale indisponible.'}]};
  }
  }catch(e){if(my!==epoch)return;fileError=true;invalidStructure=['step-invalid','stl-invalid','3mf-invalid'].includes(e.message);el('fileinfo').textContent=e.message==='stl-invalid'?'Structure STL invalide (en-tête ou taille binaire incohérente).':e.message==='3mf-invalid'?'Structure 3MF invalide (archive ZIP attendue).':e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier supérieur à 20 Mio : réduisez sa taille.':e.message==='3mf-large'?'3MF : 5 Mo maximum (déjà compressé).':e.message==='compression-indisponible'?'Ce navigateur ne permet pas l’envoi de fichiers supérieurs à 5 Mo.':e.message==='step-invalid'?'Fichier STEP non reconnu (en-tête ou fin manquante).':e.message==='step-large'?'Fichier STEP supérieur à 20 Mio.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';showError(el('fileinfo').textContent,e.message==='step-on-quote'?'Aperçu indisponible':'Fichier à vérifier');}
- finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
+ finally{if(my===epoch){diagnosticController=null;loading=false;render();
+  if(!errorDialog.open&&mesh?.dims?.every(v=>Number.isFinite(v)&&v>0)&&!fitsVolume(mesh.dims))showError('La pièce dépasse le volume d’impression dans cette orientation. Une autre orientation ou une découpe sera étudiée au devis.','Dimensions à vérifier');
+  else if(!errorDialog.open&&diagnostic?.blocking)showError('La géométrie nécessite une vérification avant chiffrage. La pièce reste à faire contrôler.','Pièce à vérifier');
+ }}
 }
 el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
 const geometryDetail=el('geometry-detail');
@@ -1448,6 +1465,13 @@ function handleMode(){
 root.addEventListener('input',e=>{if(e.target.name==='mode'){handleMode();return;}if(e.target.id!=='file')render();});
 root.addEventListener('change',e=>{if(e.target.id==='file')parseFile();else if(e.target.name==='mode'){if(!handleMode())render();}else render();});
 root.addEventListener('submit',e=>e.preventDefault());
+for(const form of [root,el('fdm-send')])form.addEventListener('invalid',e=>{
+ e.preventDefault();if(!errorDialog.open)showError(e.target.validationMessage||'Vérifiez les informations saisies.','Saisie à vérifier');
+},true);
+root.addEventListener('change',e=>{
+ if(e.target.id==='qty'&&(!Number.isInteger(e.target.valueAsNumber)||e.target.valueAsNumber<1||e.target.valueAsNumber>9999)&&!errorDialog.open)showError('Saisissez un nombre entier de pièces, entre 1 et 9 999.','Quantité à vérifier');
+ if(mode()==='dims'&&['x','y','z'].includes(e.target.id)&&e.target.value!==''&&(!Number.isFinite(e.target.valueAsNumber)||e.target.valueAsNumber<1||e.target.valueAsNumber>2000)&&!errorDialog.open)showError('Saisissez des dimensions entre 1 et 2 000 mm.','Dimensions à vérifier');
+});
 function applyModeAnchor(){
  const incoming=location.hash.match(/^#invite=([A-Za-z0-9_-]{43})$/)?.[1]||null;
  if(incoming){if(state==='editing'&&incoming!==invitation)location.reload();return;}
