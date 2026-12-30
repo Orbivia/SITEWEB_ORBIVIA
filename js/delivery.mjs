@@ -31,24 +31,50 @@ export async function preparePrivateAttachment(data){
   data.set('attachment',new File([compressed],file.name+'.gz',{type:'application/gzip'}));
   data.set('transport_encoding','gzip');data.set('original_size',String(file.size));data.set('original_sha256',hash);
 }
+// Start verification while the visitor fills in the quote form. Never read form data here.
+const pending=new WeakMap();
+function verifyForm(form){
+  const el=document.createElement('div');
+  el.setAttribute('aria-label','Contrôle anti-spam');
+  form.append(el);
+  let widget,guard,closed=false;
+  const entry={close(){
+    if(closed)return;
+    closed=true;
+    clearTimeout(guard);
+    if(pending.get(form)===entry)pending.delete(form);
+    try{if(widget!==undefined)window.turnstile?.remove(widget);}catch{}
+    el.remove();
+  }};
+  pending.set(form,entry);
+  entry.token=api().then(ts=>new Promise((resolve,reject)=>{
+    const fail=()=>{entry.close();reject(Error('verification'));};
+    guard=setTimeout(fail,40000);
+    widget=ts.render(el,{sitekey:DELIVERY.siteKey,action:'orbivia_form',appearance:'interaction-only',
+      callback:value=>{
+        if(closed)return;
+        clearTimeout(guard);
+        guard=setTimeout(entry.close,180000);
+        resolve(value);
+      },'error-callback':fail,'expired-callback':fail,'timeout-callback':fail});
+  }));
+  entry.token.catch(entry.close);
+  return entry;
+}
 export async function sendRequest(form,kind){
   if(!deliveryEnabled())throw Error('relais');
   const data=new FormData(form);
   if(data.get('_honey'))throw Error('verification');
   data.set('kind',kind);
   if(kind==='fdm')await preparePrivateAttachment(data);
-  const el=document.createElement('div');
-  el.setAttribute('aria-label','Contrôle anti-spam');
-  form.append(el);
-  let widget,guard;
+  const check=pending.get(form)||verifyForm(form);
+  pending.delete(form);
   try {
-    const ts=await api();
-    const token=await new Promise((resolve,reject)=>{
-      const fail=()=>reject(Error('verification'));
-      guard=setTimeout(fail,40000);
-      widget=ts.render(el,{sitekey:DELIVERY.siteKey,action:'orbivia_form',appearance:'interaction-only',
-        callback:resolve,'error-callback':fail,'expired-callback':fail,'timeout-callback':fail});
-    });
+    const token=await check.token;
+    if(kind==='fdm'&&form.id==='fdm-send'){
+      const button=form.querySelector('#send-go');
+      if(button)button.textContent='Envoi en cours…';
+    }
     data.set('cf-turnstile-response',token);
     let response,result;
     try {
@@ -59,8 +85,11 @@ export async function sendRequest(form,kind){
     if(!response.ok||result?.ok!==true)throw Error(result?.error==='verification'?'verification':'relais');
     if(typeof result.ref!=='string'||!result.ref.trim())throw Error('incertain');
     return result.ref.trim();
-  } finally {clearTimeout(guard); if(widget!==undefined)window.turnstile?.remove(widget);el.remove();}
+  } finally {check.close();}
 }
+sendRequest.prepare=form=>{
+  if(deliveryEnabled()&&!pending.has(form))verifyForm(form);
+};
 export function failure(e) {
   if(e?.message==='compression-taille')return 'Ce fichier ne se compresse pas sous 5 Mo. Réduisez sa taille ou exportez une version simplifiée.';
   if(e?.message==='compression-format')return 'Le 3MF est déjà compressé : limitez-le à 5 Mo.';
