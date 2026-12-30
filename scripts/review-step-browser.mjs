@@ -57,7 +57,7 @@ try{
   await call('Emulation.setTouchEmulationEnabled',{enabled:mobile});
   directFixture=false;
   await call('Network.clearBrowserCache');
-  await call('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const gl=WebGLRenderingContext.prototype,draw=gl.drawArrays; if(draw.__orbivia)return; function capture(...args){draw.apply(this,args);if(!window.__captureFit)return;const w=this.drawingBufferWidth,h=this.drawingBufferHeight;if(!w||!h)return;const pixels=new Uint8Array(w*h*4);this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,pixels);let x0=w,x1=-1,y0=h,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>100){x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);}if(x1>=x0){window.__fitPixels={width:w,height:h,x0,x1,y0,y1,coverage:Math.max((x1-x0+1)/w,(y1-y0+1)/h)};}}capture.__orbivia=true;gl.drawArrays=capture;})()`});
+  await call('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{const gl=WebGLRenderingContext.prototype,draw=gl.drawArrays,lookup=gl.getUniformLocation,u2=gl.uniform2f,scaleLoc=new WeakSet(); if(draw.__orbivia)return; gl.getUniformLocation=function(program,name){const l=lookup.call(this,program,name);if(name==='scale'&&l)scaleLoc.add(l);return l};gl.uniform2f=function(l,x,y){if(scaleLoc.has(l)&&this.canvas.id==='meshcanvas')window.__viewScale=[x,y];return u2.call(this,l,x,y)}; function capture(...args){draw.apply(this,args);if(!window.__captureFit)return;const w=this.drawingBufferWidth,h=this.drawingBufferHeight;if(!w||!h)return;const pixels=new Uint8Array(w*h*4);this.readPixels(0,0,w,h,this.RGBA,this.UNSIGNED_BYTE,pixels);let x0=w,x1=-1,y0=h,y1=-1;for(let y=0;y<h;y++)for(let x=0;x<w;x++)if(pixels[(y*w+x)*4+3]>100){x0=Math.min(x,x0);x1=Math.max(x,x1);y0=Math.min(y,y0);y1=Math.max(y,y1);}if(x1>=x0){window.__fitPixels={width:w,height:h,x0,x1,y0,y1,coverage:Math.max((x1-x0+1)/w,(y1-y0+1)/h)};}}capture.__orbivia=true;gl.drawArrays=capture;})()`});
 
   const begin=requests.length;
   await call('Page.navigate',{url:origin+'/impression-3d-lille.html'});
@@ -74,7 +74,8 @@ try{
   const stlView=await evalPage('({fit:window.__fitPixels,rect:document.querySelector("#meshcanvas").getBoundingClientRect().toJSON(),top:document.querySelector("#meshcanvas").getBoundingClientRect().top,price:document.querySelector("#headline").textContent,scroll:document.documentElement.scrollWidth})');
   console.log('STL viewport',JSON.stringify({w,h,mobile,...stlView,layout:await evalPage('Object.fromEntries([".header",".intro","#form>fieldset:first-child",".stage","#form .materials","#panel"].map(s=>{const el=document.querySelector(s),c=getComputedStyle(el);return [s,{top:el.getBoundingClientRect().top,height:el.getBoundingClientRect().height,order:c.order,display:c.display,row:c.gridRow}]}))')}));
   if(previewDir){const img=await call('Page.captureScreenshot',{format:'png'});await writeFile(join(previewDir,'print-stl-'+w+'.png'),Buffer.from(img.data,'base64'));}
-  assert.ok(stlView.rect.height>=(mobile?280:350),'grand aperçu réel');assert.ok(stlView.fit.coverage>.72&&stlView.fit.coverage<.93,'STL cadré sans zone vide excessive');
+  assert.ok(stlView.rect.height>=(mobile?280:350),'grand aperçu réel');assert.ok(stlView.fit.coverage>.35&&stlView.fit.coverage<.93,'STL cadré avec une marge stable');
+  const scaleBefore=await evalPage('window.__viewScale');assert.ok(scaleBefore?.every(Number.isFinite));await evalPage('document.querySelector("#meshcanvas").dispatchEvent(new KeyboardEvent("keydown",{key:"ArrowRight",bubbles:true}))');await delay(200);assert.deepEqual(await evalPage('window.__viewScale'),scaleBefore,'rotation sans zoom automatique');
   assert.ok(stlView.fit.x0>0&&stlView.fit.y0>0&&stlView.fit.x1<stlView.fit.width-1&&stlView.fit.y1<stlView.fit.height-1,'STL non rogné');
   assert.ok(!mobile||stlView.top<420,'aperçu visible près de la saisie'); assert.ok(stlView.scroll<=w+1);
   assert.match(stlView.price,/12/);
@@ -101,21 +102,21 @@ try{
    const report=await evalPage('({info:document.querySelector("#fileinfo").textContent,price:document.querySelector("#headline").textContent,href:document.querySelector("#contact").getAttribute("href"),file:document.querySelector("#file").files[0].name,scroll:document.documentElement.scrollWidth,width:innerWidth})');
    assert.equal(report.file,file);assert.match(report.href,/^mailto:print@orbivia\.fr/);
    assert.ok(report.scroll<=report.width+1,'pas de débordement horizontal');
-   if(kind==='cold'){await until('!!window.__fitPixels');const fit=await evalPage('window.__fitPixels');assert.ok(fit.coverage>.72&&fit.coverage<.93,'STEP auto-cadré');assert.ok(fit.x0>0&&fit.y0>0&&fit.x1<fit.width-1&&fit.y1<fit.height-1);await evalPage('window.__captureFit=false');assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/HT/);assert.equal(await evalPage('document.querySelector("#geometry-note").textContent'),'Contrôle indicatif. Validation technique avant devis.');assert.equal(await evalPage('document.querySelector("#geometry-check").hidden'),true);assert.doesNotMatch(await evalPage('document.querySelector("#geometry-check").textContent'),/Bambu|H2S|P1S|H2C/);}
+   if(kind==='cold'){await until('!!window.__fitPixels');const fit=await evalPage('window.__fitPixels');assert.ok(fit.coverage>.35&&fit.coverage<.93,'STEP cadré sans réajustement automatique');assert.ok(fit.x0>0&&fit.y0>0&&fit.x1<fit.width-1&&fit.y1<fit.height-1);await evalPage('window.__captureFit=false');assert.match(report.info,/300 × 300 × 300/);assert.match(report.price,/€$/);assert.equal(await evalPage('document.querySelector("#geometry-note").textContent'),'Contrôle indicatif. Validation technique avant devis.');assert.equal(await evalPage('document.querySelector("#geometry-check").hidden'),true);assert.doesNotMatch(await evalPage('document.querySelector("#geometry-check").textContent'),/Bambu|H2S|P1S|H2C/);}
    assert.doesNotMatch(await evalPage('document.querySelector("#send-summary").value'),/Bambu|H2S|P1S|H2C|usage réglementé|non critique|criticité : non/i);
    assert.equal(await evalPage('document.querySelector("#send-risk").value'),'0');
-   if(kind==='manual'){assert.match(report.info,/1000 × 1000 × 1000/);assert.equal(report.price,'Sur devis');}
+   if(kind==='manual'){assert.match(report.info,/1000 × 1000 × 1000/);assert.equal(report.price,'Sur devis');assert.equal(await evalPage('document.querySelector("#file-error-dialog").open'),true);await evalPage('document.querySelector("#file-error-close").click()');}
    if(kind==='medium'){assert.equal(report.price,'Sur devis');}
    const vendorBytes=requests.slice(start).filter(x=>x.path.includes('/vendor/occt-')).reduce((n,r)=>n+r.bytes,0);
    reports.push({screen:w+'×'+h,mode:kind,file,ms,vendorBytes,info:report.info,price:report.price});
    console.log(JSON.stringify(reports.at(-1)));
   }
   await evalPage("(()=>{window.__largeReads=0;const original=File.prototype.arrayBuffer;File.prototype.arrayBuffer=function(){window.__largeReads++;return original.call(this)};const dt=new DataTransfer();dt.items.add(new File([new Uint8Array(20*1024*1024+1)],'large-test.stl'));const input=document.querySelector('#file');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()");
-  await until('document.querySelector("#fileinfo").textContent.includes("volumineux") && !document.querySelector("#contact").hidden');
-  const large=await evalPage('({price:document.querySelector("#headline").textContent,link:decodeURIComponent(document.querySelector("#contact").getAttribute("href")),help:document.querySelector("#quoteHelp").textContent,directHidden:document.querySelector("#fdm-send").hidden,reads:window.__largeReads})');
-  assert.equal(large.price,'Sur devis');assert.equal(large.directHidden,true);assert.equal(large.reads,0);
-  assert.match(large.link,/^mailto:print@orbivia\.fr/);assert.match(large.link,/Ajouter un lien de téléchargement du fichier/);assert.match(large.help,/lien de téléchargement/);
-  reports.push({screen:w+'×'+h,mode:'oversized-manual',bytes:20*1024*1024+1,reads:large.reads,price:large.price});
+  await until('document.querySelector("#file-error-dialog").open && document.querySelector("#file-error-message").textContent.includes("20 Mio")');
+  const large=await evalPage('({contactHidden:document.querySelector("#contact").hidden,directHidden:document.querySelector("#fdm-send").hidden,reads:window.__largeReads})');
+  assert.equal(large.contactHidden,true);assert.equal(large.directHidden,true);assert.equal(large.reads,0);
+  await evalPage('document.querySelector("#file-error-close").click()');
+  reports.push({screen:w+'×'+h,mode:'oversized-popup',bytes:20*1024*1024+1,reads:large.reads});
   directFixture=true;
   for(const [path,kind] of [[join(root,'tests','fixtures','step','cube-300mm.stp'),'direct-simple'],[smallAssembly,'direct-assembly']]){
    const bytes=await readFile(path),hash=createHash('sha256').update(bytes).digest('hex');
@@ -136,8 +137,7 @@ try{
      assert.equal(await evalPage('document.querySelector("#contact").getAttribute("href")'),'#fdm-send');
     }
     await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#palette [data-material=plaPure][value=noir]").click()');
-    assert.equal(await evalPage('document.querySelector("#step-licence").textContent'),'Licence');
-    assert.equal(await evalPage('document.querySelector("#step-licence").hidden'),false);
+    assert.equal(await evalPage('document.querySelector("a[href=\\"/js/vendor/occt-0.0.23/notice.html\\"]").textContent'),'Licences logicielles');
    }
    await evalPage('document.querySelector("#contact").click();document.querySelector("#send-email").value="fixture@example.invalid";document.querySelector("#fdm-send").requestSubmit();');
    await until('!document.querySelector("#receipt").hidden');
@@ -154,10 +154,10 @@ try{
   const doc=await call('DOM.getDocument'),q=await call('DOM.querySelector',{nodeId:doc.root.nodeId,selector:'#file'});
   await call('DOM.setFileInputFiles',{nodeId:q.nodeId,files:[join(root,'tests','fixtures','step','cube-in.step')]});
   await until('document.querySelector("#fileinfo").textContent.includes(" mm") && !document.querySelector("#contact").hidden');
-  assert.match(await evalPage('document.querySelector("#contact").getAttribute("href")'),/^mailto:print@orbivia\.fr/);
+  assert.equal(await evalPage('document.querySelector("#headline").textContent'),'Sur devis');assert.equal(await evalPage('document.querySelector("#file-error-dialog").open'),true);await evalPage('document.querySelector("#file-error-close").click()');
   await evalPage("(()=>{const dt=new DataTransfer();dt.items.add(new File(['not a STEP'],'invalid.step'));const input=document.querySelector('#file');input.files=dt.files;input.dispatchEvent(new Event('change',{bubbles:true}));})()");
-  await until('document.querySelector("#fileinfo").textContent.includes("Aperçu STEP indisponible") && !document.querySelector("#contact").hidden');
-  assert.match(await evalPage('document.querySelector("#contact").getAttribute("href")'),/^mailto:print@orbivia\.fr/);
+  await until('document.querySelector("#file-error-dialog").open && document.querySelector("#file-error-message").textContent.includes("Fichier STEP non reconnu")');
+  assert.equal(await evalPage('document.querySelector("#contact").hidden'),true);
   reports.push({screen:w+'×'+h,mode:'direct-flag-manual-invalid-volume',ok:true});
   directFixture=false;
  }
