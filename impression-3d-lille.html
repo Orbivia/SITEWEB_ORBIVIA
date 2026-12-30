@@ -140,6 +140,8 @@ footer{background:#20272e;color:#fff}.foot{display:flex;justify-content:space-be
 #geometry-open span{display:inline-grid;place-items:center;width:20px;height:20px;border:1px solid #bd810e;background:#ffefc4;border-radius:50%;font:bold 14px Georgia,serif;color:#26323d}
 #geometry-open:focus-visible{outline:2px solid var(--amber);outline-offset:2px}
 #geometry-blocking{margin:0 0 7px;font-size:12px;color:#a52e27}
+#file-error-dialog{margin:auto;padding:0;border:0;border-radius:20px;width:min(420px,calc(100vw - 32px));max-height:88dvh;background:#fff;color:#19222a;box-shadow:0 12px 64px #16212e33}
+#file-error-dialog::backdrop{background:#10202f88}html:has(#file-error-dialog[open]){overflow:hidden}#file-error-dialog .help-content{padding:24px;overflow-wrap:anywhere}#file-error-title{margin:0 0 12px;font-size:21px;letter-spacing:-.04em}#file-error-message{margin:0 0 20px;line-height:1.55}#file-error-close{display:block;width:100%;border:0;border-radius:11px;background:#e7a116;color:#19222a;font:inherit;font-weight:700;padding:12px;cursor:pointer}
 #geometry-detail{margin:auto;padding:0;border:0;border-radius:20px;width:min(420px,calc(100vw - 32px));max-height:88dvh;background:white;color:#19222a;box-shadow:0 12px 64px #16212e33}
 #geometry-detail::backdrop{background:#10202f66}
 html:has(#geometry-detail[open]){overflow:hidden}
@@ -449,6 +451,7 @@ html:has(#mat-help[open]){overflow:hidden}
 <div id="geometry-live" class="sr" role="status"></div><section id="geometry-check" aria-labelledby="geometry-title" aria-live="polite" hidden>
 <div id="geometry-summary"><h2 id="geometry-title">Pré-analyse géométrique</h2><button id="geometry-open" type="button" aria-haspopup="dialog" aria-controls="geometry-detail" aria-label="Détails des points à vérifier"><span aria-hidden="true">i</span> Détails</button></div>
 <p id="geometry-blocking" hidden></p>
+<dialog id="file-error-dialog" aria-labelledby="file-error-title" aria-describedby="file-error-message"><div class="help-content"><h2 id="file-error-title">Vérifiez votre fichier</h2><p id="file-error-message"></p><button id="file-error-close" type="button" autofocus>Compris</button></div></dialog>
 <dialog id="geometry-detail" aria-labelledby="geometry-detail-title"><div class="help-content">
 <button type="button" id="geometry-close" aria-label="Fermer" autofocus>×</button>
 <h2 id="geometry-detail-title">Points à vérifier</h2>
@@ -883,6 +886,13 @@ async function model3mf(buf){
  return {...result,parts,partCount:parts.length,plates,skipped,assemblyUncertain,manualReason:[...manual].join(' ')};
 }
 const el=(x)=>document.getElementById(x);
+const errorDialog=el('file-error-dialog');
+function showError(message,title='Vérifiez votre fichier'){
+ el('file-error-title').textContent=title;el('file-error-message').textContent=String(message);
+ if(!errorDialog.open)errorDialog.showModal();
+}
+el('file-error-close').addEventListener('click',()=>errorDialog.close());
+errorDialog.addEventListener('click',e=>{if(e.target===errorDialog)errorDialog.close()});
 let root=el('form'),mesh=null,epoch=0,loading=false,fileError=false;
 let diagnostic=null, diagnosticController=null, selectedMode='file';
 let showDiagnosticTint=true;
@@ -1216,7 +1226,7 @@ dropBox.addEventListener('drop',e=>{
  if(state!=='editing'||mode()!=='file'||!fileDrag(e))return;
  const files=e.dataTransfer.files;
  if(files.length!==1||!files[0].size||!/[.](stl|step|stp|3mf)$/i.test(files[0].name)){
-  el('drop-error').textContent='Dépôt refusé. Déposez un seul fichier STL, STEP ou 3MF non vide. La sélection reste inchangée.';
+  el('drop-error').textContent='Dépôt refusé. Déposez un seul fichier STL, STEP ou 3MF non vide. La sélection reste inchangée.';showError(el('drop-error').textContent);
   return;
  }
  el('file').files=files;
@@ -1319,7 +1329,7 @@ function render(){
  el('quoteHelp').textContent=!ready||directReady?'':
    oversizedFile?'Ajoutez un lien de téléchargement au message pour print@orbivia.fr.':file?'Ajoutez le fichier ou son lien de téléchargement au message pour print@orbivia.fr.':'Votre messagerie va s’ouvrir.';
  if(fileForQuote&&!validFile)el('message').textContent='Choisissez un STL, STEP ou 3MF non vide.';
- if(oversizedFile&&!loading)el('message').textContent='Fichier supérieur à 20 Mo : estimation sur devis.';
+ if(oversizedFile&&!loading)el('message').textContent='Fichier supérieur à 20 Mio : estimation sur devis.';
 }
 function mailLink(){
  const selected=mode()==='file'?el('file').files[0]:null;
@@ -1358,7 +1368,7 @@ el('fdm-send').addEventListener('submit',async e=>{
   el('mailFallback').href=mailLink();
   el('mailFallback').textContent=uncertain?'Vérifier auprès d’Orbivia par e-mail':mode()==='file'?'Passer par e-mail et joindre le fichier':'Passer par e-mail';
   el('mailFallback').hidden=false;
-  status.focus();
+  showError(status.textContent,'Envoi de la demande');
   return;
  }
  state='sent';
@@ -1380,6 +1390,7 @@ async function parseFile(){
  if(!fl)return;
  try{if(fl.size===0)throw Error('taille');if(!/\.(stl|step|stp|3mf)$/i.test(fl.name))throw Error('type');if(fl.size>limitBytes)throw Error('large-manual');
  const name=fl.name.toLowerCase(),isStep=/\.st(?:e)?p$/i.test(name);
+ if(fl.size>directLimit&&!isStep)showError('Ce fichier dépasse la limite actuelle de 5 Mo pour l’envoi direct. Utilisez un lien de téléchargement ou un fichier plus léger.','Fichier volumineux');
  const data=await fl.arrayBuffer();if(my!==epoch)return;
  let found;
  if(isStep){
@@ -1410,7 +1421,7 @@ async function parseFile(){
  }catch{
   if(my===epoch&&!controller.signal.aborted)diagnostic={status:'not_executed',blocking:false,issues:[{severity:'warning',message:'Pré-analyse locale indisponible.'}]};
  }
- }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier volumineux : estimation manuelle.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';}
+ }catch(e){if(my!==epoch)return;fileError=true;el('fileinfo').textContent=e.message==='taille'?'Fichier vide.':e.message==='large-manual'?'Fichier volumineux : estimation manuelle.':e.message==='step-large'?'Fichier STEP volumineux : demandez un devis par e-mail.':e.message==='step-on-quote'?'Aperçu STEP indisponible : fichier prêt à joindre au devis.':'Ce fichier ne peut pas être analysé automatiquement'+(e?.message?' ('+String(e.message).slice(0,100)+')':'')+'. Demandez un devis.';showError(el('fileinfo').textContent,e.message==='step-on-quote'?'Aperçu indisponible':'Fichier à vérifier');}
  finally{if(my===epoch){diagnosticController=null;loading=false;render();}}
 }
 el('geometry-highlight').addEventListener('change',()=>{showDiagnosticTint=el('geometry-highlight').checked;render();});
