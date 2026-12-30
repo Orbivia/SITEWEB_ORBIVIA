@@ -1,6 +1,6 @@
 /* STEP preview only. Never transmits a document. OCCT is loaded in this disposable worker. */
 'use strict';
-const maxBytes=5000000, maxTriangles=100000;
+const maxBytes=20*1024*1024, maxTriangles=100000;
 const reasonAssembly='Assemblage ou plusieurs corps : vérification nécessaire avant chiffrage.';
 const reasonUnits='Unités ou type de solide à vérifier avant chiffrage.';
 function convertPreview(result, raw){
@@ -34,7 +34,7 @@ if(typeof module!=='undefined')module.exports={convertPreview};else{
    if(!/^\s*ISO-10303-21\s*;/i.test(raw)||!/END-ISO-10303-21\s*;/i.test(raw))throw Error('Fichier STEP illisible.');
    importScripts('./vendor/occt-0.0.23/occt-import-js.js');
    const occt=await occtimportjs({locateFile:path=>new URL('./vendor/occt-0.0.23/'+path,self.location.href).href,print(){},printErr(){}});
-   const result=occt.ReadStepFile(new Uint8Array(bytes),{linearUnit:'millimeter',linearDeflectionType:'absolute_value',linearDeflection:0.1,angularDeflection:0.5});
+   const result=occt.ReadStepFile(new Uint8Array(bytes),{linearUnit:'millimeter',linearDeflectionType:'absolute_value',linearDeflection:bytes.byteLength>5_000_000?0.35:0.1,angularDeflection:bytes.byteLength>5_000_000?0.7:0.5});
    const preview=convertPreview(result,raw);
    self.postMessage({success:true,triangles:preview.triangles.buffer,manualReason:preview.manualReason,manualReasonCode:preview.manualReasonCode},[preview.triangles.buffer]);
   }catch{self.postMessage({success:false});}
