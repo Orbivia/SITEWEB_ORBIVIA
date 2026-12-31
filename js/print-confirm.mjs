@@ -3,7 +3,7 @@ const $=id=>document.getElementById(id),show=t=>$('state').textContent=t;
 const money=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(c/100);
 const match=location.hash.match(/^#([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/([A-Za-z0-9_-]{43})$/);
 history.replaceState(null,'',location.pathname); // fragment never sent with initial HTTP request; no storage/telemetry
-let quote=null,busy=false,closed=false,seen=new Set(),pending=false;
+let quote=null,busy=false,closed=false,pending=false;
 const termsHash='492ce915472a318a18dcba8a6113aaa87c38ebc7fa186297bf9c6e9e0b016924';
 const dateFr=value=>{let d=typeof value==='number'?new Date(value*1000):new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'Europe/Paris'}).format(d):''};
 const ZERO_REVIEW_STAGES=new Set(['CLIENT_REVIEW','REFUSED','EXPIRED']);
@@ -21,9 +21,8 @@ async function request(op,body={}){
  throw Error('uncertain');
 }
 function update(){
- $('primary').disabled=busy||closed||pending||!$('destination').checked||!$('accept').checked||!seen.has('quote')||!seen.has('terms');
+ $('primary').disabled=busy||closed||pending||!$('destination').checked||!$('accept').checked;
  $('refuse').disabled=busy||closed||pending;$('quote').disabled=busy;$('terms').disabled=busy;
- if(!closed&&!pending&&quote){$('details').open=$('accept').checked&&(!seen.has('quote')||!seen.has('terms'))||$('details').open}
 }
 function setMode(mode){$('acceptance').hidden=mode!=='review';$('primary').hidden=mode!=='review';$('refuse').hidden=mode!=='review';$('pay').hidden=mode!=='pay';closed=mode!=='review';update()}
 function verify(q){
@@ -75,7 +74,7 @@ function render(q){
 const common=()=>({quote_fingerprint:quote.quote_fingerprint,terms_sha256:quote.terms_sha256,destination_sha256:quote.destination_sha256});
 async function asset(kind){
  if(!quote||busy)return;busy=true;update();
- try{const blob=await request('asset',{kind});if(blob.type!=='application/pdf')throw Error('asset');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==(kind==='quote'?quote.quote_sha256:quote.terms_sha256))throw Error('asset');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=quote.test===true?(kind==='quote'?'TEST-Devis-Orbivia.pdf':'TEST-Conditions-Orbivia.pdf'):(kind==='quote'?'Devis-Orbivia.pdf':'CGV-Orbivia-V02.pdf');a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);seen.add(kind);show('Document disponible.')}
+ try{const blob=await request('asset',{kind});if(blob.type!=='application/pdf')throw Error('asset');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==(kind==='quote'?quote.quote_sha256:quote.terms_sha256))throw Error('asset');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=quote.test===true?(kind==='quote'?'TEST-Devis-Orbivia.pdf':'TEST-Conditions-Orbivia.pdf'):(kind==='quote'?'Devis-Orbivia.pdf':'CGV-Orbivia-V02.pdf');a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);show('Document disponible.')}
  catch{show('Document indisponible. Contactez Orbivia si nécessaire.')}finally{busy=false;update()}
 }
 async function waitCheckout(){for(let i=0;i<12;i++){await sleep(5000);const q=verify(await request('review'));render(q);if(q.stage!=='CONSENT_RECORDED'&&q.payment_pending_reconciliation!==true)return}show('Devis accepté. Le lien de paiement n’est pas encore disponible. Rouvrez ce lien depuis votre e-mail un peu plus tard.')}
