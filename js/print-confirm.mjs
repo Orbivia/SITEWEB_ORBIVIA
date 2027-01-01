@@ -3,17 +3,19 @@ const $=id=>document.getElementById(id),show=t=>$('state').textContent=t;
 const money=c=>new Intl.NumberFormat('fr-FR',{style:'currency',currency:'EUR'}).format(c/100);
 const match=location.hash.match(/^#([0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12})\/([A-Za-z0-9_-]{43})$/);
 history.replaceState(null,'',location.pathname); // fragment never sent with initial HTTP request; no storage/telemetry
-let quote=null,busy=false,closed=false,pending=false;
+let quote=null,busy=false,closed=false,pending=false,decisionUnverified=false;
+const retryStatus=document.createElement('button');retryStatus.type='button';retryStatus.className='secondary';retryStatus.textContent='Actualiser le statut';retryStatus.hidden=true;$('state').after(retryStatus);
 const termsHash='492ce915472a318a18dcba8a6113aaa87c38ebc7fa186297bf9c6e9e0b016924';
 const dateFr=value=>{let d=typeof value==='number'?new Date(value*1000):new Date(value);return Number.isFinite(d.getTime())?new Intl.DateTimeFormat('fr-FR',{dateStyle:'long',timeZone:'Europe/Paris'}).format(d):''};
 const ZERO_REVIEW_STAGES=new Set(['CLIENT_REVIEW','REFUSED','EXPIRED']);
 const ZERO_CONFIRMED_STAGES=new Set(['NO_PAYMENT_REQUIRED','FABRICATION_MANDATE','FABRICATION_STARTED','QC_REQUIRED','PICKUP_READY','PICKUP_COLLECTED']);
 const zeroCheckoutFields=['checkout_url','checkout_expires','checkout_session_id','payment_pending_reconciliation'];
 const sleep=ms=>new Promise(r=>setTimeout(r,ms));
-async function request(op,body={}){
+async function request(op,body={},maxPolls=30){
  const requestId=crypto.randomUUID(),payload=JSON.stringify({uuid:match[1],...body});
- for(let i=0;i<30;i++){
- const response=await fetch(new URL('/print/'+op,PORTAL_ENDPOINT),{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json','Authorization':'Bearer '+match[2],'X-Orbivia-Request-ID':requestId},body:payload,signal:AbortSignal.timeout(15000)});
+ for(let i=0;i<maxPolls;i++){
+ let response;try{response=await fetch(new URL('/print/'+op,PORTAL_ENDPOINT),{method:'POST',credentials:'omit',cache:'no-store',referrerPolicy:'no-referrer',headers:{'Content-Type':'application/json','Authorization':'Bearer '+match[2],'X-Orbivia-Request-ID':requestId},body:payload,signal:AbortSignal.timeout(op==='review'?8000:15000)})}catch(e){if(!['review','asset'].includes(op)||i>=2)throw e;await sleep(1000*(i+1));continue}
+ if(['review','asset'].includes(op)&&[429,502,503,504].includes(response.status)&&i<3){await sleep(1000*(i+1));continue;}
  if(response.status===202){let p=await response.json();if(p.test!==false||p.pending!==true)throw Error('response');await sleep(2000);continue;}
  if(!response.ok)throw Error('rejected');
  return op==='asset'?response.blob():response.json();
@@ -22,9 +24,9 @@ async function request(op,body={}){
 }
 function update(){
  $('primary').disabled=busy||closed||pending||!$('destination').checked||!$('accept').checked;
- $('refuse').disabled=busy||closed||pending;$('quote').disabled=busy;$('terms').disabled=busy;
+ $('refuse').disabled=busy||closed||pending;$('quote').disabled=busy;$('terms').disabled=busy;retryStatus.disabled=busy;
 }
-function setMode(mode){$('acceptance').hidden=mode!=='review';$('primary').hidden=mode!=='review';$('refuse').hidden=mode!=='review';$('pay').hidden=mode!=='pay';closed=mode!=='review';update()}
+function setMode(mode){$('acceptance').hidden=mode!=='review';$('primary').hidden=mode!=='review';$('refuse').hidden=mode!=='review';$('pay').hidden=mode!=='pay';retryStatus.hidden=mode!=='pending';closed=mode!=='review';update()}
 function verify(q){
  if(q?.test===true){
   if(q.uuid!==match[1]||q.amount_cents!==0||q.delivery_mode!=='pickup'||q.destination?.country!=='FR'||q.destination.city!=='Wattignies'||!dateFr(q.expiry)||(!dateFr(q.lead_time)&&q.lead_time!=='Recette sans engagement')||!['TEST_CLIENT_REVIEW','TEST_ZERO_ACCEPTED','TEST_REFUSED','TEST_EXPIRED','TEST_PERSONAL_READY'].includes(q.stage)||!['quote_fingerprint','quote_sha256','terms_sha256','destination_sha256'].every(k=>/^[a-f0-9]{64}$/.test(q[k]??'')))throw Error('test response');
@@ -66,7 +68,7 @@ function render(q){
  if(q.stage==='CONSENT_RECORDED'){pending=true;setMode('pending');show('Devis accepté. Préparation du paiement en cours…');return}
  if(q.stage==='CHECKOUT_OPEN'&&q.payment_pending_reconciliation===true){pending=true;setMode('pending');show('Vérification du paiement en cours…');return}
  if(q.stage==='CHECKOUT_OPEN'){
-  const u=new URL(q.checkout_url);if(u.protocol!=='https:'||u.hostname!=='checkout.stripe.com'||!/^\/[cg]\/pay\/cs_live_[A-Za-z0-9_]+$/.test(u.pathname)||u.username||u.password||u.port||u.search||q.checkout_expires<=Date.now()/1000)throw Error('checkout');
+  let u;try{u=new URL(q.checkout_url)}catch{}if(!u||u.protocol!=='https:'||u.hostname!=='checkout.stripe.com'||!/^\/[cg]\/pay\/cs_live_[A-Za-z0-9_]+$/.test(u.pathname)||u.username||u.password||u.port||u.search||!Number.isFinite(q.checkout_expires)||q.checkout_expires<=Date.now()/1000){pending=true;setMode('pending');show('Vérification du lien de paiement en cours. Aucun paiement ne doit être effectué pour le moment.');return}
   $('pay').href=u.href;$('pay').textContent='Payer '+money(q.amount_cents)+' en toute sécurité';setMode('pay');show('Devis accepté. Le paiement peut être effectué.');return
  }
  setMode('closed');show(q.stage==='REFUSED'?'Devis refusé. Aucun paiement.':q.stage==='EXPIRED'?'Ce devis a expiré. Contactez Orbivia.':q.stage==='PAYMENT_REVIEW'?'Paiement en cours de vérification. Ne payez pas une seconde fois.':q.stage==='QC_REQUIRED'?'Fabrication terminée, contrôle qualité en cours.':q.stage==='DELIVERED'?'Livraison confirmée par le transporteur.':q.stage==='SHIPPED'?'Commande remise au transporteur. Consultez votre messagerie pour le suivi.':['PACKING_REVIEW','LABEL_READY','LABEL_PENDING_REVIEW'].includes(q.stage)?'Commande en préparation pour l’expédition.':'Commande enregistrée. Consultez votre messagerie pour la suite.');
@@ -77,19 +79,26 @@ async function asset(kind){
  try{const blob=await request('asset',{kind});if(blob.type!=='application/pdf')throw Error('asset');const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',await blob.arrayBuffer())),b=>b.toString(16).padStart(2,'0')).join('');if(hash!==(kind==='quote'?quote.quote_sha256:quote.terms_sha256))throw Error('asset');const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=quote.test===true?(kind==='quote'?'TEST-Devis-Orbivia.pdf':'TEST-Conditions-Orbivia.pdf'):(kind==='quote'?'Devis-Orbivia.pdf':'CGV-Orbivia-V02.pdf');a.click();setTimeout(()=>URL.revokeObjectURL(url),4000);show('Document disponible.')}
  catch{show('Document indisponible. Contactez Orbivia si nécessaire.')}finally{busy=false;update()}
 }
-async function waitCheckout(){for(let i=0;i<12;i++){await sleep(5000);const q=verify(await request('review'));render(q);if(q.stage!=='CONSENT_RECORDED'&&q.payment_pending_reconciliation!==true)return}show('Devis accepté. Le lien de paiement n’est pas encore disponible. Rouvrez ce lien depuis votre e-mail un peu plus tard.')}
+const checkoutPending=q=>q.stage==='CONSENT_RECORDED'||q.stage==='CHECKOUT_OPEN'&&(q.payment_pending_reconciliation===true||$('pay').hidden);
+async function readStatus(){const q=verify(await request('review',{},3));
+ if(decisionUnverified&&(q.stage==='CLIENT_REVIEW'||q.stage==='TEST_CLIENT_REVIEW')){pending=true;setMode('pending');show('Vérification de votre demande en cours. Ne la confirmez pas de nouveau.');return false}
+ decisionUnverified=false;pending=false;render(q);return !checkoutPending(q);}
+async function waitCheckout(){const deadline=Date.now()+65000;while(Date.now()<deadline){await sleep(5000);try{if(await readStatus())return}catch{}}
+ pending=true;setMode('pending');show(decisionUnverified?'Vérification de votre demande en cours. Actualisez le statut sans confirmer à nouveau.':'Devis accepté. Le paiement est en préparation. Actualisez le statut pour récupérer le lien.');}
+async function reconcileDecision(){decisionUnverified=true;pending=true;setMode('pending');show('Vérification de votre demande en cours…');try{if(await readStatus())return}catch{}await waitCheckout()}
+retryStatus.addEventListener('click',async()=>{if(busy||!match)return;busy=true;update();try{if(!await readStatus())await waitCheckout()}catch{setMode('pending');show(decisionUnverified?'Vérification de votre demande en cours. Actualisez ultérieurement, sans confirmer à nouveau.':'Statut momentanément indisponible. Actualisez dans quelques instants.')}finally{busy=false;update()}});
 for(const k of ['quote','terms'])$(k).addEventListener('click',()=>asset(k));
 for(const k of ['destination','accept'])$(k).addEventListener('change',update);
 $('primary').addEventListener('click',async()=>{
  if(!quote||$('primary').disabled)return;busy=true;pending=true;setMode('pending');show('Enregistrement de votre accord…');
  try{const r=await request('confirm',{...common(),confirm_destination:true,accept_terms:true,confirm_amount_cents:quote.amount_cents});if(quote.test===true){if(r.test!==true||r.state!=='TEST_ZERO_ACCEPTED'||r.amount_cents!==0||r.recorded!==true||r.no_charge!==true)throw Error('response');pending=false;render(await request('review'));return}
  if(quote.amount_cents===0){if(r.test!==false||r.state!=='NO_PAYMENT_REQUIRED'||r.checkout_pending!==false||r.amount_cents!==0||r.order_confirmed!==true||zeroCheckoutFields.some(k=>k in r))throw Error('response');pending=false;setMode('closed');show('Commande confirmée. Aucun paiement requis.');return}
- if(r.test!==false||r.state!=='CONSENT_RECORDED'||r.checkout_pending!==true||r.amount_cents!==quote.amount_cents)throw Error('response');show('Devis accepté. Préparation du paiement…');await waitCheckout()}
- catch{setMode('closed');show('Résultat incertain. Ne confirmez pas de nouveau ; rouvrez le lien depuis votre e-mail ou contactez Orbivia.')}finally{busy=false;update()}
+ if(r.test!==false||r.state!=='CONSENT_RECORDED'||r.checkout_pending!==true||r.amount_cents!==quote.amount_cents)throw Error('response');decisionUnverified=true;show('Devis accepté. Préparation du paiement…');await waitCheckout()}
+ catch{await reconcileDecision()}finally{busy=false;update()}
 });
 $('refuse').addEventListener('click',async()=>{
  if(!quote||busy||closed||!confirm('Refuser cette version du devis ?'))return;busy=true;setMode('closed');
  try{const r=await request('refuse',{...common(),confirm_refusal:true});if(quote.test===true){if(r.test!==true||r.state!=='TEST_REFUSED'||r.recorded!==true)throw Error('response');show('Devis TEST refusé. Aucun paiement.');return}if(r.test!==false||r.state!=='REFUSED'||r.recorded!==true)throw Error('response');show('Devis refusé. Aucun paiement.')}
- catch{show('Résultat incertain. Contactez Orbivia.')}finally{busy=false;update()}
+ catch{await reconcileDecision()}finally{busy=false;update()}
 });
-if(PRINT_CONFIRM_PROD_ENABLED&&match){try{const q=verify(await request('review'));render(q);if(q.stage==='CONSENT_RECORDED'||q.payment_pending_reconciliation===true)await waitCheckout()}catch{setMode('closed');show('Devis indisponible, expiré ou lien incorrect. Contactez Orbivia.')}}else show('Lien de devis indisponible.');
+if(PRINT_CONFIRM_PROD_ENABLED&&match){busy=true;update();try{if(!await readStatus())await waitCheckout()}catch{setMode('pending');show('Devis momentanément indisponible. Actualisez le statut ou vérifiez le lien reçu par e-mail.')}finally{busy=false;update()}}else show('Lien de devis indisponible.');
