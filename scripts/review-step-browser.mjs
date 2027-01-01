@@ -34,6 +34,10 @@ const stlVertices=[[0,0,0],[36,0,0],[36,22,0],[0,22,0],[0,0,6],[36,0,6],[36,22,6
 const stlFaces=[[0,3,2,1],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]];
 const facets=stlFaces.flatMap(([a,b,c,d])=>[[a,b,c],[a,c,d]]).map(f=>'facet normal 0 0 0\nouter loop\n'+f.map(i=>'vertex '+stlVertices[i].join(' ')).join('\n')+'\nendloop\nendfacet');
 await writeFile(stlFile,'solid fixture\n'+facets.join('\n')+'\nendsolid fixture');
+const thinFile=join(tmp,'fit-36x22x0.8.stl');
+const thinVertices=stlVertices.map(([x,y,z])=>[x,y,z===6?.8:z]);
+const thinFacets=stlFaces.flatMap(([a,b,c,d])=>[[a,b,c],[a,c,d]]).map(f=>'facet normal 0 0 0\nouter loop\n'+f.map(i=>'vertex '+thinVertices[i].join(' ')).join('\n')+'\nendloop\nendfacet');
+await writeFile(thinFile,'solid fixture\n'+thinFacets.join('\n')+'\nendsolid fixture');
 const smallAssembly=join(tmp,'assembly-in-gabarit.step');await writeFile(smallAssembly,(await readFile(join(root,'tests/fixtures/step/cube-mm.step'),'utf8')).replaceAll('.MILLI.,.METRE.','.MICRO.,.METRE.'));
 const exe=process.env.CHROME_BIN||['/usr/bin/google-chrome','/opt/google/chrome/chrome','/usr/bin/chromium'].find(existsSync)||'google-chrome';
 const proc=spawn(exe,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--no-first-run','--remote-debugging-port=0','--user-data-dir='+tmp,'about:blank'],{stdio:'ignore'});
@@ -83,7 +87,11 @@ try{
   await evalPage('document.querySelector("[name=family][value=petg]").click()');
   let mat=await stateOf();assert.equal(mat.mat,'petg');assert.equal(mat.family,'petg');assert.deepEqual(mat.variants,['petg','petgMatte']);assert.equal(mat.selectedBadge,true);assert.equal(mat.badges,2);assert.match(mat.summary,/30105/);
   await evalPage('document.querySelector("#palette [data-material=petgMatte][value=blanc]").click()');
-  mat=await stateOf();assert.equal(mat.mat,'petgMatte');assert.equal(mat.color,'blanc');assert.equal(mat.price,'Sur devis');assert.equal(mat.badges,2);assert.equal(mat.selectedBadge,false);assert.match(mat.summary,/35100/);assert.match(mat.tds,/PETG_Matte/);
+  mat=await stateOf();assert.equal(mat.mat,'petgMatte');assert.equal(mat.color,'blanc');assert.match(mat.price,/^12\s*€$/);assert.equal(mat.badges,2);assert.equal(mat.selectedBadge,false);assert.match(mat.summary,/35100/);assert.match(mat.tds,/PETG_Matte/);
+  await evalPage('window.__captureFit=false');
+  await call('DOM.setFileInputFiles',{nodeId:fitInput.nodeId,files:[thinFile]});
+  await until('document.querySelector("#fileinfo").textContent.includes("36 × 22 × 0.8") && /12/.test(document.querySelector("#headline").textContent)');
+  mat=await stateOf();assert.equal(mat.mat,'petgMatte');assert.equal(mat.color,'blanc');assert.match(mat.price,/^12\s*€$/);
   await evalPage('document.querySelector("[name=family][value=pla]").click();document.querySelector("#palette [data-material=plaSilk][value=or]").click()');
   mat=await stateOf();assert.equal(mat.mat,'plaSilk');assert.equal(mat.color,'or');assert.match(mat.summary,/13405/);
   await evalPage('document.querySelector("[name=family][value=petg]").click()');mat=await stateOf();assert.equal(mat.mat,'petgMatte');
@@ -130,7 +138,7 @@ try{
    assert.equal(await evalPage('document.querySelector("#receipt").hidden'),true);
    if(kind==='direct-assembly')assert.equal(await evalPage('document.querySelector("#headline").textContent'),'Sur devis');
    if(kind==='direct-simple'){
-    for(const [material,color,ref,tds,price] of [['plaPure','noir','17101','PLA_PURE',true],['plaSilk','or','13405','PLA_Silk',true],['petgMatte','blanc','35100','PETG_Matte',false]]){
+    for(const [material,color,ref,tds,price] of [['plaPure','noir','17101','PLA_PURE',true],['plaSilk','or','13405','PLA_Silk',true],['petgMatte','blanc','35100','PETG_Matte',true]]){
      await evalPage('document.querySelector("[name=family][value='+ (material.startsWith('petg')?'petg':'pla') +']").click();document.querySelector("#palette [data-material='+material+'][value='+color+']").click()');
      const state=await evalPage('({material:document.querySelector("#send-material").value,color:document.querySelector("#send-color").value,summary:document.querySelector("#send-summary").value,price:document.querySelector("#headline").textContent,tds:document.querySelector("#material-tds").href,tdsBelow:document.querySelector("#material-tds-row").getBoundingClientRect().top>=document.querySelector("#palette").getBoundingClientRect().bottom,width:document.documentElement.scrollWidth})');
      assert.equal(state.material,material);assert.equal(state.color,color);assert.ok(state.summary.includes(ref));assert.ok(state.tds.includes(tds));assert.equal(state.tdsBelow,true);assert.equal(state.price==='Sur devis',!price);assert.ok(state.width<=w+1);

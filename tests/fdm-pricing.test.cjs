@@ -242,7 +242,10 @@ test('PLA stock spécialités : même prix matière, débit effectif conservateu
   assert.equal(r.kind,'price');assert.equal(r.stockDiscount,0);
   assert.equal(r.total,Math.max(12,Math.ceil(5*(r.grams*.06+r.hours*3.5)*.96)));
  }
- assert.equal(compute({...sample,material:'petgMatte',color:'blanc'}).kind,'contact');
+ const matte=compute({...sample,material:'petgMatte',color:'blanc',qty:5});
+ assert.equal(mats.petgMatte.gram,.08);assert.equal(mats.petgMatte.density,1.37);assert.equal(mats.petgMatte.flow,7);
+ assert.equal(matte.kind,'price');assert.equal(matte.stockDiscount,0);
+ assert.equal(matte.total,Math.max(12,Math.ceil(5*(matte.grams*.08+matte.hours*3.5)*.96)));
  assert.doesNotMatch(src,/Disponibilité au devis\.|Remises cumulables\.|aperçu STEP indicatif/);
  for(const material of ['pla','petg','plaPure','petgMatte','plaSilk']) assert.match(src,new RegExp('name="stock" value="'+material+'"'));
  assert.ok(src.indexOf('id="material-tds-row"')>src.indexOf('id="palette"'));
@@ -303,4 +306,17 @@ test('Confirmation après envoi : les deux pages ouvrent le reçu sans les ancie
    }
   }
  }
+});
+
+
+test('STL mince fermé : catalogue tarifé complet, pas de prix sous une couche',()=>{
+ const make=(z)=>{const mesh=bounds(),v=Array.from({length:8},(_,i)=>[i&1?36:0,i>>1&1?22:0,i>>2&1?z:0]);for(const [a,b,c,d] of [[0,2,3,1],[4,5,7,6],[0,1,5,4],[2,6,7,3],[0,4,6,2],[1,3,7,5]]){mesh.add(v[a],v[b],v[c]);mesh.add(v[a],v[c],v[d]);}return mesh.finish();};
+ const fine=make(.8),small=make(.1);
+ for(const material of Object.keys(colors))for(const color of Object.keys(colors[material])){
+  const estimate=compute({...sample,material,color,qty:2,dims:fine.dims,mesh:fine});
+  assert.equal(estimate.kind,'price',material+' '+color);assert.equal(estimate.total,12);
+  assert.notEqual(compute({...sample,material,color,dims:small.dims,mesh:small}).kind,'price');
+ }
+ assert.notEqual(compute({...sample,dims:[36,22,.8]}).kind,'price');
+ assert.equal(compute({...sample,dims:fine.dims,mesh:fine,risk:true}).kind,'contact');
 });
